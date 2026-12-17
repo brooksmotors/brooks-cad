@@ -1,0 +1,17 @@
+{
+  "_source": "Sticker op de spoel (foto Brooks 2026-12-17) + https://wiki.polymaker.com/polymaker-products/polymaker-filaments/fiberon-tm/fiberon-tm-pps-gf20",
+  "brand": "Polymaker Fiberon",
+  "material": "PPS-GF20",
+  "weight": "500g",
+  "color": "Grey",
+  "diameter": "1.75mm",
+  "batch": "A7518841323",
+  "speed": "Up to 250mm/s",
+  "nozzle_temp": "310-350°C",
+  "bed_temp": "80-90°C",
+  "sku": "FM02001",
+  "qr": "https://polymaker.link/qr/fiberon/PPS-GF20",
+  "qr_caption": "TDS & Printing Profiles",
+  "origin": "MADE IN CHINA",
+  "bambu_preset": "Polymaker PPS-GF20 @ H2D 0.4 (officieel Polymaker-profiel)"
+}
