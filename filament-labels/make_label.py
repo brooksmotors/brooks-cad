@@ -61,7 +61,6 @@ def draw(path, d, W, H):
     qy = top - bar_h - 0.6 * mm - qr
     q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0)
     q.add_data(d["qr"]); q.make(fit=True); mtx = q.get_matrix(); n = len(mtx); u = qr / n
-    p = c.beginPath()
     for r, row in enumerate(mtx):          # per rij aaneengesloten stukken = geen haarlijnen
         col = 0
         while col < n:
@@ -69,11 +68,10 @@ def draw(path, d, W, H):
                 e = col
                 while e < n and row[e]:
                     e += 1
-                p.rect(cx - qr / 2 + col * u, qy + qr - (r + 1) * u - 0.01, (e - col) * u, u + 0.02)
+                c.rect(cx - qr / 2 + col * u, qy + qr - (r + 1) * u - 0.15, (e - col) * u, u + 0.15, stroke=0, fill=1)
                 col = e
             else:
                 col += 1
-    c.drawPath(p, stroke=0, fill=1)
     # onder QR: bijschrift
     fs = fit(c, d["qr_caption"], "Bold", s, qr + 6 * mm)
     c.setFont("Bold", fs); c.drawCentredString(cx, qy - fs * 0.9, d["qr_caption"])
