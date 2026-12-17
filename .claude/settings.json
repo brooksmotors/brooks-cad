@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/scripts/merge-gate.py\"", "timeout": 10, "statusMessage": "merge-gate: merges go through safe-merge.mjs" },
+          { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/scripts/guard-cad.py\"", "timeout": 10, "statusMessage": "guard-cad: originals stay" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      { "matcher": "Agent|Task", "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/scripts/voorcheck-gate.py\" record", "timeout": 10 } ] }
+    ],
+    "SubagentStop": [
+      { "hooks": [ { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR:-.}/scripts/voorcheck-gate.py\" record-stop", "timeout": 10 } ] }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)", "Read(./.env.*)", "Read(**/.env)", "Read(**/.env.local)",
+      "Bash(git push origin main:*)", "Bash(git push origin HEAD:main:*)", "Bash(git push origin HEAD:refs/heads/main:*)",
+      "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push origin +*)",
+      "Bash(cat .env:*)", "Bash(cat **/.env*)"
+    ]
+  }
+}
