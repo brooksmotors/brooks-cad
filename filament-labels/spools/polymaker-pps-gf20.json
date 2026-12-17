@@ -10,8 +10,10 @@
   "nozzle_temp": "310-350°C",
   "bed_temp": "80-90°C",
   "sku": "FM02001",
-  "qr": "https://polymaker.link/qr/fiberon/PPS-GF20",
+  "qr": "https://wiki.polymaker.com/polymaker-products/printer-profiles/pps/fiberon-tm-pps-gf20",
   "qr_caption": "TDS & Printing Profiles",
   "origin": "MADE IN CHINA",
-  "bambu_preset": "Polymaker PPS-GF20 @ H2D 0.4 (officieel Polymaker-profiel)"
+  "bambu_preset": "Polymaker PPS-GF20 @ H2D 0.4 (officieel Polymaker-profiel)",
+  "qr_original": "https://polymaker.link/qr/fiberon/PPS-GF20",
+  "_qr_note": "Originele QR (polymaker.link) gaf 404 op de Mac (2026-12-17); label wijst naar de werkende wiki-pagina met TDS + profielen."
 }
