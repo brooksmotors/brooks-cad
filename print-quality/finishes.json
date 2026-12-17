@@ -1,0 +1,34 @@
+{
+  "_source": "Spiegel van brooks-motors-app src/lib/filament-guide.ts (FINISH_PROFILES, FUZZY_SKIN, ironing). Keys uit BambuStudio src/libslic3r/PrintConfig.cpp. Bij een verschil wint de app; werk dit bij met die file.",
+  "leather": {
+    "title": "Lederlook (startpunt, niet door ons getest: eerst een proefplaatje)",
+    "keys": {
+      "fuzzy_skin": "external",
+      "fuzzy_skin_noise_type": "perlin",
+      "fuzzy_skin_thickness": "0.12",
+      "fuzzy_skin_point_distance": "0.3"
+    }
+  },
+  "stone": {
+    "title": "Steen / textuur (BROOKS stone finish)",
+    "keys": {
+      "fuzzy_skin": "external",
+      "fuzzy_skin_noise_type": "classic",
+      "fuzzy_skin_thickness": "0.175",
+      "fuzzy_skin_point_distance": "0.3"
+    }
+  },
+  "paint": {
+    "title": "Geverfd / OEM (paint-prep)",
+    "keys": {
+      "fuzzy_skin": "external",
+      "fuzzy_skin_noise_type": "classic",
+      "fuzzy_skin_thickness": "0.1",
+      "fuzzy_skin_point_distance": "0.2"
+    }
+  },
+  "glass": {
+    "title": "Glasglad (ironing op platte bovenvlakken)",
+    "keys": { "ironing_type": "top", "ironing_speed": "60", "ironing_flow": "30%" }
+  }
+}
