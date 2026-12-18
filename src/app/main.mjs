@@ -25,7 +25,7 @@ let current = null;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 720, minHeight: 520,
+    width: 1280, height: 860, minWidth: 800, minHeight: 520,
     titleBarStyle: "hiddenInset",
     backgroundColor: "#1c1c1e",
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false },
