@@ -1,0 +1,44 @@
+// @ts-check
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import { decide, SYSTEM_PROMPT } from "./policy.mjs";
+
+/**
+ * One chat turn through the Claude Agent SDK. It uses the Claude login and the MCP servers already set up on
+ * this Mac (Fusion, Bambu), so nothing new is configured and no key is stored here.
+ * @param {{ prompt: string, sessionId?: string, cwd?: string,
+ *   ask: (tool: string, input: Record<string, unknown>) => Promise<boolean>,
+ *   onEvent: (e: { type: string, [k: string]: unknown }) => void, signal?: AbortSignal }} o
+ */
+export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) {
+  const abortController = new AbortController();
+  signal?.addEventListener("abort", () => abortController.abort());
+  const q = query({
+    prompt,
+    options: {
+      cwd: cwd ?? join(homedir(), "projecten"),
+      resume: sessionId,
+      abortController,
+      settingSources: ["user", "project"],
+      systemPrompt: { type: "preset", preset: "claude_code", append: SYSTEM_PROMPT },
+      includePartialMessages: true,
+      canUseTool: async (tool, input) => {
+        const d = decide(tool, input);
+        if (d.decision === "allow") return { behavior: "allow", updatedInput: input };
+        if (d.decision === "deny") return { behavior: "deny", message: d.reason ?? "Niet toegestaan." };
+        return (await ask(tool, input))
+          ? { behavior: "allow", updatedInput: input }
+          : { behavior: "deny", message: "Brooks zei nee." };
+      },
+    },
+  });
+  for await (const m of q) {
+    if (m.type === "system" && m.subtype === "init") onEvent({ type: "session", id: m.session_id });
+    else if (m.type === "stream_event" && m.event.type === "content_block_delta" && m.event.delta.type === "text_delta")
+      onEvent({ type: "text", text: m.event.delta.text });
+    else if (m.type === "assistant") {
+      for (const b of m.message.content) if (b.type === "tool_use") onEvent({ type: "tool", name: b.name });
+    } else if (m.type === "result") onEvent({ type: "done", ok: m.subtype === "success" });
+  }
+}

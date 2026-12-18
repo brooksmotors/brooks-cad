@@ -8,10 +8,32 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test",
-    "check:ci": "bash scripts/check-ci.sh"
+    "check:ci": "bash scripts/check-ci.sh",
+    "app": "electron .",
+    "app:dist": "electron-builder --mac dmg"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "main": "src/app/main.mjs",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.352"
+  },
+  "build": {
+    "appId": "nl.brooksmotors.cad",
+    "productName": "Brooks CAD",
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        "dmg"
+      ]
+    },
+    "files": [
+      "src/app/**",
+      "package.json"
+    ]
   }
 }

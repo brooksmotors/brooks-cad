@@ -1,0 +1,21 @@
+/* Apple-like dark base; system font, 44px hit targets */
+:root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --mute:#6e6e73; --card:#f2f2f7; --acc:#0a84ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --fg:#f5f5f7; --mute:#98989d; --card:#2c2c2e; } }
+* { box-sizing: border-box; }
+body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg);
+  font:15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+header { -webkit-app-region: drag; display:flex; justify-content:space-between; align-items:center;
+  padding:12px 16px 12px 84px; font-weight:600; }
+header button { -webkit-app-region: no-drag; }
+main { flex:1; overflow:auto; padding:8px 16px; display:flex; flex-direction:column; gap:10px; }
+.msg { max-width:760px; padding:10px 14px; border-radius:16px; white-space:pre-wrap; background:var(--card); }
+.me { align-self:flex-end; background:var(--acc); color:#fff; }
+.tool { font-size:12px; color:var(--mute); background:none; padding:0 4px; }
+.err { color:#ff453a; }
+form, #ask { display:flex; gap:8px; padding:12px 16px; align-items:flex-end; }
+#ask { background:var(--card); align-items:center; } #ask p { flex:1; margin:0; word-break:break-word; }
+textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radius:12px; border:1px solid var(--card);
+  background:var(--card); color:var(--fg); font:inherit; }
+button { min-height:44px; padding:0 16px; border:0; border-radius:12px; background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
+button.primary { background:var(--acc); color:#fff; }
+[hidden] { display:none !important; }

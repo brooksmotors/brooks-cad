@@ -1,0 +1,50 @@
+// @ts-nocheck (browser/preload code, not Node: checked by running the app)
+// Chat page: shows streamed text, tool use, and asks before anything that changes files or runs commands.
+const log = document.getElementById("log");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const go = document.getElementById("go");
+const stop = document.getElementById("stop");
+const askBox = document.getElementById("ask");
+const askText = document.getElementById("ask-text");
+let sessionId;
+let bubble = null;
+
+function add(cls, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + cls;
+  el.textContent = text;
+  log.append(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+function busy(on) { go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const prompt = input.value.trim();
+  if (!prompt) return;
+  add("me", prompt);
+  input.value = "";
+  bubble = null;
+  busy(true);
+  window.cad.send(prompt, sessionId);
+});
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
+stop.addEventListener("click", () => window.cad.stop());
+document.getElementById("new").addEventListener("click", () => { sessionId = undefined; log.textContent = ""; });
+
+window.cad.onEvent((ev) => {
+  if (ev.type === "session") sessionId = ev.id;
+  else if (ev.type === "text") { bubble ??= add("ai", ""); bubble.textContent += ev.text; log.scrollTop = log.scrollHeight; }
+  else if (ev.type === "tool") { add("tool", "↳ " + ev.name); bubble = null; }
+  else if (ev.type === "ask") {
+    askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
+    askBox.hidden = false;
+    const answer = (ok) => { askBox.hidden = true; window.cad.answer(ev.id, ok); };
+    document.getElementById("ask-yes").onclick = () => answer(true);
+    document.getElementById("ask-no").onclick = () => answer(false);
+  }
+  else if (ev.type === "error") { add("ai err", ev.message); busy(false); }
+  else if (ev.type === "done") busy(false);
+});

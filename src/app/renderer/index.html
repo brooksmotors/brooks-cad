@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>Brooks CAD</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><span>Brooks CAD</span><button id="new" type="button">Nieuw gesprek</button></header>
+<main id="log" aria-live="polite"></main>
+<div id="ask" hidden>
+  <p id="ask-text"></p>
+  <button id="ask-no" type="button">Nee</button>
+  <button id="ask-yes" type="button" class="primary">Ja</button>
+</div>
+<form id="form">
+  <textarea id="input" rows="1" placeholder="Vraag of opdracht, bijv. “maak van deze STL een print in ASA”" autofocus></textarea>
+  <button id="go" type="submit" class="primary">Stuur</button>
+  <button id="stop" type="button" hidden>Stop</button>
+</form>
+<script src="renderer.js"></script>
+</body>
+</html>
