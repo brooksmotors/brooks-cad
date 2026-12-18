@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { runTurn } from "./agent.mjs";
+import { compactLog } from "./compact.mjs";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -36,7 +37,7 @@ ipcMain.handle("chat:load", async (_e, key) => {
 });
 ipcMain.handle("chat:save", async (_e, key, data) => {
   await mkdir(join(app.getPath("userData"), "chats"), { recursive: true });
-  await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: data.sessionId ?? null, log: (data.log ?? []).slice(-300) }));
+  await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: data.sessionId ?? null, log: compactLog(data.log ?? []) }));
 });
 
 // Sidebar: every folder in ~/projecten (projects, print builds in bambu-tests/ready).
