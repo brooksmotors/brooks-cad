@@ -53,7 +53,7 @@ function paint(cls, text) {
   log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.querySelectorAll("aside button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
