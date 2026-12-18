@@ -26,7 +26,7 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
   never grow `scripts/rules-baseline.json`; lower it when you fix one. Never skip or disable a test.
 - Reuse first: `bambu-printer-mcp` for slice/AMS/print; filament advice lives in brooks-motors-app
   (`src/lib/filament-guide.ts`, `filament-llm.ts`): import or move it, never a second copy.
-- A screen for Brooks: blocks from ai-rules `bouwblokken/` and the `brooks-apple` skill; 1 picture first.
+- A screen for Brooks: blocks from ai-rules `bouwblokken/` and the `brooks-apple` skill; 1 picture first. New screens only from those blocks; a missing piece becomes a block in the Brooks app first (ai-rules syncs it), never a local copy.
 
 # Index of docs/agents
 
