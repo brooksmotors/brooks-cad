@@ -1,24 +1,27 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" class="force-light">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; script-src 'self'">
 <title>Brooks CAD</title>
+<link rel="stylesheet" href="brooks-measures.css">
+<link rel="stylesheet" href="brooks-kit.css">
+<link rel="stylesheet" href="kit-bridge.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><span>Brooks CAD</span><button id="versies" type="button" hidden>Versies</button><button id="new" type="button">Wis deze chat</button></header>
+<header><span>Brooks CAD</span><button id="versies" type="button" class="btn btn-accent" hidden>Versies</button><button id="new" type="button" class="btn btn-accent">Wis deze chat</button></header>
 <div id="wrap"><aside id="side"><ul><li><button type="button" data-view="chat" aria-pressed="true">Chat</button></li><li><button type="button" data-view="printer" aria-pressed="false">Printer</button></li><li><button type="button" data-view="filament" aria-pressed="false">Filament</button></li><li><button type="button" data-view="scan" aria-pressed="false">Scan</button></li><li><button type="button" data-view="koppelen" aria-pressed="false">Koppelen</button></li><li><button type="button" data-view="foto" aria-pressed="false">Foto's</button></li></ul><ul><li><button type="button" id="general" aria-pressed="true">Algemene chat</button></li></ul><h2>Projecten</h2><ul id="projects"></ul><h2>Prints klaar</h2><ul id="builds"></ul></aside>
 <main id="log" aria-live="polite"></main><section id="panel" hidden></section></div>
 <div id="ask" hidden>
   <p id="ask-text"></p>
-  <button id="ask-no" type="button">Nee</button>
-  <button id="ask-yes" type="button" class="primary">Ja</button>
+  <button id="ask-no" type="button" class="btn btn-accent">Nee</button>
+  <button id="ask-yes" type="button" class="btn btn-primary">Ja</button>
 </div>
 <form id="form">
   <textarea id="input" rows="1" placeholder="Vraag of opdracht, bijv. “maak van deze STL een print in ASA”" autofocus></textarea>
-  <button id="go" type="submit" class="primary">Stuur</button>
-  <button id="stop" type="button" hidden>Stop</button>
+  <button id="go" type="submit" class="btn btn-primary">Stuur</button>
+  <button id="stop" type="button" class="btn btn-accent" hidden>Stop</button>
 </form>
 <script src="renderer.js"></script>
 </body>

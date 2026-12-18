@@ -97,7 +97,7 @@ function toChat(prompt) { show("chat"); input.value = prompt; input.focus(); }
 
 async function viewPrinter() {
   const c = card("H2D");
-  const btn = el("button", "primary", "Ververs"); btn.type = "button";
+  const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
   const out = el("div"); c.append(out, btn);
   btn.onclick = async () => {
     btn.disabled = true; out.textContent = "Even lezen…";
@@ -122,7 +122,7 @@ async function viewFilament() {
   const list = await window.cad.filament();
   if (!list.length) c.append(el("div", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
   for (const sp of list) {
-    const b = el("button", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
+    const b = el("button", "btn btn-accent", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
     b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
     c.append(b);
   }
@@ -145,7 +145,7 @@ async function viewFoto() {
 }
 window.addEventListener("cad-photo", (e) => {
   const c = document.getElementById("photos"); if (!c) return;
-  const b = el("button", "primary", "Gebruik in chat: " + e.detail.split("/").pop()); b.type = "button";
+  const b = el("button", "btn btn-primary", "Gebruik in chat: " + e.detail.split("/").pop()); b.type = "button";
   b.onclick = () => toChat(`Kijk naar deze foto: ${e.detail}`);
   c.append(b);
 });
@@ -181,11 +181,11 @@ async function viewVersies() {
     head.append(name);
     const list = card("Versies");
     for (const v of proj.versions) {
-      const b = el("button", v.n === curV ? "primary" : "", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
+      const b = el("button", v.n === curV ? "btn btn-primary" : "btn btn-accent", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
       b.onclick = () => { curV = v.n; redraw(); };
       list.append(b);
     }
-    const add = el("button", "primary", "+ Nieuwe versie"); add.type = "button";
+    const add = el("button", "btn btn-primary", "+ Nieuwe versie"); add.type = "button";
     add.onclick = async () => { const p = await window.cad.proj.add(cwd, ""); curV = Math.max(...p.versions.map((x) => x.n)); redraw(p); };
     list.append(add);
     const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
@@ -210,16 +210,16 @@ async function viewVersies() {
     if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
     text("Reactie voor de volgende print", "feedback");
     const act = card("Acties");
-    const next = el("button", "primary", `Claude maakt v${v.n + 1} met deze reactie`); next.type = "button";
+    const next = el("button", "btn btn-primary", `Claude maakt v${v.n + 1} met deze reactie`); next.type = "button";
     next.onclick = async () => {
       const prompt = await window.cad.proj.prompt(cwd, v.n);
       const p = await window.cad.proj.add(cwd, "");
       curV = Math.max(...p.versions.map((x) => x.n));
       show("chat"); input.value = prompt; input.focus();
     };
-    const pack = el("button", "", "Inpakken (zip)"); pack.type = "button";
+    const pack = el("button", "btn btn-accent", "Inpakken (zip)"); pack.type = "button";
     pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
-    const del = el("button", "", "Naar prullenbak"); del.type = "button";
+    const del = el("button", "btn btn-accent", "Naar prullenbak"); del.type = "button";
     del.onclick = async () => { if (confirm(`v${v.n} naar de prullenbak?`)) redraw(await window.cad.proj.trash(cwd, v.n)); };
     act.append(next, pack, del);
   };
@@ -231,7 +231,7 @@ async function viewVersies() {
 async function viewKoppelen() {
   const c = card("Print koppelen aan product of set");
   c.append(el("p", "", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print."));
-  const open = el("button", "primary", "Open de shop in de Brooks-app"); open.type = "button";
+  const open = el("button", "btn btn-primary", "Open de shop in de Brooks-app"); open.type = "button";
   open.onclick = () => window.cad.openApp();
   c.append(open);
   if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
@@ -241,7 +241,7 @@ async function viewKoppelen() {
   if (!v) return;
   const dir = `${cwd}/.brooks-cad/v${v.n}`;
   for (const name of [...v.files.threemf, ...v.files.f3d]) {
-    const b = el("button", "", "Toon in Finder: " + name); b.type = "button";
+    const b = el("button", "btn btn-accent", "Toon in Finder: " + name); b.type = "button";
     b.onclick = () => window.cad.reveal(`${dir}/${name}`);
     f.append(b);
   }
