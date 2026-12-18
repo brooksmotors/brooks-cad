@@ -6,6 +6,7 @@ npx tsc --noEmit
 node scripts/check-rules.mjs --self-test
 node scripts/check-rules.mjs
 node scripts/check-blocks.mjs
+node scripts/check-colours.mjs
 python3 scripts/merge-gate.test.py
 python3 scripts/guard-cad.test.py
 python3 scripts/voorcheck-gate.test.py

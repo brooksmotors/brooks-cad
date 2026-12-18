@@ -10,5 +10,13 @@
       "writing-style"
     ]
   },
-  "kit": "src/app/renderer/brooks-kit.css"
+  "kit": "src/app/renderer/brooks-kit.css",
+  "colours": {
+    "files": [
+      "src/app/renderer/style.css",
+      "src/app/renderer/index.html",
+      "src/app/renderer/renderer.js"
+    ],
+    "baseline": "brooks/colours-baseline.json"
+  }
 }
