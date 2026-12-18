@@ -1,5 +1,5 @@
 // @ts-check
-import { readFile, writeFile, mkdir, copyFile, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, copyFile, stat, rename } from "node:fs/promises";
 import { join, basename, extname } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -11,6 +11,16 @@ const KINDS = { f3d: [".f3d", ".f3z"], threemf: [".3mf"], photo: [".jpg", ".jpeg
 
 /** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[] } }} Version */
 /** @typedef {{ name: string, versions: Version[] }} Project */
+
+/** One write at a time per project: two quick edits (notes then feedback) each read-modify-write the same file. */
+/** @type {Map<string, Promise<unknown>>} */
+const queues = new Map();
+/** @template T @param {string} path @param {() => Promise<T>} fn @returns {Promise<T>} */
+function locked(path, fn) {
+  const run = (queues.get(path) ?? Promise.resolve()).then(fn, fn);
+  queues.set(path, run.catch(() => {}));
+  return run;
+}
 
 const metaDir = (/** @type {string} */ p) => join(p, META);
 const vDir = (/** @type {string} */ p, /** @type {number} */ n) => join(metaDir(p), `v${n}`);
@@ -26,18 +36,20 @@ export async function loadProject(path) {
 /** @param {string} path @param {Project} p */
 async function save(path, p) {
   await mkdir(metaDir(path), { recursive: true });
-  await writeFile(join(metaDir(path), "project.json"), JSON.stringify(p, null, 1));
+  const f = join(metaDir(path), "project.json");
+  await writeFile(f + ".tmp", JSON.stringify(p, null, 1));
+  await rename(f + ".tmp", f); // atomic: a crash or a second write never leaves half a file
   return p;
 }
 
 /** Display name only: the folder is never renamed. */
-export async function renameProject(/** @type {string} */ path, /** @type {string} */ name) {
+async function _renameProject(/** @type {string} */ path, /** @type {string} */ name) {
   const p = await loadProject(path);
   p.name = name.trim().slice(0, 80) || p.name;
   return save(path, p);
 }
 
-export async function addVersion(/** @type {string} */ path, label = "") {
+async function _addVersion(/** @type {string} */ path, label = "") {
   const p = await loadProject(path);
   const n = Math.max(0, ...p.versions.map((v) => v.n)) + 1;
   p.versions.push({ n, label: label.trim().slice(0, 80) || `v${n}`, status: "nieuw", notes: "", feedback: "", files: { f3d: [], threemf: [], photo: [] } });
@@ -46,7 +58,7 @@ export async function addVersion(/** @type {string} */ path, label = "") {
 }
 
 /** @param {string} path @param {number} n @param {Partial<Pick<Version, "label"|"status"|"notes"|"feedback">>} patch */
-export async function updateVersion(path, n, patch) {
+async function _updateVersion(path, n, patch) {
   const p = await loadProject(path);
   const v = p.versions.find((x) => x.n === n);
   if (!v) return p;
@@ -56,7 +68,7 @@ export async function updateVersion(path, n, patch) {
 }
 
 /** Copies a file into the version folder (the original is never touched). Returns null when the type does not fit. */
-export async function addFile(/** @type {string} */ path, /** @type {number} */ n, /** @type {string} */ src) {
+async function _addFile(/** @type {string} */ path, /** @type {number} */ n, /** @type {string} */ src) {
   const ext = extname(src).toLowerCase();
   const kind = /** @type {keyof Version["files"] | undefined} */ (
     /** @type {(keyof typeof KINDS)[]} */ (Object.keys(KINDS)).find((k) => KINDS[k].includes(ext)));
@@ -72,7 +84,7 @@ export async function addFile(/** @type {string} */ path, /** @type {number} */ 
 }
 
 /** Zip a version (macOS ditto) and hand the folder to the Trash through `trash`. Returns the zip path. */
-export async function packVersion(/** @type {string} */ path, /** @type {number} */ n, /** @type {(p: string) => Promise<void>} */ trash) {
+async function _packVersion(/** @type {string} */ path, /** @type {number} */ n, /** @type {(p: string) => Promise<void>} */ trash) {
   const dir = vDir(path, n);
   const zip = join(metaDir(path), `v${n}.zip`);
   await run("ditto", ["-c", "-k", "--keepParent", dir, zip]);
@@ -86,7 +98,7 @@ export async function packVersion(/** @type {string} */ path, /** @type {number}
 }
 
 /** Remove a version: its folder goes to the Trash (never a hard delete), the entry leaves the list. */
-export async function trashVersion(/** @type {string} */ path, /** @type {number} */ n, /** @type {(p: string) => Promise<void>} */ trash) {
+async function _trashVersion(/** @type {string} */ path, /** @type {number} */ n, /** @type {(p: string) => Promise<void>} */ trash) {
   await trash(vDir(path, n)).catch(() => {});
   const p = await loadProject(path);
   p.versions = p.versions.filter((v) => v.n !== n);
@@ -102,3 +114,17 @@ export function nextVersionPrompt(/** @type {string} */ path, /** @type {Version
     `Pas het ontwerp aan op de reactie (op een kopie), maak eerst de maattekening, en wacht op mijn "klopt" voor je slicet. Verzin geen maten.`;
 }
 
+
+// Public mutators: serialized per project folder.
+/** @type {typeof _renameProject} */
+export const renameProject = (path, ...a) => locked(path, () => _renameProject(path, ...a));
+/** @type {typeof _addVersion} */
+export const addVersion = (path, ...a) => locked(path, () => _addVersion(path, ...a));
+/** @type {typeof _updateVersion} */
+export const updateVersion = (path, ...a) => locked(path, () => _updateVersion(path, ...a));
+/** @type {typeof _addFile} */
+export const addFile = (path, ...a) => locked(path, () => _addFile(path, ...a));
+/** @type {typeof _packVersion} */
+export const packVersion = (path, ...a) => locked(path, () => _packVersion(path, ...a));
+/** @type {typeof _trashVersion} */
+export const trashVersion = (path, ...a) => locked(path, () => _trashVersion(path, ...a));

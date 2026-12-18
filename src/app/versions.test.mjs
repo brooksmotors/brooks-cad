@@ -42,3 +42,10 @@ test("next-version prompt carries notes and feedback", async () => {
   const p = await loadProject(d);
   assert.match(nextVersionPrompt(d, p.versions[0]), /brim erbij/);
 });
+test("quick parallel edits keep both (no lost update, no half file)", async () => {
+  const d = await mk(); await addVersion(d);
+  await Promise.all([updateVersion(d, 1, { notes: "a" }), updateVersion(d, 1, { feedback: "b" }), renameProject(d, "X"), addVersion(d)]);
+  const p = await loadProject(d);
+  assert.equal(p.versions[0].notes, "a"); assert.equal(p.versions[0].feedback, "b");
+  assert.equal(p.name, "X"); assert.equal(p.versions.length, 2);
+});
