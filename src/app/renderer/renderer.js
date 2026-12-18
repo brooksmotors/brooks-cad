@@ -54,7 +54,7 @@ form.addEventListener("submit", (e) => {
   window.cad.send(prompt, sessionId, cwd ? cwd : undefined);
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
-stop.addEventListener("click", () => window.cad.stop());
+stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
 document.getElementById("new").addEventListener("click", () => { sessionId = undefined; log.textContent = ""; });
 
 window.cad.onEvent((ev) => {

@@ -58,7 +58,11 @@ ipcMain.on("chat:send", async (_e, { prompt, sessionId, cwd }) => {
   }
 });
 ipcMain.on("chat:answer", (_e, { id, ok }) => { pending.get(id)?.(ok); pending.delete(id); });
-ipcMain.on("chat:stop", () => current?.abort());
+ipcMain.on("chat:stop", () => {
+  for (const r of pending.values()) r(false);
+  pending.clear();
+  current?.abort();
+});
 
 app.whenReady().then(() => {
   createWindow();
