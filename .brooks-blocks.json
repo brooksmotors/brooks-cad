@@ -18,5 +18,18 @@
       "src/app/renderer/renderer.js"
     ],
     "baseline": "brooks/colours-baseline.json"
+  },
+  "icons": {
+    "file": "src/app/renderer/brooks-icons.js",
+    "names": [
+      "ChatFilled",
+      "Printer",
+      "Droplet",
+      "ScanBarcode",
+      "Camera",
+      "Cube",
+      "File",
+      "ArchiveBox"
+    ]
   }
 }

@@ -10,9 +10,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><span>Brooks CAD</span><button id="versies" type="button" class="btn btn-accent" hidden>Versies</button><button id="new" type="button" class="btn btn-accent">Wis deze chat</button></header>
-<div id="wrap"><aside id="side"><ul><li><button type="button" data-view="chat" aria-pressed="true">Chat</button></li><li><button type="button" data-view="printer" aria-pressed="false">Printer</button></li><li><button type="button" data-view="filament" aria-pressed="false">Filament</button></li><li><button type="button" data-view="scan" aria-pressed="false">Scan</button></li><li><button type="button" data-view="koppelen" aria-pressed="false">Koppelen</button></li><li><button type="button" data-view="foto" aria-pressed="false">Foto's</button></li></ul><ul><li><button type="button" id="general" aria-pressed="true">Algemene chat</button></li></ul><h2>Projecten</h2><ul id="projects"></ul><h2>Prints klaar</h2><ul id="builds"></ul></aside>
-<main id="log" aria-live="polite"></main><section id="panel" hidden></section></div>
+<div class="app-shell">
+<nav class="gside" aria-label="Primair"><button type="button" class="gside-row" data-view="chat" aria-current="page"><span data-icon="ChatFilled" aria-hidden="true"></span><span class="gside-label">Chat</span></button><button type="button" class="gside-row" data-view="printer"><span data-icon="Printer" aria-hidden="true"></span><span class="gside-label">Printer</span></button><button type="button" class="gside-row" data-view="filament"><span data-icon="Droplet" aria-hidden="true"></span><span class="gside-label">Filament</span></button><button type="button" class="gside-row" data-view="scan"><span data-icon="ScanBarcode" aria-hidden="true"></span><span class="gside-label">Scan</span></button><button type="button" class="gside-row" data-view="koppelen"><span data-icon="Cube" aria-hidden="true"></span><span class="gside-label">Koppelen</span></button><button type="button" class="gside-row" data-view="foto"><span data-icon="Camera" aria-hidden="true"></span><span class="gside-label">Foto's</span></button><button type="button" class="gside-row" id="general" aria-current="page"><span data-icon="File" aria-hidden="true"></span><span class="gside-label">Algemene chat</span></button><div class="section-label side-label">Projecten</div><div id="projects"></div><div class="section-label side-label">Prints klaar</div><div id="builds"></div></nav>
+<main class="app-main">
+<header class="phone-top"><h1>Brooks CAD</h1></header>
+<header class="mac-bar"><h1>Brooks CAD</h1><button id="versies" type="button" class="btn btn-sm btn-ghost" hidden>Versies</button><button id="new" type="button" class="btn btn-sm btn-ghost">Wis deze chat</button></header>
+<div class="page-body"><div id="log" aria-live="polite"></div><section id="panel" hidden></section>
 <div id="ask" hidden>
   <p id="ask-text"></p>
   <button id="ask-no" type="button" class="btn btn-accent">Nee</button>
@@ -22,7 +25,11 @@
   <textarea id="input" rows="1" placeholder="Vraag of opdracht, bijv. “maak van deze STL een print in ASA”" autofocus></textarea>
   <button id="go" type="submit" class="btn btn-primary">Stuur</button>
   <button id="stop" type="button" class="btn btn-accent" hidden>Stop</button>
-</form>
+</form></div>
+</main>
+</div>
+<div class="dock"><nav class="hand-bar" aria-label="Primair"><a class="hand-tab hand-tab-on" href="#" data-view="chat"><span class="hand-tab-sign" data-icon="ChatFilled" aria-hidden="true"></span><span class="hand-tab-word">Chat</span></a><a class="hand-tab" href="#" data-view="printer"><span class="hand-tab-sign" data-icon="Printer" aria-hidden="true"></span><span class="hand-tab-word">Printer</span></a><a class="hand-tab" href="#" data-view="filament"><span class="hand-tab-sign" data-icon="Droplet" aria-hidden="true"></span><span class="hand-tab-word">Filament</span></a><a class="hand-tab" href="#" data-view="scan"><span class="hand-tab-sign" data-icon="ScanBarcode" aria-hidden="true"></span><span class="hand-tab-word">Scan</span></a><a class="hand-tab" href="#" data-view="foto"><span class="hand-tab-sign" data-icon="Camera" aria-hidden="true"></span><span class="hand-tab-word">Foto's</span></a></nav></div>
+<script src="brooks-icons.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>
