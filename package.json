@@ -10,7 +10,8 @@
     "test": "node --test",
     "check:ci": "bash scripts/check-ci.sh",
     "app": "electron .",
-    "app:dist": "electron-builder --mac dmg"
+    "app:dist": "electron-builder --mac dmg",
+    "preapp:dist": "node scripts/check-dist.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
