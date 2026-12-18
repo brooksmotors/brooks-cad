@@ -18,6 +18,12 @@ jobs:
             n=$(basename "$s"); [ -d ".claude/skills/$n" ] || continue
             rm -rf ".claude/skills/$n"; cp -R "$s" ".claude/skills/$n"
           done
+      - name: Refresh measures and design docs
+        run: |
+          B=.ai-rules/bouwblokken
+          cp "$B/plain/brooks-measures.css" src/app/renderer/brooks-measures.css
+          for f in design-system apple-way house-rules definition-of-10 writing-style; do cp "$B/from-app/docs/agents/$f.md" "docs/bouwblokken/$f.md"; done
+          cp "$B/from-app/src/app/ui/README.md" docs/bouwblokken/ui-kit-readme.md
       - run: rm -rf .ai-rules
 
       - uses: peter-evans/create-pull-request@v6
