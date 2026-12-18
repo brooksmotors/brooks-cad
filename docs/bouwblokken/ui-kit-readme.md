@@ -24,6 +24,7 @@ never copy it into a page.
 | 11. Empty | `EmptyState` | own-empty |
 | 13. Materials | `MATERIAL` (`material.ts`), `--material-*` in `globals.css` | (review) |
 | 14. Done, with Undo | `showUndo`, `UndoBar` (`undo-toast.tsx`); `UndoHost` once in staff-chrome.tsx | (review) |
+| 15. Order summary (bag, checkout) | `OrderLine`, `OrderLines`, `OrderTotals`, `PickOneRow`, `PayBar` (`order-lines.tsx`) | (review) |
 | 12. Text size (whole app) | `TextSizeCapsule`, `useTextSize` (`text-size.tsx`) | (review) |
 
 ## 1. Measures
@@ -172,6 +173,13 @@ Cards of rows from `form-rows.tsx` (AGENTS.md "Forms are rows on cards"). What y
 
 `EmptyState`: a title, at most one line, the one action. Never an empty page.
 
+## 15. Order summary (bag, checkout, request list)
+
+Brooks 2026-12-18: "bouw eerst building blocks voor checkout". `order-lines.tsx`: `OrderLines` + `OrderLine` (what is bought: photo, name, price, a count to change),
+`OrderTotals` (shipping, total, VAT line), `PickOneRow` (one of a few in a popup, with its tick), `PayBar` (the one Pay button with the amount
+and the terms line). The bag, the checkout and the request list draw them from here; moved unchanged (the bag's card keeps its tile corners
+via `page="bag"` until Brooks says to make bag and checkout one).
+
 ## Adding to the kit
 
 1. Put the piece here (or extend one), export it from `index.ts`.
@@ -207,3 +215,7 @@ each with one recipe in `globals.css` (`--material-*`), worn through `MATERIAL` 
 Never glass on glass: inside a shared pill the cells are flat. A page never writes `backdrop-blur` or a
 `backdrop-filter` of its own. There is no CI rule for it yet: pages still hold hand-written blurs (labels on
 photos, the reader's bars) to move over first. Want the glass lighter or the blur wider? Change the token. Never one page.
+
+## 16. Steps
+
+Where you are in a flow is `Steps` (`ui/steps.tsx`), never a bar of a page's own: `segments` (phone), `line` (one button at its end), `list` (Mac; `lines` puts one short line under every step). CI own-steps refuses a copy. Live on `/settings/design`.

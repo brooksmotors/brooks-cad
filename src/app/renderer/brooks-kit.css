@@ -1,8 +1,9 @@
 /* Brooks pieces, plain CSS. Made by bouwblokken/scripts/make-plain.sh from brooks-motors-app
-   packages/design-system/src (tokens.css + components.css) at app commit 537848e509b7527da587abcf916908117ce3c52d.
+   packages/design-system/src (tokens.css + components.css) at app commit 16304984c5e9da202237a43f1a30709f0885964f.
    Do not edit by hand: change the Brooks app, then sync. Link it BEFORE the project's own CSS.
    Classes: .btn .btn-primary|accent|ghost|danger|sm  .field  .notice[-success|-warning|-danger]
-   .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active) */
+   .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active)
+   .steps-segments|line|list  .metro  [data-tap]  .choice-box  (plain twins, scripts/plain-extras.css; examples: plain/brooks-kit-examples.html) */
 
 /* Brooks Motors design tokens — the palette, the radius scale and the two font
    stacks, split out of styles.css on 2026-08-21.
@@ -142,6 +143,18 @@ textarea {
      ButtonLink in the design system (and in every design built from it)
      renders underlined while production doesn't. */
   text-decoration: none;
+}
+/* Looks 36 high, presses 44 (Apple's touch minimum): an invisible hit area that grows only where the button is shorter. */
+.btn {
+  position: relative;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - 44px) / 2));
+  bottom: min(0px, calc((100% - 44px) / 2));
+  left: min(0px, calc((100% - 44px) / 2));
+  right: min(0px, calc((100% - 44px) / 2));
 }
 .btn:disabled {
   opacity: 0.5;
@@ -463,3 +476,68 @@ input[type="radio"] {
   color: var(--stone);
   pointer-events: none;
 }
+/* ---- Plain twins of the app's React-only blocks (Steps, Timeline/metro, TapArea, ChoiceBox) ----
+   Source of truth: brooks-motors-app src/app/ui/steps.tsx, tap-area.tsx, choice-tiles.tsx (ChoiceBox),
+   (app)/vehicles/[id]/service-timeline.tsx (Bar). Same measures and colours; if the app block changes, change this file
+   (bouwblokken/scripts/plain-extras.css) in the same sync. Examples: plain/brooks-kit-examples.html.
+   Classes: .steps-segments .steps-line .steps-list (> li.is-done|is-now, .turn-hers|.turn-ours)  .metro (> .metro-row)
+   [data-tap]  .choice-box[aria-checked] */
+
+/* Steps: --step-now is blue while we are busy, orange when it is her turn (.turn-hers). */
+.steps-segments, .steps-list { list-style: none; margin: 0; padding: 0; }
+.steps-segments { display: flex; gap: 3px; --step-now: var(--brick); }
+.steps-list, .steps-line { --step-now: var(--brick); }
+.turn-hers { --step-now: var(--warning); }
+.steps-segments > li { flex: 1 1 0; min-width: 0; }
+.steps-segments .step-bar { position: relative; display: block; height: 6px; overflow: hidden; border-radius: 9999px; background: var(--sunken); }
+.steps-segments .is-done .step-bar { background: var(--success); }
+.steps-segments .is-now .step-bar::after { content: ""; position: absolute; inset: 0 50% 0 0; border-radius: 9999px; background: var(--step-now); }
+.steps-segments .step-name { display: block; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; color: var(--stone); }
+.steps-segments .is-done .step-name { color: var(--success-text); }
+.steps-segments .is-now .step-name { font-weight: 600; color: var(--step-now); }
+.steps-segments button { display: block; width: 100%; padding: 8px 0; margin: -8px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+
+/* Line: one white capsule, the bar, "2 of 5", ONE button at the end. --steps = number of steps, --along = 0..1 filled. */
+.steps-line { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 9999px; background: var(--card); box-shadow: 0 0 0 0.5px var(--sep), 0 1px 3px rgb(0 0 0 / 0.06); }
+.steps-line .step-track { position: relative; flex: 1 1 0; min-width: 0; height: 4px; border-radius: 9999px; --seg: calc(100% / var(--steps, 5)); background: repeating-linear-gradient(90deg, var(--line) 0 calc(var(--seg) - 3px), transparent calc(var(--seg) - 3px) var(--seg)); }
+.steps-line .step-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--along, 0) * 100%); border-radius: 9999px; background: var(--step-now); }
+.steps-line .step-count { flex: none; font-size: 0.8125rem; color: var(--stone); }
+.steps-note { margin: 6px 14px 0; font-size: 0.8125rem; color: var(--stone); }
+
+/* List: the steps under each other on a 2px rail; the open one holds its line and its one button. */
+.steps-list > li { position: relative; display: flex; gap: 14px; padding-bottom: 16px; }
+.steps-list > li:last-child { padding-bottom: 0; }
+.steps-list > li:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 2px; background: var(--sep); }
+.steps-list > li.is-done:not(:last-child)::before { background: var(--success); }
+.steps-list .step-dot { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9999px; background: var(--card); box-shadow: inset 0 0 0 2px var(--line); font-size: 0.9375rem; font-weight: 600; color: var(--stone); }
+.steps-list .is-done .step-dot { background: var(--success); box-shadow: none; color: #fff; }
+.steps-list .is-now .step-dot { background: var(--step-now); box-shadow: none; color: #fff; }
+.steps-list .step-body { flex: 1 1 0; min-width: 0; padding-top: 3px; font-size: 1.0625rem; line-height: 1.25; color: var(--stone); }
+.steps-list .is-done .step-body { color: var(--ink); }
+.steps-list .is-now .step-body { font-weight: 600; color: var(--ink); }
+.steps-list .step-says { margin: 2px 0 0; font-weight: 400; color: var(--stone); }
+
+/* Metro: the service line. One thick bar (18px, round at both ends) per visit, a white dot per stop, a thin white
+   line inside it. Set --metro per visit (the app uses the kind's colour); .is-past dims it; .is-now = Vandaag. */
+.metro { --metro: var(--brick); }
+.metro-row { position: relative; display: grid; grid-template-columns: 44px 22px minmax(0, 1fr); min-height: 44px; }
+.metro-row .metro-bar { position: relative; }
+.metro-row .metro-bar::before { content: ""; position: absolute; left: 2px; width: 18px; top: 0; bottom: 0; background: var(--metro); }
+.metro-row.is-first .metro-bar::before { top: 11px; border-radius: 9px 9px 0 0; }
+.metro-row.is-last .metro-bar::before { bottom: auto; height: 32px; border-radius: 0 0 9px 9px; }
+.metro-row.is-first.is-last .metro-bar::before { border-radius: 9px; }
+.metro-row .metro-bar::after { content: ""; position: absolute; left: 7.5px; top: 18px; width: 7px; height: 7px; border-radius: 9999px; background: #fff; box-shadow: 0 0 2px rgb(0 0 0 / 0.35); }
+.metro-row .metro-stop { min-width: 0; padding: 10px 0 10px 10px; font-size: 0.9375rem; line-height: 1.3; color: var(--ink); }
+.metro-row .metro-stop small { display: block; font-size: 0.8125rem; color: var(--stone); }
+.metro-row.is-past .metro-bar::before { filter: brightness(0.55); }
+.metro-row.is-wait .metro-bar::before { background: var(--warning); }
+
+/* TapArea: a whole row or chip answers a press like a button (the real button or link stays INSIDE it). */
+[data-tap]:active { opacity: 0.7; transition: none; }
+
+/* ChoiceBox: one choice as a tile with a line round it; a hairline off, the accent edge when chosen (drawn inside,
+   so it never jumps a pixel). advice = dashed accent edge ("our advice"). Put role="radio" + aria-checked on it. */
+.choice-box { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-tile, 18px); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.15s; }
+.choice-box[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--brick); }
+.choice-box.is-advice:not([aria-checked="true"]) { box-shadow: none; outline: 1.5px dashed var(--brick); outline-offset: -1.5px; }
+.choice-box[aria-disabled="true"] { cursor: default; opacity: 0.5; }
