@@ -8,7 +8,7 @@
 const READ_ONLY = new Set(["Read", "Glob", "Grep", "WebSearch", "WebFetch", "TodoWrite"]);
 
 /** MCP tool names that start a print or drive the printer: never from the chat (Brooks presses Print himself). */
-const PRINT_START = /(?:^|__|_)(?:start|send|submit|resume)_?print|print_?(?:3mf|file|job)|^mcp__.*bambu.*__print/i;
+const PRINT_START = /(?:^|__|_)(?:start|send|submit|resume)_?print|(?<!inspect_)print_?(?:3mf|file|job|collar)|^mcp__.*bambu.*__print_|__(?:x2d_native_control|bambu_network_call)$/i;
 
 /** Shell commands that touch originals or merge by hand: refused. */
 const BAD_SHELL = /\brm\s+-[a-z]*r|\bgit\s+push\b[^\n]*\s(--force|-f)\b|\bgh\s+pr\s+merge\b|\/Downloads\/[^\n]*\b(mv|rm|sed\s+-i)\b/;

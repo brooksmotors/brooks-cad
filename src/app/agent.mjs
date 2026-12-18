@@ -23,6 +23,18 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
       settingSources: ["user", "project"],
       systemPrompt: { type: "preset", preset: "claude_code", append: SYSTEM_PROMPT },
       includePartialMessages: true,
+      // Not "acceptEdits" from the user's settings: Brooks' own rules decide, every time. The hook runs before any
+      // allow rule or auto-allowed command (echo, ls), so a Bash or write call can never skip the question.
+      permissionMode: "default",
+      hooks: {
+        PreToolUse: [{
+          hooks: [async (/** @type {any} */ input) => {
+            const d = decide(input.tool_name, input.tool_input ?? {});
+            if (d.decision === "allow") return {};
+            return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: d.decision, permissionDecisionReason: d.reason ?? "Brooks bevestigt dit eerst." } };
+          }],
+        }],
+      },
       canUseTool: async (tool, input) => {
         const d = decide(tool, input);
         if (d.decision === "allow") return { behavior: "allow", updatedInput: input };

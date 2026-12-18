@@ -19,3 +19,8 @@ test("dangerous shell is denied", () => {
   assert.equal(decide("Bash", { command: "gh pr merge 5" }).decision, "deny");
   assert.equal(decide("Bash", { command: "rm -rf ~/projecten" }).decision, "deny");
 });
+test("real bambu tool names: every print route denied, inspect is not", () => {
+  for (const n of ["print_collar_charm", "resume_print", "print_3mf_bambu_network", "x2d_native_control", "bambu_network_call"])
+    assert.equal(decide(`mcp__bambu__${n}`).decision, "deny", n);
+  assert.notEqual(decide("mcp__bambu__inspect_print_file").decision, "deny");
+});
