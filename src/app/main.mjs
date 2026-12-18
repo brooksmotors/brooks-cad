@@ -10,6 +10,7 @@ import { parseStatus, STATUS_PROMPT } from "./status.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
 import { isCadProject } from "./cad-folder.mjs";
+import * as V from "./versions.mjs";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -71,6 +72,22 @@ ipcMain.handle("phone:start", async () => {
   return { url: p.url, qr: p.url ? await QRCode.toDataURL(p.url, { margin: 1, width: 220 }) : null };
 });
 app.on("before-quit", () => phone?.close());
+
+// Versions per project: stored inside the project folder (.brooks-cad/), project must be under ~/projecten.
+const inRoot = (/** @type {string} */ p) => typeof p === "string" && p.startsWith(ROOT + "/") && !p.includes("..");
+const trash = (/** @type {string} */ p) => shell.trashItem(p);
+ipcMain.handle("proj:load", (_e, p) => (inRoot(p) ? V.loadProject(p) : null));
+ipcMain.handle("proj:rename", (_e, p, name) => (inRoot(p) ? V.renameProject(p, String(name)) : null));
+ipcMain.handle("proj:add", (_e, p, label) => (inRoot(p) ? V.addVersion(p, String(label ?? "")) : null));
+ipcMain.handle("proj:update", (_e, p, n, patch) => (inRoot(p) ? V.updateVersion(p, Number(n), patch ?? {}) : null));
+ipcMain.handle("proj:trash", (_e, p, n) => (inRoot(p) ? V.trashVersion(p, Number(n), trash) : null));
+ipcMain.handle("proj:pack", async (_e, p, n) => (inRoot(p) ? { zip: await V.packVersion(p, Number(n), trash), project: await V.loadProject(p) } : null));
+ipcMain.handle("proj:prompt", async (_e, p, n) => {
+  if (!inRoot(p)) return "";
+  const v = (await V.loadProject(p)).versions.find((x) => x.n === Number(n));
+  return v ? V.nextVersionPrompt(p, v) : "";
+});
+ipcMain.handle("proj:addfile", (_e, p, n, file) => (inRoot(p) ? V.addFile(p, Number(n), String(file)) : null));
 
 // Sidebar: every folder in ~/projecten (projects, print builds in bambu-tests/ready).
 ipcMain.handle("projects:list", async () => {
