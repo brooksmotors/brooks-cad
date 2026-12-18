@@ -3,8 +3,9 @@ import { app, BrowserWindow, ipcMain, shell } from "electron";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { runTurn } from "./agent.mjs";
+import { compactLog } from "./compact.mjs";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -27,6 +28,17 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   win.loadFile(join(here, "renderer", "index.html"));
 }
+
+// Saved chats: one file per chat (general + one per project folder) in the app's own data folder.
+const chatFile = (/** @type {string} */ key) =>
+  join(app.getPath("userData"), "chats", Buffer.from(key).toString("base64url") + ".json");
+ipcMain.handle("chat:load", async (_e, key) => {
+  try { return JSON.parse(await readFile(chatFile(String(key)), "utf8")); } catch { return { sessionId: null, log: [] }; }
+});
+ipcMain.handle("chat:save", async (_e, key, data) => {
+  await mkdir(join(app.getPath("userData"), "chats"), { recursive: true });
+  await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: data.sessionId ?? null, log: compactLog(data.log ?? []) }));
+});
 
 // Sidebar: every folder in ~/projecten (projects, print builds in bambu-tests/ready).
 ipcMain.handle("projects:list", async () => {
