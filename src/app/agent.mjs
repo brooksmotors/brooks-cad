@@ -1,8 +1,17 @@
 // @ts-check
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { decide, SYSTEM_PROMPT } from "./policy.mjs";
+
+// Packaged app: the SDK's claude binary sits in app.asar.unpacked, a path spawn() can run (not inside app.asar).
+function claudeBinary() {
+  try {
+    return createRequire(import.meta.url).resolve(`@anthropic-ai/claude-agent-sdk-darwin-${process.arch}/claude`)
+      .replace("app.asar" + "/", "app.asar.unpacked/");
+  } catch { return undefined; }
+}
 
 /**
  * One chat turn through the Claude Agent SDK. It uses the Claude login and the MCP servers already set up on
@@ -19,6 +28,7 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
     options: {
       cwd: cwd ?? join(homedir(), "projecten"),
       resume: sessionId,
+      pathToClaudeCodeExecutable: claudeBinary(),
       abortController,
       settingSources: ["user", "project"],
       systemPrompt: { type: "preset", preset: "claude_code", append: SYSTEM_PROMPT },

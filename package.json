@@ -34,6 +34,12 @@
     "files": [
       "src/app/**",
       "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/@anthropic-ai/**"
     ]
-  }
+  },
+  "version": "0.1.0",
+  "description": "Brooks CAD: Claude chat for Fusion and Bambu on the Mac",
+  "author": "Brooks Motors"
 }
