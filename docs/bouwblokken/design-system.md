@@ -369,8 +369,8 @@ jij? Maar het moet wel gestructureerd zijn"). In short:
   a button, a small photo), `rounded-card` 14 (a tile, photo, popover), `rounded-tile` 18 (a big tile), `rounded-panel`
   22 (a panel, a big card), `rounded-group` 26 (a card of rows); a sheet `rounded-t-sheet`, round `rounded-full`. The
   old names md/xl/2xl/3xl land on the same roles but CI `own-radius` counts them. Widths (Brooks 10 Dec,
-  `breedtes-v1.png`, round UP, never narrower): `max-w-label` 256, `max-w-popover` 340, `max-w-card` 420,
-  `max-w-sheet` 520, `max-w-column` 560 (the reading/form column, `FORM_COLUMN`), `max-w-wide` 760, `max-w-page` 1100;
+  `breedtes-v1.png`, round UP, never narrower): `max-w-tag` 104 (small cap), `max-w-name` 176 (name cap), `max-w-label` 256, `max-w-popover` 340, `max-w-card` 420,
+  `max-w-sheet` 520, `max-w-column` 560 (the reading/form column, `FORM_COLUMN`), `max-w-wide` 760, `max-w-page` 1100 (every page 916-1180 folded into it, 18 Dec);
   under 220 and printed paper (A4 794) stay their own. A list row `min-h-row` / `md:min-h-row-mac` (52 / 44, iOS 26 Settings; 46-50 folded into it 10 Dec), something pressed `min-h-hit` (44). Change the token and every page
   follows. CI `own-radius`, `own-width`, `own-row-height` count hand-typed ones (ratchet, only down).
 - **Type** (Brooks, 2026-12-17, one scale for the app and the website, Apple's Dynamic Type; phone / Mac pixels): `text-large-title` 34 / 34,

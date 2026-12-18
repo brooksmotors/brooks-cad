@@ -25,3 +25,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:ci
+        env:
+          AI_RULES_TOKEN: ${{ secrets.AI_RULES_TOKEN }}
