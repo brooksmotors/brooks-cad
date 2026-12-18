@@ -31,3 +31,6 @@ textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radi
 .gside-row > [data-icon] { display:grid; place-items:center; } .gside-row svg { width:16px; height:16px; }
 .dock { position:fixed; left:12px; right:12px; bottom:12px; }
 @media (width >= 48rem) and (height >= 500px) { .dock { display:none; } }
+
+/* Long project and build names: one line with an ellipsis */
+.gside-row { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
