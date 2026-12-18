@@ -181,7 +181,7 @@ async function viewVersies() {
     head.append(name);
     const list = card("Versies");
     for (const v of proj.versions) {
-      const b = el("button", v.n === curV ? "primary" : "", `v${v.n} · ${v.label} · ${v.status}`); b.type = "button";
+      const b = el("button", v.n === curV ? "primary" : "", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
       b.onclick = () => { curV = v.n; redraw(); };
       list.append(b);
     }
