@@ -29,7 +29,14 @@
       "Camera",
       "Cube",
       "File",
-      "ArchiveBox"
+      "ArchiveBox",
+      "Pencil",
+      "PenTool",
+      "FilePenLine",
+      "Check",
+      "Sparkles",
+      "Plus",
+      "ChevronLeft"
     ]
   }
 }

@@ -34,3 +34,41 @@ textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radi
 
 /* Long project and build names: one line with an ellipsis */
 .gside-row { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Floating picture shadow as a token, so no colour is typed in a rule */
+:root { --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.18); }
+
+/* Project page: steps and drawing left, Kees (the chat) right */
+body[data-view="project"] .page-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--container-column); grid-template-rows: 1fr auto auto; }
+body[data-view="project"] #panel { grid-column: 1; grid-row: 1 / span 3; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--container-label), 1fr)); align-content: start; gap: var(--spacing-group-gap); padding: var(--spacing-gutter); }
+body[data-view="project"] #log { grid-column: 2; grid-row: 1; }
+body[data-view="project"] #ask { grid-column: 2; grid-row: 2; }
+body[data-view="project"] form { grid-column: 2; grid-row: 3; }
+/* Small design picture before a project name; bigger one floats beside it on hover */
+.thumb { flex: none; width: var(--spacing-icon); height: var(--spacing-icon); border-radius: var(--radius-sm); overflow: hidden; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); }
+.thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.thumb-pop { position: fixed; pointer-events: none; z-index: var(--z-popover); width: var(--container-popover); border-radius: var(--radius-card); overflow: hidden; background: var(--paper); box-shadow: var(--shadow-pop), inset 0 0 0 1px var(--line); animation: thumb-in var(--ui-sheet-ms) var(--ease-fade); }
+.thumb-pop img { width: 100%; display: block; }
+@keyframes thumb-in { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .thumb-pop { animation: none; } }
+/* Drawing: picture with an overlay for pins, notes and circles */
+.draw { position: relative; padding-left: calc(var(--spacing-btn-round) + var(--spacing-row-gap)); }
+.draw-hint { margin: 0 0 8px; font-size: var(--text-footnote); color: var(--stone); }
+.draw-tools { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: var(--spacing-row-gap); z-index: 2; }
+.draw-tools .round-btn[aria-pressed="true"] { background: var(--brick); color: white; }
+.draw-stage { position: relative; line-height: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.draw-stage img { width: 100%; display: block; user-select: none; }
+.draw-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.draw-circle { fill: none; stroke: var(--brick); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.draw-pin { position: absolute; transform: translate(-50%, -50%); line-height: 1.2; min-width: 28px; min-height: 28px; padding: 2px 6px; border-radius: 9999px; background: var(--paper); color: var(--ink); font: inherit; font-size: var(--text-caption); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--brick); cursor: pointer; }
+.draw-pin-changed { background: var(--brick); color: white; }
+.draw-note { position: absolute; transform: translate(0, -50%); max-width: 40%; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--text-caption); line-height: 1.3; pointer-events: none; }
+.draw-pop { position: absolute; z-index: 3; width: min(260px, 80%); line-height: 1.4; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.draw-edit { display: flex; align-items: center; gap: 8px; }
+.draw-value { width: 5em; font: inherit; font-size: var(--text-title); font-weight: 600; text-align: center; border: 0; background: transparent; color: var(--ink); }
+.draw-history { margin: 0; padding-left: 1.2em; font-size: var(--text-footnote); color: var(--stone); }
+.draw-actions { display: flex; flex-wrap: wrap; gap: var(--spacing-row-gap); margin-top: var(--spacing-row-gap); align-items: center; }
+
+.steps-list + .btn { margin-top: var(--spacing-row-gap); }
+.draw-history { list-style: none; padding-left: 0; }
+.draw-edit .round-btn { background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); }

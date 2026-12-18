@@ -1,0 +1,192 @@
+// @ts-nocheck (browser code, not Node: checked by running the app)
+// Project page: steps | dimensioned drawing with clickable measures | Kees (the chat) on the right.
+// Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
+
+const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
+
+async function viewProject() {
+  if (!cwd) return;
+  const proj = await window.cad.proj.load(cwd);
+  let steps = await window.cad.flow.load(cwd);
+  let d = await window.cad.drawing.load(cwd);
+  let tool = "meet"; // meet | notitie | cirkel
+  const now = () => steps.findIndex((s) => !s.done);
+  const saveSteps = async () => { steps = await window.cad.flow.save(cwd, steps); };
+  const saveDrawing = async () => { const { url } = d; d = { ...(await window.cad.drawing.save(cwd, d)), url }; };
+  const draw = () => { panel.textContent = ""; stepsCard(); drawingCard(); };
+  const stamp = () => new Date().toISOString();
+  const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
+
+  // ---- Steps ----
+  function stepsCard() {
+    const c = el("section", "panel"); c.append(el("div", "panel-head", "Stappen"));
+    const body = el("div", "panel-body"); c.append(body);
+    if (!steps.length) {
+      const b = el("button", "btn btn-primary", "Start de deurbak-route"); b.type = "button";
+      b.onclick = async () => { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); };
+      body.append(el("p", "", "Nog geen stappen in dit project."), b);
+    } else {
+      const ol = el("ol", "steps-list");
+      const cur = now();
+      steps.forEach((s, i) => {
+        const li = el("li", s.done ? "is-done" : i === cur ? "is-now" : "");
+        if (i === cur) li.setAttribute("aria-current", "step");
+        const dot = el("span", "step-dot"); dot.innerHTML = s.done ? window.brooksIcon("Check", { size: 16 }) : String(i + 1);
+        const bd = el("div", "step-body", s.title);
+        if (i === cur) bd.append(el("p", "step-says", s.says));
+        li.append(dot, bd); ol.append(li);
+      });
+      body.append(ol);
+      const undo = el("button", "btn btn-sm btn-ghost", "Stap terug"); undo.type = "button";
+      undo.disabled = !steps.some((s) => s.done);
+      undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
+      body.append(undo);
+    }
+    panel.append(c);
+  }
+
+  // ---- Drawing ----
+  function drawingCard() {
+    const c = el("section", "panel"); c.append(el("div", "panel-head", `Maattekening v${curV || proj.versions.at(-1)?.n || 1}`));
+    const body = el("div", "panel-body"); c.append(body);
+    panel.append(c);
+    const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
+    if (!d.url) {
+      body.append(el("p", "", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
+      const f = el("input"); f.type = "file"; f.accept = "image/*"; f.onchange = pickImage(f);
+      body.append(f);
+      return;
+    }
+    body.append(el("p", "draw-hint", "Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Cirkel = omcirkelen. Maten: klik op een lege plek om er een bij te zetten."));
+    const wrap = el("div", "draw"); body.append(wrap);
+    const tools = el("div", "draw-tools"); wrap.append(tools);
+    for (const [id, icon, label] of [["meet", "FilePenLine", "Maten"], ["notitie", "Pencil", "Notitie"], ["cirkel", "PenTool", "Cirkel"]]) {
+      const b = el("button", "round-btn", ""); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
+      if (tool === id) b.setAttribute("aria-pressed", "true");
+      b.innerHTML = window.brooksIcon(icon, { size: 18 });
+      b.onclick = () => { tool = id; draw(); };
+      tools.append(b);
+    }
+    const stage = el("div", "draw-stage"); wrap.append(stage);
+    const img = el("img"); img.src = d.url; img.alt = "Maattekening"; img.draggable = false; stage.append(img);
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.classList.add("draw-svg");
+    stage.append(svg);
+    // percent space is not square: a round circle needs ry = rx * (width / height)
+    const ratio = () => (img.clientWidth && img.clientHeight ? img.clientWidth / img.clientHeight : 1);
+    const ellipse = (x, y, r) => { const e = document.createElementNS(NS, "ellipse"); e.classList.add("draw-circle"); e.setAttribute("cx", x); e.setAttribute("cy", y); e.setAttribute("rx", r); e.setAttribute("ry", r * ratio()); return e; };
+    const redrawCircles = () => { svg.textContent = ""; for (const k of d.circles) svg.append(ellipse(k.x, k.y, k.r)); };
+    img.onload = redrawCircles; redrawCircles();
+    const at = (ev) => { const r = stage.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * 100, ((ev.clientY - r.top) / r.height) * 100]; };
+
+    // pins: one per measure, showing its current value
+    for (const m of d.measures) {
+      const pin = el("button", "draw-pin" + (m.history.length > 1 ? " draw-pin-changed" : ""), String(m.history.at(-1).value)); pin.type = "button";
+      pin.style.left = m.x + "%"; pin.style.top = m.y + "%"; pin.title = m.label;
+      let timer = 0;
+      pin.onclick = (ev) => { ev.stopPropagation(); clearTimeout(timer); timer = setTimeout(() => noteBox(m.x, m.y, m.id), CLICK_MS); };
+      pin.ondblclick = (ev) => { ev.stopPropagation(); clearTimeout(timer); measureBox(m); };
+      pin.oncontextmenu = (ev) => { ev.preventDefault(); ev.stopPropagation(); clearTimeout(timer); noteBox(m.x, m.y, m.id); };
+      stage.append(pin);
+    }
+    for (const n of d.notes) {
+      const t = el("span", "draw-note", n.text); t.style.left = n.x + "%"; t.style.top = n.y + "%"; stage.append(t);
+    }
+
+    stage.oncontextmenu = (ev) => { ev.preventDefault(); const [x, y] = at(ev); noteBox(x, y); };
+    stage.onclick = (ev) => {
+      if (ev.target !== img && ev.target !== svg && ev.target !== stage) return;
+      const [x, y] = at(ev);
+      if (tool === "notitie") noteBox(x, y); else if (tool === "meet") newMeasureBox(x, y);
+    };
+    stage.onpointerdown = (ev) => {
+      if (tool !== "cirkel" || ev.button !== 0 || (ev.target !== img && ev.target !== svg && ev.target !== stage)) return;
+      const [x0, y0] = at(ev);
+      let r = 0; const e = ellipse(x0, y0, 0); svg.append(e);
+      const move = (m) => { const [x, y] = at(m); r = Math.hypot(x - x0, (y - y0) * ratio()); e.setAttribute("rx", r); e.setAttribute("ry", r * ratio()); };
+      const up = async () => {
+        stage.removeEventListener("pointermove", move); stage.removeEventListener("pointerup", up);
+        if (r > 1) { d.circles.push({ id: uid("c"), x: x0, y: y0, r }); await saveDrawing(); }
+        draw();
+      };
+      stage.addEventListener("pointermove", move); stage.addEventListener("pointerup", up);
+    };
+
+    // note: typing at once
+    function noteBox(x, y, measure) {
+      closeBox();
+      const b = popover(x, y, measure ? "Notitie bij maat" : "Notitie");
+      const t = el("textarea"); t.rows = 2; t.setAttribute("aria-label", "Notitie"); b.append(t);
+      const ok = el("button", "btn btn-sm btn-primary", "Bewaar"); ok.type = "button";
+      const done = async () => { const text = t.value.trim(); if (text) { d.notes.push({ id: uid("n"), x, y, text, measure, at: stamp() }); await saveDrawing(); } draw(); };
+      ok.onclick = done;
+      t.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); done(); } if (e.key === "Escape") closeBox(); };
+      b.append(ok); t.focus();
+    }
+    // measure: value with - / + and the steps so far
+    function measureBox(m) {
+      closeBox();
+      const b = popover(m.x, m.y, `Maat: ${m.label}`);
+      const row = el("div", "draw-edit");
+      const minus = el("button", "round-btn", "−"); minus.type = "button"; minus.setAttribute("aria-label", "Min 0,1");
+      const plus = el("button", "round-btn", "+"); plus.type = "button"; plus.setAttribute("aria-label", "Plus 0,1");
+      const v = el("input", "draw-value"); v.type = "number"; v.step = "0.1"; v.value = m.history.at(-1).value; v.setAttribute("aria-label", "Maat in mm");
+      row.append(minus, v, el("span", "", m.unit), plus); b.append(row);
+      const step = (dx) => { v.value = (Math.round((Number(v.value) + dx) * 10) / 10).toString(); };
+      minus.onclick = () => step(-0.1); plus.onclick = () => step(0.1);
+      const list = el("ol", "draw-history");
+      m.history.slice().reverse().forEach((h, i, a) => {
+        const prev = a[i + 1];
+        list.append(el("li", "", prev ? `${prev.value} → ${h.value} (${h.from})` : `${h.value} uit ${h.from}`));
+      });
+      b.append(list);
+      const ok = el("button", "btn btn-sm btn-primary", "Bewaar maat"); ok.type = "button";
+      const done = async () => {
+        const val = Math.round(Number(v.value) * 100) / 100;
+        if (Number.isFinite(val) && val > 0 && val !== m.history.at(-1).value) { m.history.push({ value: val, from: "jij", at: stamp() }); await saveDrawing(); }
+        draw();
+      };
+      ok.onclick = done; v.onkeydown = (e) => { if (e.key === "Enter") done(); if (e.key === "Escape") closeBox(); };
+      b.append(ok); v.focus(); v.select();
+    }
+    function newMeasureBox(x, y) {
+      closeBox();
+      const b = popover(x, y, "Nieuwe maat");
+      const name = el("input"); name.placeholder = "Naam, bijv. Gat 1"; name.setAttribute("aria-label", "Naam van de maat");
+      const val = el("input"); val.type = "number"; val.step = "0.1"; val.placeholder = "mm"; val.setAttribute("aria-label", "Maat in mm");
+      const ok = el("button", "btn btn-sm btn-primary", "Zet erbij"); ok.type = "button";
+      const done = async () => {
+        const n = Number(val.value);
+        if (name.value.trim() && n > 0) { d.measures.push({ id: uid("m"), label: name.value.trim(), x, y, unit: "mm", history: [{ value: n, from: "jij", at: stamp() }] }); await saveDrawing(); }
+        draw();
+      };
+      ok.onclick = done; val.onkeydown = (e) => { if (e.key === "Enter") done(); if (e.key === "Escape") closeBox(); };
+      b.append(name, val, ok); name.focus();
+    }
+    function popover(x, y, title) {
+      const b = el("div", "panel draw-pop"); b.id = "draw-pop";
+      b.style.left = Math.min(x, 55) + "%"; b.style.top = Math.min(y + 4, 65) + "%";
+      b.append(el("div", "section-label", title)); stage.append(b); return b;
+    }
+    function closeBox() { document.getElementById("draw-pop")?.remove(); }
+
+    // actions under the drawing
+    const act = el("div", "draw-actions"); body.append(act);
+    const open = d.notes.length + d.measures.filter((m) => m.history.length > 1).length;
+    const ok = el("button", "btn btn-primary", "Klopt, ga door"); ok.type = "button";
+    ok.disabled = now() < 0;
+    ok.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
+    const kees = el("button", "btn btn-accent", `Kees past model aan (${open})`); kees.type = "button";
+    kees.disabled = open === 0;
+    kees.onclick = async () => {
+      const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
+      input.value = prompt; input.focus();
+    };
+    const swap = el("input"); swap.type = "file"; swap.accept = "image/*"; swap.setAttribute("aria-label", "Andere tekening kiezen"); swap.onchange = pickImage(swap);
+    const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
+    read.hidden = d.measures.length > 0;
+    read.onclick = () => { input.value = `Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`; input.focus(); };
+    act.append(ok, kees, read, swap);
+  }
+  draw();
+}

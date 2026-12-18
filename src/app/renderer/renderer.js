@@ -18,13 +18,31 @@ let key = "general"; // chat key: "general" or the project path
 let transcript = []; // [{ cls, text }] saved per chat, so each project keeps its own conversation
 
 function save() { window.cad.saveChat(key, { sessionId: sessionId ?? null, log: transcript }); }
-async function openChat(newKey, newCwd, pressed) {
+async function openChat(newKey, newCwd, pressed, view = "chat") {
   key = newKey; cwd = newCwd;
   setCurrent(document.querySelectorAll("#projects button, #general"), pressed);
-  if (typeof show === "function") show("chat");
+  if (typeof show === "function") await show(view);
   const saved = await window.cad.loadChat(key);
   sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
+}
+
+// Small picture of the design before the project name; on hover a bigger one floats beside it.
+function thumbOf(it) {
+  const t = document.createElement("span"); t.className = "thumb";
+  if (!it.thumb) return t;
+  const i = document.createElement("img"); i.src = it.thumb; i.alt = ""; t.append(i);
+  let pop;
+  const out = () => { pop?.remove(); pop = null; };
+  t.addEventListener("pointerenter", () => {
+    out(); pop = document.createElement("div"); pop.className = "thumb-pop";
+    const big = document.createElement("img"); big.src = it.thumb; big.alt = it.name; pop.append(big); document.body.append(pop);
+    const r = t.getBoundingClientRect(), side = t.closest(".gside").getBoundingClientRect();
+    pop.style.left = side.right + 12 + "px"; pop.style.top = Math.max(8, Math.min(r.top - 8, window.innerHeight - pop.offsetHeight - 8)) + "px";
+  });
+  t.addEventListener("pointerleave", out);
+  window.addEventListener("blur", out);
+  return t;
 }
 
 // Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
@@ -36,10 +54,12 @@ async function loadSide() {
     for (const it of list) {
       const li = document.createElement("li");
       const b = document.createElement("button");
-      b.type = "button"; b.className = "gside-row"; b.textContent = it.name; b.title = it.path;
+      b.type = "button"; b.className = "gside-row"; b.title = it.path;
+      if (!isBuild) b.append(thumbOf(it));
+      const nm = document.createElement("span"); nm.className = "gside-label"; nm.textContent = it.name; b.append(nm);
       b.onclick = () => {
         if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
-        openChat(it.path, it.path, b);
+        openChat(it.path, it.path, b, "project");
       };
       li.append(b); ul.append(li);
     }
@@ -154,18 +174,20 @@ window.addEventListener("cad-photo", (e) => {
 });
 async function show(view) {
   document.querySelectorAll("[data-view]").forEach((x) => { const on = x.dataset.view === view; x.classList.contains("hand-tab") ? x.classList.toggle("hand-tab-on", on) : on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
-  const chat = view === "chat";
-  chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !chat; });
+  const chat = view === "chat", project = view === "project";
+  document.body.dataset.view = view;
+  chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !(chat || project); });
   panel.hidden = chat; panel.textContent = "";
-  document.getElementById("new").hidden = !chat;
-  document.getElementById("versies").hidden = !(chat || view === "versies") || !cwd;
-  if (!chat) setCurrent(document.querySelectorAll("#projects button, #general"), null);
+  document.getElementById("new").hidden = !(chat || project);
+  document.getElementById("versies").hidden = !(chat || project || view === "versies") || !cwd;
+  if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "printer") await viewPrinter();
   else if (view === "filament") await viewFilament();
   else if (view === "scan") viewScan();
   else if (view === "foto") await viewFoto();
   else if (view === "versies") await viewVersies();
   else if (view === "koppelen") await viewKoppelen();
+  else if (project) await viewProject();
 }
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); show(x.dataset.view); }; });
 

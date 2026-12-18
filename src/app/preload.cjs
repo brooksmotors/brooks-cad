@@ -19,6 +19,17 @@ contextBridge.exposeInMainWorld("cad", {
     prompt: (p, n) => ipcRenderer.invoke("proj:prompt", p, n),
     addFile: (p, n, file) => ipcRenderer.invoke("proj:addfile", p, n, file),
   },
+  drawing: {
+    load: (p) => ipcRenderer.invoke("drawing:load", p),
+    save: (p, d) => ipcRenderer.invoke("drawing:save", p, d),
+    image: (p, file) => ipcRenderer.invoke("drawing:image", p, file),
+    prompt: (p, n) => ipcRenderer.invoke("drawing:prompt", p, n),
+  },
+  flow: {
+    load: (p) => ipcRenderer.invoke("flow:load", p),
+    save: (p, steps) => ipcRenderer.invoke("flow:save", p, steps),
+    template: () => ipcRenderer.invoke("flow:template"),
+  },
   openApp: () => ipcRenderer.invoke("link:open-app"),
   reveal: (file) => ipcRenderer.invoke("link:reveal", file),
   projects: () => ipcRenderer.invoke("projects:list"),
