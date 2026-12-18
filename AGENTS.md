@@ -26,7 +26,12 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
   never grow `scripts/rules-baseline.json`; lower it when you fix one. Never skip or disable a test.
 - Reuse first: `bambu-printer-mcp` for slice/AMS/print; filament advice lives in brooks-motors-app
   (`src/lib/filament-guide.ts`, `filament-llm.ts`): import or move it, never a second copy.
-- A screen for Brooks: blocks from ai-rules `bouwblokken/` and the `brooks-apple` skill; 1 picture first. New screens only from those blocks; a missing piece becomes a block in the Brooks app first (ai-rules syncs it), never a local copy.
+- **A screen for Brooks = only from the shared blocks (Brooks 18 Dec).** This app is Electron with plain HTML/CSS (`src/app/renderer/`), not React/Tailwind, so the kit's `.tsx` pieces are the *reference*, not importable. What is here, refreshed daily by `sync-bouwblokken`:
+  - `src/app/renderer/brooks-measures.css`: ALL measures (radius, rows, hit 44, column, text, motion) as `var(--radius-card)`, `var(--spacing-hit)` ... Link it before `style.css`; never a loose number or hex in a screen.
+  - `docs/bouwblokken/`: `design-system.md`, `apple-way.md`, `house-rules.md`, `definition-of-10.md`, `writing-style.md`, `ui-kit-readme.md` (list of pieces). Read before drawing.
+  - Skills `.claude/skills/`: `brooks-apple` (wins) + `emil-*`, `brooks-style-judge`, `brooks-writing-editor` for texts.
+  - Full piece code (`from-app/src/app/ui/*.tsx`): in brooksmotors/ai-rules `bouwblokken/` (add that repo to the session if needed). Rebuild a piece in plain CSS from its measures, same look.
+  - Missing piece = a block in the Brooks app first (ai-rules syncs it back), never a local copy. 1 picture on the real screen first, Brooks says yes, then build.
 
 # Index of docs/agents
 
