@@ -9,6 +9,7 @@ import { startPhoneServer } from "./phone.mjs";
 import { parseStatus, STATUS_PROMPT } from "./status.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
+import { isCadProject } from "./cad-folder.mjs";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -75,7 +76,9 @@ app.on("before-quit", () => phone?.close());
 ipcMain.handle("projects:list", async () => {
   const dirs = async (/** @type {string} */ d) =>
     (await readdir(d, { withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory() && !e.name.startsWith("."));
-  const projects = (await dirs(ROOT)).map((e) => ({ name: e.name, path: join(ROOT, e.name) }));
+  const all = await dirs(ROOT);
+  const keep = await Promise.all(all.map((e) => isCadProject(join(ROOT, e.name), e.name)));
+  const projects = all.filter((_, i) => keep[i]).map((e) => ({ name: e.name, path: join(ROOT, e.name) }));
   const ready = join(ROOT, "bambu-tests", "ready");
   const files = (await readdir(ready, { withFileTypes: true }).catch(() => []))
     .filter((e) => !e.name.startsWith(".")).map((e) => ({ name: e.name, path: join(ready, e.name) }));
