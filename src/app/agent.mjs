@@ -79,6 +79,10 @@ export async function askOnce(prompt) {
       pathToClaudeCodeExecutable: claudeBinary(),
       settingSources: ["user"],
       permissionMode: "default",
+      hooks: { PreToolUse: [{ hooks: [async (/** @type {any} */ input) => {
+        const d = decide(input.tool_name, input.tool_input ?? {});
+        return d.decision === "allow" ? {} : { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "Alleen lezen." } };
+      }] }] },
       canUseTool: async (tool, input) =>
         decide(tool, input).decision === "allow"
           ? { behavior: "allow", updatedInput: input }

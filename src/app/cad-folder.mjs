@@ -3,7 +3,8 @@ import { readdir } from "node:fs/promises";
 import { join, extname } from "node:path";
 
 const CAD_EXT = new Set([".f3d", ".f3z", ".3mf", ".stl", ".step", ".stp", ".gcode", ".scad"]);
-const CAD_NAME = /cad|print|fusion|bambu|3d|stl|filament/i;
+// word start only: "blueprint" is not "print"
+const CAD_NAME = /(?<![a-z])(?:cad|print|fusion|bambu|3d|stl|filament)/i;
 
 /** Pure: does this folder name or file list say "CAD / 3D-print build project"? */
 export function looksCad(/** @type {string} */ name, /** @type {string[]} */ files) {
