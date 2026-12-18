@@ -155,10 +155,95 @@ async function show(view) {
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !chat; });
   panel.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chat;
+  document.getElementById("versies").hidden = !(chat || view === "versies") || !cwd;
   if (!chat) document.querySelectorAll("#projects button, #general").forEach((x) => x.setAttribute("aria-pressed", "false"));
   if (view === "printer") await viewPrinter();
   else if (view === "filament") await viewFilament();
   else if (view === "scan") viewScan();
   else if (view === "foto") await viewFoto();
+  else if (view === "versies") await viewVersies();
+  else if (view === "koppelen") await viewKoppelen();
 }
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = () => show(x.dataset.view); });
+
+
+// ---- Versies (per project): name, versions, notes, files, photos, feedback --------------------------------------
+document.getElementById("versies").onclick = () => show("versies");
+let curV = 0;
+async function viewVersies() {
+  if (!cwd) return;
+  let proj = await window.cad.proj.load(cwd);
+  const redraw = async (p) => { proj = p ?? proj; panel.textContent = ""; await draw(); };
+  const draw = async () => {
+    const head = card("Project");
+    const name = el("input"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
+    name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); };
+    head.append(name);
+    const list = card("Versies");
+    for (const v of proj.versions) {
+      const b = el("button", v.n === curV ? "primary" : "", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
+      b.onclick = () => { curV = v.n; redraw(); };
+      list.append(b);
+    }
+    const add = el("button", "primary", "+ Nieuwe versie"); add.type = "button";
+    add.onclick = async () => { const p = await window.cad.proj.add(cwd, ""); curV = Math.max(...p.versions.map((x) => x.n)); redraw(p); };
+    list.append(add);
+    const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
+    if (!v) return;
+    curV = v.n;
+    const text = (title, key) => {
+      const c = card(title); const t = el("textarea"); t.rows = 3; t.value = v[key];
+      t.onchange = async () => { proj = await window.cad.proj.update(cwd, v.n, { [key]: t.value }); };
+      c.append(t);
+    };
+    text(`v${v.n} · notities`, "notes");
+    const files = card(`Bestanden van v${v.n}`);
+    for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
+      files.append(rowOf(label, v.files[k].join(", ") || "-"));
+    files.append(el("p", "", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
+    const pick = el("input"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,image/*"; pick.multiple = true;
+    pick.onchange = async () => {
+      for (const f of pick.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f))) ?? proj;
+      redraw();
+    };
+    files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pick);
+    if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
+    text("Reactie voor de volgende print", "feedback");
+    const act = card("Acties");
+    const next = el("button", "primary", `Claude maakt v${v.n + 1} met deze reactie`); next.type = "button";
+    next.onclick = async () => {
+      const prompt = await window.cad.proj.prompt(cwd, v.n);
+      const p = await window.cad.proj.add(cwd, "");
+      curV = Math.max(...p.versions.map((x) => x.n));
+      show("chat"); input.value = prompt; input.focus();
+    };
+    const pack = el("button", "", "Inpakken (zip)"); pack.type = "button";
+    pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
+    const del = el("button", "", "Naar prullenbak"); del.type = "button";
+    del.onclick = async () => { if (confirm(`v${v.n} naar de prullenbak?`)) redraw(await window.cad.proj.trash(cwd, v.n)); };
+    act.append(next, pack, del);
+  };
+  await draw();
+}
+
+
+// ---- Koppelen: the Brooks app's own screens link a print to a product or set ------------------------------------
+async function viewKoppelen() {
+  const c = card("Print koppelen aan product of set");
+  c.append(el("p", "", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print."));
+  const open = el("button", "primary", "Open de shop in de Brooks-app"); open.type = "button";
+  open.onclick = () => window.cad.openApp();
+  c.append(open);
+  if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
+  const proj = await window.cad.proj.load(cwd);
+  const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
+  const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Nog geen versie");
+  if (!v) return;
+  const dir = `${cwd}/.brooks-cad/v${v.n}`;
+  for (const name of [...v.files.threemf, ...v.files.f3d]) {
+    const b = el("button", "", "Toon in Finder: " + name); b.type = "button";
+    b.onclick = () => window.cad.reveal(`${dir}/${name}`);
+    f.append(b);
+  }
+  f.append(el("p", "", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
+}
