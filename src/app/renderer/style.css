@@ -19,3 +19,9 @@ textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radi
 button { min-height:44px; padding:0 16px; border:0; border-radius:12px; background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
 button.primary { background:var(--acc); color:#fff; }
 [hidden] { display:none !important; }
+#wrap { flex:1; display:flex; min-height:0; }
+aside { width:220px; overflow:auto; padding:8px; border-right:1px solid var(--card); }
+aside h2 { font-size:12px; color:var(--mute); margin:12px 8px 4px; font-weight:600; }
+aside ul { list-style:none; margin:0; padding:0; }
+aside li button { width:100%; text-align:left; background:none; min-height:36px; padding:0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+aside li button[aria-pressed="true"] { background:var(--card); }

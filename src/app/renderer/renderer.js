@@ -9,6 +9,29 @@ const askBox = document.getElementById("ask");
 const askText = document.getElementById("ask-text");
 let sessionId;
 let bubble = null;
+let cwd = "";
+
+// Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
+async function loadSide() {
+  const { projects, builds } = await window.cad.projects();
+  for (const [id, list, isBuild] of [["projects", projects, false], ["builds", builds, true]]) {
+    const ul = document.getElementById(id);
+    ul.textContent = "";
+    for (const it of list) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = it.name; b.title = it.path; b.setAttribute("aria-pressed", "false");
+      b.onclick = () => {
+        if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
+        cwd = it.path; sessionId = undefined; log.textContent = "";
+        document.querySelectorAll("#projects button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        add("tool", "Map: " + it.path);
+      };
+      li.append(b); ul.append(li);
+    }
+  }
+}
+loadSide();
 
 function add(cls, text) {
   const el = document.createElement("div");
@@ -28,7 +51,7 @@ form.addEventListener("submit", (e) => {
   input.value = "";
   bubble = null;
   busy(true);
-  window.cad.send(prompt, sessionId);
+  window.cad.send(prompt, sessionId, cwd ? cwd : undefined);
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => window.cad.stop());
