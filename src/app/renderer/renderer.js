@@ -162,6 +162,7 @@ async function show(view) {
   else if (view === "scan") viewScan();
   else if (view === "foto") await viewFoto();
   else if (view === "versies") await viewVersies();
+  else if (view === "koppelen") await viewKoppelen();
 }
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = () => show(x.dataset.view); });
 
@@ -223,4 +224,26 @@ async function viewVersies() {
     act.append(next, pack, del);
   };
   await draw();
+}
+
+
+// ---- Koppelen: the Brooks app's own screens link a print to a product or set ------------------------------------
+async function viewKoppelen() {
+  const c = card("Print koppelen aan product of set");
+  c.append(el("p", "", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print."));
+  const open = el("button", "primary", "Open de shop in de Brooks-app"); open.type = "button";
+  open.onclick = () => window.cad.openApp();
+  c.append(open);
+  if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
+  const proj = await window.cad.proj.load(cwd);
+  const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
+  const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Nog geen versie");
+  if (!v) return;
+  const dir = `${cwd}/.brooks-cad/v${v.n}`;
+  for (const name of [...v.files.threemf, ...v.files.f3d]) {
+    const b = el("button", "", "Toon in Finder: " + name); b.type = "button";
+    b.onclick = () => window.cad.reveal(`${dir}/${name}`);
+    f.append(b);
+  }
+  f.append(el("p", "", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
 }

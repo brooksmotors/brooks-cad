@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld("cad", {
     prompt: (p, n) => ipcRenderer.invoke("proj:prompt", p, n),
     addFile: (p, n, file) => ipcRenderer.invoke("proj:addfile", p, n, file),
   },
+  openApp: () => ipcRenderer.invoke("link:open-app"),
+  reveal: (file) => ipcRenderer.invoke("link:reveal", file),
   projects: () => ipcRenderer.invoke("projects:list"),
   answer: (id, ok) => ipcRenderer.send("chat:answer", { id, ok }),
   stop: () => ipcRenderer.send("chat:stop"),

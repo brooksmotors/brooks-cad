@@ -89,6 +89,11 @@ ipcMain.handle("proj:prompt", async (_e, p, n) => {
 });
 ipcMain.handle("proj:addfile", (_e, p, n, file) => (inRoot(p) ? V.addFile(p, Number(n), String(file)) : null));
 
+// Koppelen: the Brooks app's own screens do the linking (print on a product or set). We only open them and show the files.
+const BROOKS_APP = "https://app.turbotwins.nl";
+ipcMain.handle("link:open-app", () => shell.openExternal(BROOKS_APP + "/shop"));
+ipcMain.handle("link:reveal", (_e, file) => (inRoot(file) ? (shell.showItemInFolder(file), true) : false));
+
 // Sidebar: every folder in ~/projecten (projects, print builds in bambu-tests/ready).
 ipcMain.handle("projects:list", async () => {
   const dirs = async (/** @type {string} */ d) =>
