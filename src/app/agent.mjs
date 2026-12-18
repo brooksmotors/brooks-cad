@@ -64,3 +64,27 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
     } else if (m.type === "result") onEvent({ type: "done", ok: m.subtype === "success" });
   }
 }
+
+/**
+ * One read-only question (printer status): no resume, no writes. Anything that is not a read is refused.
+ * @param {string} prompt
+ * @returns {Promise<string>}
+ */
+export async function askOnce(prompt) {
+  let out = "";
+  const q = query({
+    prompt,
+    options: {
+      cwd: join(homedir(), "projecten"),
+      pathToClaudeCodeExecutable: claudeBinary(),
+      settingSources: ["user"],
+      permissionMode: "default",
+      canUseTool: async (tool, input) =>
+        decide(tool, input).decision === "allow"
+          ? { behavior: "allow", updatedInput: input }
+          : { behavior: "deny", message: "Alleen lezen." },
+    },
+  });
+  for await (const m of q) if (m.type === "result" && m.subtype === "success") out = m.result;
+  return out;
+}

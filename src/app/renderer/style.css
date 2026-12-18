@@ -26,3 +26,9 @@ aside ul { list-style:none; margin:0; padding:0; }
 aside li button { width:100%; text-align:left; background:none; min-height:36px; padding:0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 aside li button[aria-pressed="true"] { background:var(--card); }
 .summary { font-size:12px; color:var(--mute); background:none; border:1px dashed var(--card); }
+#panel { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
+.card { background:var(--card); border-radius:16px; padding:14px; max-width:560px; }
+.card h3 { margin:0 0 8px; font-size:12px; color:var(--mute); font-weight:600; }
+.row { display:flex; justify-content:space-between; padding:3px 0; }
+.dot { display:inline-block; width:12px; height:12px; border-radius:6px; margin-right:8px; border:1px solid var(--mute); vertical-align:-1px; }
+#panel img { border-radius:8px; background:#fff; }

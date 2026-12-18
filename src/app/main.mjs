@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
-import { runTurn } from "./agent.mjs";
+import { runTurn, askOnce } from "./agent.mjs";
+import { startPhoneServer } from "./phone.mjs";
+import { parseStatus, STATUS_PROMPT } from "./status.mjs";
+import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -39,6 +42,34 @@ ipcMain.handle("chat:save", async (_e, key, data) => {
   await mkdir(join(app.getPath("userData"), "chats"), { recursive: true });
   await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: data.sessionId ?? null, log: compactLog(data.log ?? []) }));
 });
+
+// Printer panel: one read-only question to Claude, only when Brooks presses "Ververs" (no polling, no tokens otherwise).
+ipcMain.handle("printer:status", async () => {
+  try {
+    const o = parseStatus(await askOnce(STATUS_PROMPT));
+    return o ? { ok: true, status: o } : { ok: false, error: "Geen leesbaar antwoord van de printer." };
+  } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
+});
+
+// Filament panel: the spool files next to the label generator (local, free).
+ipcMain.handle("filament:list", async () => {
+  const dir = join(ROOT, "brooks-cad", "filament-labels", "spools");
+  const out = [];
+  for (const f of await readdir(dir).catch(() => [])) {
+    if (!f.endsWith(".json")) continue;
+    try { out.push(JSON.parse(await readFile(join(dir, f), "utf8"))); } catch { /* skip a broken file */ }
+  }
+  return out;
+});
+
+// Phone photos: a small server on the home wifi, started when the Foto tab asks, shown as a QR.
+/** @type {{ url: string | null, close: () => void } | null} */
+let phone = null;
+ipcMain.handle("phone:start", async () => {
+  const p = (phone ??= await startPhoneServer((file) => win?.webContents.send("chat:event", { type: "photo", file })));
+  return { url: p.url, qr: p.url ? await QRCode.toDataURL(p.url, { margin: 1, width: 220 }) : null };
+});
+app.on("before-quit", () => phone?.close());
 
 // Sidebar: every folder in ~/projecten (projects, print builds in bambu-tests/ready).
 ipcMain.handle("projects:list", async () => {

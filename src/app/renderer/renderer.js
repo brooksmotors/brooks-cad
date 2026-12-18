@@ -16,7 +16,8 @@ let transcript = []; // [{ cls, text }] saved per chat, so each project keeps it
 function save() { window.cad.saveChat(key, { sessionId: sessionId ?? null, log: transcript }); }
 async function openChat(newKey, newCwd, pressed) {
   key = newKey; cwd = newCwd;
-  document.querySelectorAll("aside button").forEach((x) => x.setAttribute("aria-pressed", String(x === pressed)));
+  document.querySelectorAll("#projects button, #general").forEach((x) => x.setAttribute("aria-pressed", String(x === pressed)));
+  if (typeof show === "function") show("chat");
   const saved = await window.cad.loadChat(key);
   sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
@@ -80,6 +81,84 @@ window.cad.onEvent((ev) => {
     document.getElementById("ask-yes").onclick = () => answer(true);
     document.getElementById("ask-no").onclick = () => answer(false);
   }
+  else if (ev.type === "photo") window.dispatchEvent(new CustomEvent("cad-photo", { detail: ev.file }));
   else if (ev.type === "error") { add("ai err", ev.message); busy(false); save(); }
   else if (ev.type === "done") { busy(false); save(); }
 });
+
+
+// ---- Views: Chat / Printer / Filament / Scan / Foto's -----------------------------------------------------------
+const panel = document.getElementById("panel");
+const chatEls = [log, form, document.getElementById("ask")];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const card = (title) => { const c = el("div", "card"); c.append(el("h3", "", title)); panel.append(c); return c; };
+const rowOf = (a, b) => { const r = el("div", "row"); r.append(el("span", "", a), el("span", "", b)); return r; };
+function toChat(prompt) { show("chat"); input.value = prompt; input.focus(); }
+
+async function viewPrinter() {
+  const c = card("H2D");
+  const btn = el("button", "primary", "Ververs"); btn.type = "button";
+  const out = el("div"); c.append(out, btn);
+  btn.onclick = async () => {
+    btn.disabled = true; out.textContent = "Even lezen…";
+    const r = await window.cad.printerStatus();
+    btn.disabled = false; out.textContent = "";
+    if (!r.ok) { out.append(el("div", "err", r.error)); return; }
+    const s = r.status;
+    out.append(rowOf("Status", s.state ?? "?"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
+    for (const u of s.units ?? []) {
+      const uc = card(u.name);
+      for (const sl of u.slots ?? []) {
+        const left = el("span"); const d = el("i", "dot"); if (sl.color) d.style.background = sl.color;
+        left.append(d, `${sl.slot} ${sl.material ?? "?"}`);
+        const row = el("div", "row"); row.append(left, el("span", "", sl.remain == null ? "?" : sl.remain + "%"));
+        uc.append(row);
+      }
+    }
+  };
+}
+async function viewFilament() {
+  const c = card("Spoelen");
+  const list = await window.cad.filament();
+  if (!list.length) c.append(el("div", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
+  for (const sp of list) {
+    const b = el("button", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
+    b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
+    c.append(b);
+  }
+}
+function viewScan() {
+  const c = card("Filamentlabel scannen");
+  c.append(el("p", "", "Kies een foto van het label of de QR."));
+  const f = el("input"); f.type = "file"; f.accept = "image/*";
+  f.onchange = () => { if (f.files[0]) toChat(`Lees dit filamentlabel en zeg wat het is: ${window.cad.pathOf(f.files[0])}`); };
+  c.append(f);
+}
+async function viewFoto() {
+  const c = card("Foto vanaf telefoon");
+  const r = await window.cad.phoneStart();
+  if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
+  const img = el("img"); img.src = r.qr; img.alt = "QR";
+  c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "", r.url));
+  c.append(el("div", "", ""));
+  c.id = "photos";
+}
+window.addEventListener("cad-photo", (e) => {
+  const c = document.getElementById("photos"); if (!c) return;
+  const b = el("button", "primary", "Gebruik in chat: " + e.detail.split("/").pop()); b.type = "button";
+  b.onclick = () => toChat(`Kijk naar deze foto: ${e.detail}`);
+  c.append(b);
+});
+async function show(view) {
+  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
+  const chat = view === "chat";
+  chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !chat; });
+  panel.hidden = chat; panel.textContent = "";
+  document.getElementById("new").hidden = !chat;
+  if (!chat) document.querySelectorAll("#projects button, #general").forEach((x) => x.setAttribute("aria-pressed", "false"));
+  if (view === "printer") await viewPrinter();
+  else if (view === "filament") await viewFilament();
+  else if (view === "scan") viewScan();
+  else if (view === "foto") await viewFoto();
+}
+document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = () => show(x.dataset.view); });
