@@ -1,13 +1,10 @@
 # The one check on every PR (same as `npm run check:ci`). safe-merge --repo needs it green on the head.
-# Minutes are shared with brooks-motors-app (GitHub Free): docs-only PRs and drafts skip, a newer push cancels the older run.
+# Minutes are shared with brooks-motors-app (GitHub Free): drafts skip; docs-only PRs run too so sync PRs can merge, a newer push cancels the older run.
 name: Check
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
 
 concurrency:
   group: check-${{ github.event.pull_request.number }}
