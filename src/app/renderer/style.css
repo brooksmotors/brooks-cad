@@ -4,10 +4,7 @@
 * { box-sizing: border-box; }
 body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg);
   font:15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
-header { -webkit-app-region: drag; display:flex; justify-content:space-between; align-items:center;
-  padding:12px 16px 12px 84px; font-weight:600; }
-header button { -webkit-app-region: no-drag; }
-main { flex:1; overflow:auto; padding:8px 16px; display:flex; flex-direction:column; gap:10px; }
+#log { flex:1; overflow:auto; padding:8px 16px; display:flex; flex-direction:column; gap:10px; }
 .msg { max-width:760px; padding:10px 14px; border-radius:16px; white-space:pre-wrap; background:var(--card); }
 .me { align-self:flex-end; background:var(--acc); color:#fff; }
 .tool { font-size:12px; color:var(--mute); background:none; padding:0 4px; }
@@ -17,12 +14,6 @@ form, #ask { display:flex; gap:8px; padding:12px 16px; align-items:flex-end; }
 textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radius:12px; border:1px solid var(--card);
   background:var(--card); color:var(--fg); font:inherit; }
 [hidden] { display:none !important; }
-#wrap { flex:1; display:flex; min-height:0; }
-aside { width:220px; overflow:auto; padding:8px; border-right:1px solid var(--card); }
-aside h2 { font-size:12px; color:var(--mute); margin:12px 8px 4px; font-weight:600; }
-aside ul { list-style:none; margin:0; padding:0; }
-aside li button { border:0; border-radius:12px; color:var(--fg); font:inherit; cursor:pointer; width:100%; text-align:left; background:none; min-height:36px; padding:0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-aside li button[aria-pressed="true"] { background:var(--card); }
 .summary { font-size:12px; color:var(--mute); background:none; border:1px dashed var(--card); }
 #panel { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
 .card { background:var(--card); border-radius:16px; padding:14px; max-width:560px; }
@@ -30,3 +21,13 @@ aside li button[aria-pressed="true"] { background:var(--card); }
 .row { display:flex; justify-content:space-between; padding:3px 0; }
 .dot { display:inline-block; width:12px; height:12px; border-radius:6px; margin-right:8px; border:1px solid var(--mute); vertical-align:-1px; }
 #panel img { border-radius:8px; background:#fff; }
+/* Shell glue: window drag, room for the traffic lights, scrolling page body */
+.app-shell { height:100vh; min-height:0; }
+.app-main { display:flex; flex-direction:column; min-height:0; }
+.page-body { flex:1; min-height:0; display:flex; flex-direction:column; }
+.mac-bar { -webkit-app-region:drag; } .mac-bar button { -webkit-app-region:no-drag; }
+.gside { padding-top:36px; overflow:auto; max-height:calc(100vh - 16px); }
+.side-label { margin:12px 8px 4px; }
+.gside-row > [data-icon] { display:grid; place-items:center; } .gside-row svg { width:16px; height:16px; }
+.dock { position:fixed; left:12px; right:12px; bottom:12px; }
+@media (width >= 48rem) and (height >= 500px) { .dock { display:none; } }

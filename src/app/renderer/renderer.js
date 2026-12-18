@@ -7,6 +7,10 @@ const go = document.getElementById("go");
 const stop = document.getElementById("stop");
 const askBox = document.getElementById("ask");
 const askText = document.getElementById("ask-text");
+// Current row in the sidebar: aria-current, as the kit styles it.
+function setCurrent(list, target) { list.forEach((x) => (x === target ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"))); }
+// The drawn icons of the shared set (brooks-icons.js).
+document.querySelectorAll("[data-icon]").forEach((e) => e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size: 20 })));
 let sessionId;
 let bubble = null;
 let cwd = "";
@@ -16,7 +20,7 @@ let transcript = []; // [{ cls, text }] saved per chat, so each project keeps it
 function save() { window.cad.saveChat(key, { sessionId: sessionId ?? null, log: transcript }); }
 async function openChat(newKey, newCwd, pressed) {
   key = newKey; cwd = newCwd;
-  document.querySelectorAll("#projects button, #general").forEach((x) => x.setAttribute("aria-pressed", String(x === pressed)));
+  setCurrent(document.querySelectorAll("#projects button, #general"), pressed);
   if (typeof show === "function") show("chat");
   const saved = await window.cad.loadChat(key);
   sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; log.textContent = ""; bubble = null;
@@ -32,7 +36,7 @@ async function loadSide() {
     for (const it of list) {
       const li = document.createElement("li");
       const b = document.createElement("button");
-      b.type = "button"; b.textContent = it.name; b.title = it.path; b.setAttribute("aria-pressed", "false");
+      b.type = "button"; b.className = "gside-row"; b.textContent = it.name; b.title = it.path;
       b.onclick = () => {
         if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
         openChat(it.path, it.path, b);
@@ -53,7 +57,7 @@ function paint(cls, text) {
   log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { document.querySelectorAll("aside button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.querySelectorAll(".gside button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -149,13 +153,13 @@ window.addEventListener("cad-photo", (e) => {
   c.append(b);
 });
 async function show(view) {
-  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.view === view)));
+  document.querySelectorAll("[data-view]").forEach((x) => { const on = x.dataset.view === view; x.classList.contains("hand-tab") ? x.classList.toggle("hand-tab-on", on) : on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
   const chat = view === "chat";
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !chat; });
   panel.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chat;
   document.getElementById("versies").hidden = !(chat || view === "versies") || !cwd;
-  if (!chat) document.querySelectorAll("#projects button, #general").forEach((x) => x.setAttribute("aria-pressed", "false"));
+  if (!chat) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "printer") await viewPrinter();
   else if (view === "filament") await viewFilament();
   else if (view === "scan") viewScan();
@@ -163,7 +167,7 @@ async function show(view) {
   else if (view === "versies") await viewVersies();
   else if (view === "koppelen") await viewKoppelen();
 }
-document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = () => show(x.dataset.view); });
+document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); show(x.dataset.view); }; });
 
 
 // ---- Versies (per project): name, versions, notes, files, photos, feedback --------------------------------------
