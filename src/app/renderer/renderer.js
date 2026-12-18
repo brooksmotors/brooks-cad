@@ -43,7 +43,6 @@ async function loadSide() {
 }
 loadSide();
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
-openChat("general", "", document.getElementById("general"));
 
 function add(cls, text) { transcript.push({ cls, text }); return paint(cls, text); }
 function paint(cls, text) {
@@ -247,3 +246,6 @@ async function viewKoppelen() {
   }
   f.append(el("p", "", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
 }
+
+// Last: openChat calls show(), which needs the consts above (calling it earlier threw and left the saved chat empty).
+openChat("general", "", document.getElementById("general"));

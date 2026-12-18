@@ -1,5 +1,21 @@
 # Design system, consistency and shared pieces
 
+## The idea behind all UI and UX: Apple's design principles (Brooks 2026-12-18)
+
+Source: [HIG, Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles). Brooks: "dit is het idee
+achter" our UI and UX. They are tools to weigh competing priorities, not rules with one right answer. Every block, rule and check below
+comes from one of them; when two blocks disagree, go back here.
+How to use them piece by piece: see "HIG patterns: a workbook" at the end of this file (PR 2056) and `docs/agents/hig/`.
+
+- **Purpose**: create value, keep focused, find new ways to solve the problem.
+- **Agency**: stay out of the way, let people explore (a guided flow is easy to skip), help them recover from mistakes (Undo).
+- **Responsibility**: be transparent about what the product does and why; collect only what it needs and keep it safe.
+- **Familiarity**: concepts people know, consistent looks and behaviour, clear feedback.
+- **Flexibility**: design for everyone (accessibility from the start), preserve context across platforms, many input methods, each platform with intention.
+- **Simplicity**: include just what is necessary (not minimalism), be concise, establish hierarchy.
+- **Craft**: quality sets the tone, experiment and iterate, keep maintaining it.
+- **Delight**: know the emotion, create defining moments, never mistake delight for decoration, consider the whole.
+
 Moved word for word out of AGENTS.md on 2026-10-21 so it no longer loads on every turn. Read it before working in this area.
 
 # Site-wide consistency
@@ -100,6 +116,8 @@ CI: `scripts/check-design-system.mjs` rules `own-search`, `own-back` and `own-fo
 
 - **A car's top on our side** (Brooks 2026-12-04): `CarHero` in `(app)/car-hero.tsx`: her photo as it is (round corners, on the phone's car page up to the top edge under the bar via `onPhoto`), the "brooks-motors.com ↗" chip, the clock to start on her (`car-hero-clock.tsx`, `startClockOn`), name, plate and one grey line, the door tiles under it. Her car page and Today use it; the customer's own page keeps `CarPass`.
 - **Kees listens** (Brooks 2026-12-04, thread "Laat Kees live meeschrijven bij praten", picture `mockups/kees-live-dictation.html`): every place you speak to Kees takes `useDictation()` from `app/dictation.ts` (the browser's own speech, live words, and `level`, the voice 0..1), shows him with `MicButton listening={level}` from `chat/ui/chat-kit.tsx` (or `ListeningKees` from `chat/ui/listening-kees.tsx` inside another round button): white, his own three lines always there (the lamp has them, Brooks 2026-12-04) and stretched by the voice, a sad mouth when quiet a while; the Send beside him turns green. The words come into the field as they are heard (`useFollowWords` from `app/textarea-grow.tsx` keeps the newest in view; `HeardWords` from `chat/ui/heard-words.tsx` draws the ones still being heard in grey over the chat bar's field). While he listens the chat bar has two rows, as in the Claude app's dictation (Brooks 2026-12-04, his screen recording): the words on the whole first row (up to seven lines, then it scrolls), and ✕, `VoiceWave` (`chat/ui/voice-wave.tsx`, the voice walking by: dots when quiet, strokes as tall as the voice), Kees and the green Send on the second (`.dictating-row` / `.dictating-field`). Users: chat composer (Write with Kees), Kees's own chat, the Blueprint answer, Gum's "Tell Kees". Never a red mic or a wave of a page's own.
+- **Chat is one set of blocks** (Brooks 2026-12-18, "onze hele chat ... in vaste bouwblokken"): the bubble (`ChatBubble`), the typing bar (`ChatBar` + `BAR_FIELD` + `SendCapsule`, `NativeComposer` on them), Kees's door, the + menu, chips and tiles are `src/app/ui/chat-kit.tsx` (import from `@/app/ui/chat-kit`); the conversation list is `ChatListRow` (`chat/list-row.tsx`). Group "Chat" on /settings/design. The bubble is ONE (`ChatBubble`, looks `.bubble me|them` in globals.css; props `more`, `cont`, `assistant`, `voice`, `as`); a page never writes the class `bubble` itself (a note on a paper is `.paper-note`). CI `own-bubble` is 0 and `own-composer` ratchets the typing fields without `BAR_FIELD`: fold them, never grow the baseline.
+- **Chat next to Apple's Messages kit** (Brooks 2026-12-18, Sketch "Messages" Chat components; his line: pick what helps us, not everything): the bubble with the tail on the last of a run, the voice bubble (play, wave, time), the time stamp, the sender name over a group's first line and the chat list's avatar, name, time and preview already match ours. Not taken on purpose: the blue unread dot (our row shows a count and the wait in blue, red after an hour, because we answer customers), and the centred avatar-over-name capsule in the toolbar (our header carries Open work order, Done, Archive). Revisit the capsule only for a phone-only chat header, with one picture first.
 - **A bubble's tail** (Brooks 2026-12-04, "een armpje, dat je ziet dat die van rechts komt of van links komt"): `.bubble.me/.them` and `.chat-bubble` in globals.css draw Messages' tail at the writer's side on the last bubble of a run; a bubble with one of its own side under it carries `more` (no tail). A new thread view marks `more` the same way (`sameSideNext` in `chat/conversation-pane.tsx`).
 - **A paper made of blocks** (Brooks 2026-12-10, "bouw het op in blokken dus. altijd modulair"): `PaperBlock` in `s/[token]/paper-block.tsx`: on a paper being made, a free block (photos, her story, what is included) has its name and Remove above it, and off it is one "+ name" row that puts it back; off, the buyer's paper and its PDF leave it out. Legal blocks (car, price, buyer, declarations, signatures) never wear it. Used by the selling contract's staff paper and, since 2026-12-11, the costing sheet's (`projects/[id]/paper`: her very paper from `s/[token]/client-sheet.tsx` with `staffPaper`, its free blocks in `s/[token]/sheet-paper-blocks.tsx`; mockups/offerte-blokken.html). Photos are picked in the one `PhotoPicker` (`(app)/paper-photo-picker.tsx`, `lib/contract-photos.ts`), his own blocks are `lib/paper-own-blocks.ts`, both with one "＋ Blok toevoegen" (`PaperAddBlock`). Never a page's own remove/add for a paper block.
 - **A count, a step at a time** (2026-12-03): `CountStepper` in `src/app/ui/count-stepper.tsx` (− 4 +, Apple's stepper): a set's count and a part's quantity on an order list (`reorder/lists/set-card.tsx`) and a line of Kees's kit card. Never a page's own − / + pair.
@@ -213,7 +231,7 @@ CI: `scripts/check-design-system.mjs` rules `own-search`, `own-back` and `own-fo
   tile sits `StorePill` (`store/store-card.tsx`), Apple Books' outlined capsule: the price, else `sizeLabel(name)` (`lib/store-shape.ts`: a wheel "5×10″" or a tyre
   "145/80 R10", read only from the name, else nothing).
 - **Map page** (a map with its list over it): `(app)/map-frame.tsx` (`MapFrame`, `useDesktop`): Mac card over the
-  map, phone `DragSheet`. Journey uses it; the Shoot map still has its own copy, to move onto it.
+  map, phone `DragSheet`. Journey, Routes, Colours and the Shoot map use it. **Canvas page** (Bouwblokken > Pages, Brooks 2026-12-18): the Mac stage is `CanvasStage` (`.map-full`), the phone's `ScreenLayer` + `useScreenBars`; a drawing with its own panels (wiring, Library) is `DrawingStage`. Slots (Brooks 2026-12-18, plaatje v3: two corners, calm): 1 title + 2 `CanvasPanel` (`size` narrow 280 / regular 340 / wide 440; a sheet on a phone), 3 `CanvasControls` (top right: layers menu, locate; MapZoom +/- shows on a Mac only while the pointer is on the canvas, `.map-zoom`), 5 `CanvasInfo` (legend, time, scale = plain text with a paper edge, never a glass button). Three panels (list or steps | drawing | detail) = a left `CanvasPanel` plus a `right` one. Filter and search live in the panel; Kees opens in place from the bar lamp, not from a canvas button. Mini world and Hunt use it on the Mac (`hunt-frame.tsx`). Never a page's own stage, top/foot measure or `.map-full` div.
 - **Map zoom** (+ and − in glass): `(app)/map-zoom.tsx` (`MapZoom`, the map's api from ShootLeaflet `onReady`).
   Shoot map, Hunt, Routes and the shared route use it; never a + − of a map's own.
 - **Form**: `(app)/form-rows.tsx` (FormGroup, TextRow (`large` = a 64px row with heading-size text, for a form filled in standing at the desk), TitleRow, MenuRow, SelectRow, ToggleRow, NoteRow,
@@ -430,6 +448,10 @@ alle animaties of alle opening van pop ups". Two checks, both ratchets (only gro
   `SHARED` in the script) is a copy of that shared block: use it. Any other twin: lift it into one block in
   `src/app/ui/` and add it to the list above. Baseline `scripts/twins-baseline.json`. `--report` lists every pair
   from 50% with advice; the workflow `twins-weekly.yml` puts that list in Monday's run summary for the round.
+- `scripts/check-variant-slots.mjs` (18 Dec, metro thread: the plain popup missed `SheetCorner`): every variant of a block
+  (popup / side / zoom in `sheet-shell.tsx`; segments / line / list in `ui/steps.tsx`) must offer the same slots. A
+  variant that cannot says why in `except`; an exception no longer needed fails. A new block with variants goes in
+  `BLOCKS` in the script.
 - In `check-design-system.mjs`: `own-press` (a press other than the kit's `active:scale-95`), `own-motion` (a curve,
   time or `@keyframes` typed in a page instead of `--ease-move`/`--ease-fade`/`--ui-sheet-ms`), `own-portal` (a
   layer of its own via `createPortal` instead of the one sheet, hold menu or `showUndo`). Which press and which
@@ -647,6 +669,39 @@ One question picks the kind; each kind has one place and one size. A new popup c
 
 Named full-screen exceptions (not popups): see `SYSTEM["own-overlay"]` in `scripts/design-system-rules.mjs`.
 
+## Corners: one block that the others take (Brooks 2026-12-18)
+
+Brooks: "een apart bouwblok waarin we die definities hebben, die worden dan opgepakt door al die andere bouwblokken". The block is `src/app/ui/corners.ts` + the rules in `tokens.css`; on the Bouwblokken page it is **Corners** (group Style). No block or page does its own corner sum.
+
+| Rule | Where it lives | Checked by |
+|---|---|---|
+| Concentric: outer = inner + gap (`outerRadius`, `innerRadius`, class `concentric`) | `corners.ts`, `tokens.css` | live audit `concentric` |
+| Corner button: offset = radius - size / 2 (`cornerOffset`, class `corner-button`) | `corners.ts`, `tokens.css` | live audit `corner-button` |
+| Squircle: every `rounded-*` role gets `corner-shape: squircle` by itself, never a circle or pill | `tokens.css` | live audit `squircle-circle` (must) |
+| Safe area: a fixed control on a phone edge uses `edge-top` / `edge-bottom`, `--home-bar` or `env(safe-area-inset-*)` | `tokens.css` | CI `own-edge-safe` |
+| Text and the curve: side padding clears the corner arc by 4 px (`textInset(radius, boxHeight, textHeight)`) | `corners.ts` | live audit `text-in-curve` (look, measured on the line box, so a little strict) |
+| Optical alignment: a glyph is centred on its ink (<= 0.5 px) | `icon-rules.ts`, `glyph-bounds.ts`, `round.ts` | live audit `off-centre`, icon-centre test |
+
+A new block that has a rounded corner takes its numbers from here: a radius from the seven roles, a corner button from `cornerOffset`, nothing typed by hand (`own-radius`). `corner-shape` is Chromium 139+; elsewhere the plain round stays. A radius that is half the box (a circle) must be `rounded-full`.
+
+## Corners: concentric, squircle, safe areas (Brooks 2026-12-18)
+
+Four rules. Apple's own: a concentric corner is the container's radius minus the distance between the corners (SwiftUI
+`ConcentricRectangle`, WWDC25 session 356); a capsule is half its height.
+
+1. **Outer radius = inner radius + padding** for nested cards, popups, inputs and buttons.
+2. **A round corner button**: offset from the edge = container radius − button size / 2, so its middle is the corner arc's
+   own centre. Mac popup (`Shell`), inspector and zoom card all have radius 26 (`rounded-group`) and a 36 circle in a
+   44 tap area, so 8 from the side and the top (tap area 4). Never a corner button on a radius it cannot sit in
+   (18 − 18 = 0). The title sits on the buttons' middle line (head 52 high (`min-h-row`)).
+3. **Squircle**: the class `squircle` (globals.css, `corner-shape: squircle`) beside the border-radius, on popup and card
+   surfaces. Only Chromium 139+ draws it today; Safari and Firefox keep the plain round, which is fine. Never on a circle:
+   a squircle turns a round button into a rounded square.
+4. **Safe areas**: a fixed control along the screen's edge on a phone or PWA uses `env(safe-area-inset-top)` and
+   `env(safe-area-inset-bottom)`.
+
+Guarded by `src/app/(app)/sheet-corner-slot.test.ts` (radius 26, 4 tap offset, `squircle` on the popup surfaces).
+
 ## Block change = everywhere (Brooks 2026-12-17)
 
 Every change to a shared block (tokens, `src/app/ui`, the fixed pieces above, `ai-rules/bouwblokken`) is applied to every place that uses it, in both shells and on the website. The only exception (Brooks 2026-12-17): he explicitly says "maak extra optie" or "uitbreiding"; then the block gets a separate variant, nothing else.
@@ -654,3 +709,19 @@ Every change to a shared block (tokens, `src/app/ui`, the fixed pieces above, `a
 - PR: `## Raakt` opens with "Dit verandert overal: ..." (or "Uitzondering: extra optie, <Brooks date>", or "n.v.t."); CI `De 10` (`scripts/check-ten.mjs`) refuses a shared-file change without it.
 - A look changed locally instead of in the block is a loose copy: the own-* ratchets in `check-design-system.mjs` and `check-twins.mjs` flag it and their baselines never grow.
 - Website (Framer) and other apps (HomeSwipe, CHEF) take the change through `bouwblokken/` sync; a block change that is not synced there is not done.
+
+## HIG patterns: a workbook, not a brake (Brooks 2026-12-18)
+
+Brooks: the HIG shows what feedback etc. is expected and gives much to reuse, so we build faster. **Rule: before a new screen or behaviour, read our short summary of that pattern in `docs/agents/hig/<name>.md` (7 now: launching, onboarding, searching, undo-and-redo, feedback, entering-data, loading) and reuse the block that already does it; say which summary in the PR. Open the real page (`developer.apple.com/design/human-interface-guidelines/<name>`, JSON `developer.apple.com/tutorials/data/design/human-interface-guidelines/<name>.json`) only when the summary lacks the case or is over 6 months old; a new pattern gets a new summary (max 15 lines, with link).** Take what helps us, leave the rest. Audit below = code read 2026-12-18, not a live walk.
+
+| Pattern | Apple says | We do | Gap / next |
+|---|---|---|---|
+| Launching | Launch instantly; launch screen = first screen, no text/logo/ads; splash only at the start of onboarding; restore previous state | Plain paper splash PNGs per iPhone size, no B (#1409); `scripts/make-splash.mjs` | Never bring a logo screen back. Check state restore (scroll, last tab) per shell: open |
+| Onboarding | Fast, fun, optional; teach by doing; contextual tips over one long flow; skippable tutorial not repeated but findable; permissions when needed; ratings/purchases only after use | `ui/coach-tour.tsx` first-visit tours (once, `User.tou`), `docs/agents/coming-in.md` | Keep tours skippable and re-findable in Settings; no licence text in the flow; ask a permission at first use of the feature |
+| Searching | One clear place; show scope (placeholder/title); recents + suggestions; clearable history; search = filter in a list | `SearchField`, `search-start.tsx` (6 recents on device only, Clear, suggestions, both shells), `FieldList` | Scope in the placeholder of every list search; one search for everything stays the goal |
+| Undo and redo | Predict the result with a short label ("Undo Name"); show the result; many steps; no own gestures; buttons only when needed | `showUndo` / `UndoBar` (`ui/undo-toast.tsx`, 27 callers) after move, split, delete | Label names the thing; scroll to or flash the restored item if off screen; no redo/shake on web |
+| Feedback | Match the weight to the news: status passive near the thing; alert only for critical, ideally actionable; warn only for unexpected irreversible loss; confirm only important success; say why a command can't run; use more than colour | Press/hover on all tappables (#1875/#1882), Why pill on a disabled button, `ConfirmStore` with `danger`, `DoneTick`, `money-internal` | Don't confirm expected deletes with an alert when Undo exists; every "nothing happened" gets a line saying why |
+| Entering data | Prefill from the system; label clearly; secure field for secrets, never prefill a password; pick over type; paste/drop; validate as you type; Next only when required data is in | `TextField`/`TextRow`, VIN/plate scan, RDW prefill, `inputMode`/`autoComplete` in 175 files, `FieldList` | Validate inline (not on submit) in long forms; disable Next until required fields are in and say what is missing |
+| Loading | Show something at once; placeholders; let people do other things; say it loads, how long if known (determinate vs indeterminate) | `ProgressView` (the one Apple spinner, CI `own-spinner`), `ui/skeleton.tsx`, `FormBusy` | 18 files still hold a bare "Loading…": move to skeleton or `ProgressView`; long jobs (scan, upload) use determinate progress |
+
+Order of work (one small PR each, in the existing look): 1 Loading text → skeleton; 2 Undo label + restored-item cue; 3 inline validation + Next gating; 4 launch state restore check. A new look goes to the coordinator as one picture first.

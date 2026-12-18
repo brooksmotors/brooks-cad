@@ -1,5 +1,9 @@
 # The building kit (`src/app/ui/`)
 
+> **The idea behind every piece** is Apple's [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles)
+> (Brooks 2026-12-18): Purpose, Agency, Responsibility, Familiarity, Flexibility, Simplicity, Craft, Delight. Short version and what each
+> means for us: `docs/agents/design-system.md`, top. A new piece or a conflict between two pieces is settled there.
+
 How every screen of the Brooks app is built. Brooks, 2026-10-15: "als ik ergens één dingetje aanpas, dat hij
 het dan ook ergens anders aanpast", and "het is vooral voor jou, hoe bouw jij? Maar het moet wel gestructureerd
 zijn". So: read this before you draw anything. Every subject below has its **one** piece, its rules, and a check
