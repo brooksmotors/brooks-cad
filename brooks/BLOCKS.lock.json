@@ -1,9 +1,9 @@
 {
-  "appCommit": "16304984c5e9da202237a43f1a30709f0885964f",
-  "generatedAt": "2026-12-18T16:38:52Z",
+  "appCommit": "e456f5f56fe6bfa85ded891e92c0d237eba5e955",
+  "generatedAt": "2026-12-18T17:06:59Z",
   "files": {
-    "src/app/renderer/brooks-measures.css": "7d692bb68c62b5612ea5edbe8eeb5c84aad454550f4fa159f88bb940176df2de",
-    "src/app/renderer/brooks-kit.css": "fbed460d24b227c9795578e153b7cdd66a869af794f73ab04b109411d51c9ae0",
+    "src/app/renderer/brooks-measures.css": "9afba8c03183580f0bdf86fdca7cbe3f4684d187f71c08bcae7d1346f821f94c",
+    "src/app/renderer/brooks-kit.css": "55b000e6d7b75c87434fa966799fc159279d739b61d925cbce2c82c107719110",
     "docs/bouwblokken/design-system.md": "61832c4d283b1ad53e4b2746fbda056a33a8e259f6b87d7ac5bede46b4ae0902",
     "docs/bouwblokken/apple-way.md": "fedca2a8b0b2f86d2bfb59ec896da8dd3d36a1cb91783cf0ad22a53e2e7a709b",
     "docs/bouwblokken/house-rules.md": "9494419ef4b0f5186d8eb120a6689037b6d6028645b6de11d2f91cd60728f604",
