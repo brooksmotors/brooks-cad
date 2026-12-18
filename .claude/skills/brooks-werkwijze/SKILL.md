@@ -21,7 +21,7 @@ plan in the thread (one short list, no document):
   what makes every page come along. A place left out is named with the reason.
 - **What could break next to it:** the pieces that use what you change (shared pieces list in AGENTS.md), and the one
   check that would catch it (a test, `check:ci`, the style audit, a screenshot).
-- **Steps** small enough that each ends in something you can check.
+- **Steps** small enough that each ends in something you can check (vertical slices: schrijf nooit meer dan ~100 regels code zonder tussentijds te testen/verifiëren).
 
 At the end, walk the list again: every line is done, or said not done.
 
@@ -32,6 +32,7 @@ No success word without the output in the same message. "Should work", "looks ri
 1. Name the command or look that proves the claim (tests, `npm run check:ci`, `style-audit.mjs --changed`, the live screenshot).
 2. Run it fresh. Read the whole result, count the failures.
 3. Say what you saw. If it fails, say so with the output.
+4. **Bij elke refactor / opschoning — 4 vragen:** (a) zelfde output voor elke input? (b) zelfde error-gedrag? (c) zelfde side-effects/volgorde? (d) alle bestaande tests groen zonder de tests aan te passen?
 
 | Claim | Needs | Not enough |
 |---|---|---|
@@ -39,6 +40,13 @@ No success word without the output in the same message. "Should work", "looks ri
 | Passes | this run's output, 0 failures | an earlier run, "should" |
 | Visible change done | live screenshots iPhone 390x844 and Mac | it builds |
 | Every page | `--every` and the list from habit 1 | the main pages |
+
+| Rationalisatie (smoes) | Werkelijkheid (geen uitzondering) |
+|---|---|
+| "Klein tekst-/config-wijziginkje, check niet nodig" | Draai de gerichte check of `npm run check:ci`. |
+| "Raakt maar één pagina" | Grep altijd (`rg`) in `(app)/` én `(portal)/`. |
+| "Voorcheck doe ik bij de merge wel" | `voorcheck-gate.py` blokkeert bij elk tonen, ook halverwege. |
+| "Ik refactor dit naastliggende stuk meteen mee" | Strikte taakscope: geen drive-by refactoring. |
 
 A command that was not run is listed as not run.
 
@@ -89,7 +97,9 @@ builder silently chose a house rule or shared piece over the sketch.)
    thread: "dat mag nooit meer zo gebeuren ... waarom is er niet in de basis van het bouwen al een poort?"). No picture,
    screenshot, mockup or build reaches Brooks, mid-build too, before a FRESH agent (Agent tool, general-purpose, never a
    fork, never the builder) ran apple-design (emil-apple-design + brooks-apple) and brooks-style-judge (style-audit +
-   taste list, bots where visible) against the approved picture. Below 9/10 is not shown: fix, check again. The checker
+   taste list, bots where visible) against the approved picture, scoring the 10 fixed points of
+   `docs/agents/voorcheck-rubric.md` (proof per deduction, previous round in its prompt). Below 9/10 is not shown: fix,
+   check again; after 3+ rounds that keep disagreeing an honest 8 may be shown, never below 8 (Brooks 2026-12-16). The checker
    ends its report with `VOORCHECK <path> <N>/10` per picture; the message carries
    `Voorcheck: N/10 · frisse agent · <wat gefixt>`. A change bigger than text (e.g. buttons per row) gets a new picture
    first; never bolt UI onto a built screen. Enforced by the hook `scripts/voorcheck-gate.py` (refuses the message
