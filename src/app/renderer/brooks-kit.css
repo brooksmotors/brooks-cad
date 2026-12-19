@@ -702,6 +702,8 @@ input[type="radio"] {
 .list-row .row-time.is-late { font-weight: 600; color: var(--danger); }
 .list-row .row-badge { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: var(--brick); color: #fff; font-size: 0.8125rem; font-weight: 700; }
 .list-row .row-badge.is-late { background: var(--danger-fill, var(--danger)); }
+/* a list row that is a <button> looks the same on a phone as in the Mac list (the Mac list resets it too) */
+button.list-row { box-sizing: border-box; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 @media (width >= 48rem) and (height >= 500px) { .list-row { padding: 0 14px 0 12px; border-radius: var(--radius-card, 14px); } .list-row.is-open { background: color-mix(in srgb, var(--brick) 12%, transparent); } .list-row + .list-row::before { left: 72px; } }
 
 /* ---- Role colours the package tokens do not carry (app globals.css: --system-*). Same hex as the app; dark twin in the media query. ---- */

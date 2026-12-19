@@ -25,6 +25,7 @@ let transcript = []; // [{ cls, text }] saved per chat, so each project keeps it
 function save() { window.cad.saveChat(key, { sessionId: sessionId ?? null, log: transcript }); }
 async function openChat(newKey, newCwd, pressed, view = "chat") {
   key = newKey; cwd = newCwd;
+  document.body.dataset.phone = "open"; // phone: a chat is open (the list is the other state)
   setCurrent(document.querySelectorAll("#projects button, #general"), pressed);
   if (typeof show === "function") await show(view);
   const saved = await window.cad.loadChat(key);
@@ -521,5 +522,14 @@ async function viewKoppelen() {
   const w = el("div", "set-body"); w.append(el("p", "hint", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app.")); f.append(w);
 }
 
+// Phone: the Chat tab shows the list of conversations first (a chat opens from it); the round back button in the top row returns to it.
+{
+  const back = document.getElementById("phone-back");
+  const sync = () => { const chatView = ["chat", "project", "versies"].includes(document.body.dataset.view); back.hidden = !(chatView && document.body.dataset.phone === "open"); };
+  document.querySelectorAll('[data-view="chat"]').forEach((x) => x.addEventListener("click", () => { document.body.dataset.phone = "list"; sync(); }));
+  back.onclick = () => { document.body.dataset.phone = "list"; show("chat"); sync(); };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-phone"] });
+}
 // Last: openChat calls show(), which needs the consts above (calling it earlier threw and left the saved chat empty).
 openChat("general", "", document.getElementById("general"));
+if (innerWidth < 768) { document.body.dataset.phone = "list"; } // start on the list on a phone

@@ -3,12 +3,13 @@
   "generatedAt": "2026-12-19T14:39:21Z",
   "files": {
     "src/app/renderer/brooks-measures.css": "82e29ab447ac12b33c04f7619b580a2289abc4698efbb004131477a3d5876dbc",
-    "src/app/renderer/brooks-kit.css": "9da6519c698e2d5254a3880bde98ece73488195073eb36cc24854760ec73a80c",
+    "src/app/renderer/brooks-kit.css": "7ac09f494a350467dfa6730bfe02eb9c63c8ba30225a2c576c65b962e30a30a5",
     "docs/bouwblokken/design-system.md": "b8019250a42499f450ea755868967374be31317658dca834a8571fe20d155f64",
     "docs/bouwblokken/apple-way.md": "f67ee300c843ab3874ffd6614b6b4ef26f266e6c74572448ded687a079546b5a",
     "docs/bouwblokken/house-rules.md": "93b07019df746d1f8099f1a17608e3ad8914649c53d8527582938e174032d43a",
     "docs/bouwblokken/definition-of-10.md": "31d71216117d5fa6c4f1f367f5ca791facb6c9605f10a2de6e313b6c09d4c684",
     "docs/bouwblokken/writing-style.md": "fdfbf63fd2fc0afd4abc012e0da21d62eb61b6ea8f4c64c344935033a1537c3d",
+    "docs/bouwblokken/navigation-rules.md": "24209d6d10ef34b5e15ed5a9dc27a3509de8cd145f27acadc120b1f0254283e3",
     "docs/bouwblokken/ui-kit-readme.md": "d2938bd68891f81e043328b32f03b0a42900c63b7490ab792c4bb1e549f82e6f",
     ".claude/skills/brooks-apple/SKILL.md": "6cc00d94b03d0be0c9ab3bb1b5684fc596471613ce92cacc3887f1683ed42846",
     ".claude/skills/brooks-style-judge/SKILL.md": "a05e25484c7c633c0d9f6213c1e0dc06108ffcf0bff374f545e7e1d7fe841b01",
@@ -19,7 +20,7 @@
     ".claude/skills/emil-apple-design/SKILL.md": "0a4b369693a250f4ba40c45e99e48850aa5a463269e64314945feb4fdebf5f82",
     ".claude/skills/emil-choreograph/SKILL.md": "698e1b976d487cef2a67429e947d875be62e0679033da63b7a0d6f6e99dccc1e",
     ".claude/skills/emil-review-animations/SKILL.md": "dd400f9ce00a6dfd94dd43d2fa2a3bc38605c80af6911a266495df89b17ac954",
-    "scripts/check-blocks.mjs": "1f572f46cb371a4ef35514cc0faf9a477a472444bab9230a01911915b5c50d26",
+    "scripts/check-blocks.mjs": "5c0a25897527329c316d0e171814dd946e4cbb1611026e2c4f9af0c137abcba3",
     "src/app/renderer/brooks-icons.js": "646480e7101c540ef0cbbe70d8683cd5963de47a289aa8b96934430eccb59208",
     "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
     "src/app/renderer/brooks-kees.js": "e47f0a8cbe8a7dbc49a198850364130f97c8f170f80ee43b63270cadb789865f",
@@ -28,6 +29,7 @@
     "src/app/renderer/brooks-format.js": "8ac38ac06e55babed448b988d8f0d8d35c08d925fd4c10735e54ef15a1b7c1cd",
     "scripts/check-format.mjs": "255a861da9e64408b6006a89f32121ea086c3cf05c07d6aaeb1faee34763ba95",
     "scripts/check-shell.mjs": "2e229014fae3fca5c14c62bba5af4a408b2165ba47a78e04948f576b681ad882",
+    "scripts/check-nav.mjs": "d06c90f505a38d9cd1db426fe7d10d58d1179238be042f58e8556eb599fa1f07",
     "scripts/check-kit-use.mjs": "60f21f7e1dc8f031d6e364bc5e8f89cdf9512bce4411ee44d5d1bf548572c845",
     "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
