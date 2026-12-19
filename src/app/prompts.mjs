@@ -95,3 +95,19 @@ export function finishPrompt(kind, { name, material, photo, leather }) {
 export function improvePrompt(/** @type {string} */ base, /** @type {string} */ drawingChanges) {
   return drawingChanges ? `${base}\n\n${drawingChanges}` : base;
 }
+
+/**
+ * Export the Fusion copy to .3mf next to it. The Fusion API call is named but not proven live yet: Kees says so if it fails.
+ * @param {{ name: string, project: string, version: Ver }} o
+ */
+export function exportPrompt({ name, project, version }) {
+  const f3d = version.files.f3d[0];
+  const dir = join(project, ".brooks-cad", `v${version.n}`);
+  return [
+    `Exporteer ${name} v${version.n} naar .3mf.`,
+    f3d ? `Open de KOPIE ${join(dir, f3d)} in Fusion (nooit het origineel) en exporteer met fusion_mcp_execute (Fusion API: exportManager.createC3MFExportOptions op de root component, dan exportManager.execute) naar ${join(dir, f3d.replace(/\.[^.]+$/, ""))}.3mf.` : "Er is nog geen Fusion-bestand bij deze versie: vraag mij welk bestand je moet openen.",
+    "Controleer daarna dat het .3mf bestaat, groter is dan 0 bytes en een zip is met 3D/3dmodel.model. Is Fusion of de Fusion MCP niet bereikbaar, of werkt de API-aanroep niet: zeg dat gewoon en forceer niets; vraag mij dan het bestand zelf te exporteren.",
+    "Zeg daarna in 2 regels wat je deed.",
+    LOCKS,
+  ].join("\n");
+}

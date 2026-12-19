@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("cad", {
     trash: (p, n) => ipcRenderer.invoke("proj:trash", p, n),
     pack: (p, n) => ipcRenderer.invoke("proj:pack", p, n),
     prompt: (p, n) => ipcRenderer.invoke("proj:prompt", p, n),
+    rescan: (p) => ipcRenderer.invoke("proj:rescan", p),
     addFile: (p, n, file) => ipcRenderer.invoke("proj:addfile", p, n, file),
   },
   drawing: {
@@ -34,6 +35,7 @@ contextBridge.exposeInMainWorld("cad", {
     print: (p, mode, material) => ipcRenderer.invoke("prompt:print", p, mode, material),
     finish: (p, kind, photo) => ipcRenderer.invoke("prompt:finish", p, kind, photo),
     improve: (p) => ipcRenderer.invoke("prompt:improve", p),
+    export: (p) => ipcRenderer.invoke("prompt:export", p),
   },
   fusionOpen: (p) => ipcRenderer.invoke("fusion:open", p),
   openApp: () => ipcRenderer.invoke("link:open-app"),

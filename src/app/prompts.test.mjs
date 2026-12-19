@@ -1,7 +1,7 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { printPrompt, finishPrompt, printFile, improvePrompt } from "./prompts.mjs";
+import { printPrompt, finishPrompt, printFile, improvePrompt, exportPrompt } from "./prompts.mjs";
 
 const v = { n: 2, files: { f3d: ["deurbak.f3d"], threemf: ["deurbak-sliced.3mf"], photo: [] } };
 
@@ -55,4 +55,12 @@ test("lederlook names its keys and source when they are known, and still says un
   assert.match(l, /finishes\.json "leather"/);
   assert.match(l, /niet door ons bewezen/);
   assert.match(finishPrompt("leder", { name: "D" }), /niet beschikbaar/);
+});
+
+test("export works on the copy, checks the file and does not force a failing Fusion", () => {
+  const p = exportPrompt({ name: "D", project: "/r/d", version: { n: 1, files: { f3d: ["deurbak.f3d"], threemf: [], photo: [] } } });
+  assert.match(p, /KOPIE \/r\/d\/\.brooks-cad\/v1\/deurbak\.f3d/);
+  assert.match(p, /deurbak\.3mf/);
+  assert.match(p, /forceer niets/);
+  assert.match(p, /nooit het origineel/);
 });
