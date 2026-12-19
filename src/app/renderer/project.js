@@ -45,7 +45,7 @@ async function viewProject() {
         any = true;
         const mesh = f.endsWith(".3mf") && v.n === last;
         // one action per row: the newest .3mf opens the preview, every other file shows itself in Finder
-        const row = setRow(f.endsWith(".3mf") ? "Cube" : "File", f.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "tik voor 3D" : "tik voor Finder"}`);
+        const row = setRow(f.endsWith(".3mf") ? "Cube" : "File", f.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
         row.tabIndex = 0; row.setAttribute("role", "button");
         const go = () => { if (mesh) { show3d = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
         row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };

@@ -99,7 +99,7 @@
       const s = document.createElement("span"); s.textContent = h.label; b.append(s);
       if (h.line) { const l = document.createElement("span"); l.className = "menu-line"; l.textContent = h.line; b.append(l); }
       b.onmousedown = (e) => e.preventDefault();
-      b.onclick = () => { closeHits(); q.value = ""; h.run(); };
+      b.onclick = () => { closeHits(); q.value = ""; filterList(""); h.run(); };
       res.append(b);
     });
     const r = pill.getBoundingClientRect(); res.style.top = r.bottom + 8 + "px"; res.style.right = window.innerWidth - r.right + "px"; res.style.minWidth = r.width + "px";
@@ -107,6 +107,13 @@
   }
   const closeHits = () => { res?.remove(); res = null; hits = []; };
   let seq = 0;
+  // One search: the list on the left filters while you type (when it is in view), the popup finds the rest.
+  const filterList = (term) => {
+    document.querySelectorAll("#projects .list-row, #builds .list-row").forEach((r) => { r.hidden = !!term && !r.textContent.toLowerCase().includes(term.toLowerCase()); });
+    // a section head with nothing under it goes away while filtering
+    for (const id of ["projects", "builds"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
+  };
+  q.addEventListener("input", () => filterList(q.value.trim()));
   q.addEventListener("input", async () => {
     const term = q.value.trim(), mine = ++seq;
     if (!term) return closeHits();
@@ -115,9 +122,9 @@
     hits = found; at = 0; paintHits();
   });
   q.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { q.value = ""; closeHits(); q.blur(); }
+    if (e.key === "Escape") { q.value = ""; filterList(""); closeHits(); q.blur(); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; paintHits(); } }
-    else if (e.key === "Enter" && hits[at]) { e.preventDefault(); const h = hits[at]; closeHits(); q.value = ""; h.run(); }
+    else if (e.key === "Enter" && hits[at]) { e.preventDefault(); const h = hits[at]; closeHits(); q.value = ""; filterList(""); h.run(); }
   });
   q.addEventListener("blur", () => setTimeout(closeHits, 120));
   q.addEventListener("focus", () => { if (q.value.trim()) q.dispatchEvent(new Event("input")); });

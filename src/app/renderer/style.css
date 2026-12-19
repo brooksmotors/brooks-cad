@@ -72,7 +72,6 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 /* glue: cards in a settings page breathe like the app's groups */
 .page-section + .page-section { margin-top: var(--sp-20); }
 /* glue: the search field and the quiet new-project row sit in the chat list with room around them */
-#chat-search { margin: 0 var(--sp-4) var(--sp-8); }
 .new-project { margin: var(--sp-4) 0; }
 /* glue: the kit assumes border-box sizing (the app's reset); without it the Kees field grew 16 px taller than its buttons */
 *, *::before, *::after { box-sizing: border-box; }
@@ -91,3 +90,5 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 #me-sign { border-radius: 9999px; background: var(--sunken); color: var(--ink); font-size: var(--text-footnote); font-weight: 600; } /* own-variant: the account initial is not a place sign */
 /* glue: the spool picker sits at the end of its row, as wide as its words */
 .slot-pick { width: auto; max-width: 14rem; margin: 0; } /* own-variant: the picker is as wide as its words */
+/* glue: the destructive item of the ⋯ menu is red */
+#clear-row, #clear-row svg { color: var(--danger); }

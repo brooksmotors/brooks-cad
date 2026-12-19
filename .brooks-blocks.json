@@ -46,7 +46,9 @@
       "Spool",
       "Minus",
       "Maximize",
-      "ListChecks"
+      "ListChecks",
+      "Ellipsis",
+      "Trash"
     ]
   },
   "format": {
