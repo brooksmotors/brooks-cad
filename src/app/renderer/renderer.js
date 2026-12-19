@@ -72,7 +72,7 @@ loadSide();
 // New project: one name, one folder under ~/projecten, opens its chat.
 {
   const row = document.createElement("div"); row.className = "new-project";
-  const f = document.createElement("input"); f.className = "field"; f.placeholder = "Nieuw project"; f.setAttribute("aria-label", "Naam van een nieuw project");
+  const f = document.createElement("input"); f.className = "field wide"; f.placeholder = "Nieuw project"; f.setAttribute("aria-label", "Naam van een nieuw project");
   const msg = document.createElement("div"); msg.className = "notice"; msg.hidden = true;
   f.onkeydown = async (e) => {
     if (e.key !== "Enter" || !f.value.trim()) return;

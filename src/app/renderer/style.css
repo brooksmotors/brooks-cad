@@ -4,7 +4,7 @@ body { margin: 0; height: 100vh; font: 17px/1.3 -apple-system, BlinkMacSystemFon
 [hidden] { display: none !important; }
 /* glue: the shell fills the window; window drag on the bar, room for the traffic lights */
 .app-shell { height: 100vh; min-height: 0; }
-.app-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-bottom: 90px; }
+.app-main { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-bottom: 90px; }
 /* own-variant: Electron window drag and room for the traffic lights, no kit twin */
 .mac-bar { -webkit-app-region: drag; } /* own-variant: Electron window drag */
 .mac-bar button { -webkit-app-region: no-drag; } /* own-variant: Electron window drag */
@@ -13,15 +13,15 @@ body { margin: 0; height: 100vh; font: 17px/1.3 -apple-system, BlinkMacSystemFon
 .dock { position: fixed; left: 12px; right: 12px; bottom: 12px; }
 @media (width >= 48rem) and (height >= 500px) { .dock { display: none; } .app-main { padding-bottom: 0; } }
 /* glue: the page: cards left, Kees right; a chat-only view is one centred column; under 64rem Kees goes under the cards */
-.page { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--spacing-group-gap); padding: 8px var(--spacing-gutter); overflow-y: auto; }
-.cards { display: flex; flex-direction: column; gap: var(--spacing-group-gap); min-width: 0; min-height: 0; overflow: auto; align-content: start; }
+.page { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--spacing-group-gap); padding: 8px var(--spacing-gutter) var(--spacing-gutter); overflow-y: auto; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: var(--spacing-group-gap); min-width: 0; min-height: 0; overflow: auto; }
 .kees { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
 .kees-log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 body[data-view="chat"] .page { grid-template-columns: minmax(0, 48rem); justify-content: center; }
 @media (width >= 64rem) { body:not([data-view="chat"]) .page { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); } }
 @media (width < 64rem) {
   body:not([data-view="chat"]) .page { grid-template-rows: auto auto; }
-  body:not([data-view="chat"]) .cards { overflow: visible; }
+  body:not([data-view="chat"]) .cards { overflow: visible; min-height: auto; }
   body:not([data-view="chat"]) .kees { min-height: var(--container-card); }
   /* the drawing first: it is what you work on */
   body[data-view="project"] .cards > section { order: -1; }
