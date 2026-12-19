@@ -158,6 +158,13 @@ async function viewPrinter() {
       }
     }
   };
+  // The two AMS units as they stand next to the printer
+  const pics = await window.cad.amsImages();
+  const pc = card("AMS"); pc.classList.add("ams-pics");
+  for (const [src, label] of [[pics.ht, "AMS HT"], [pics.pro, "AMS 2 Pro"]]) {
+    if (!src) continue;
+    const fig = el("figure"); const im = el("img"); im.src = src; im.alt = label; fig.append(im, el("figcaption", "", label)); pc.append(fig);
+  }
   const last = await window.cad.printerLast();
   if (last?.status) show(last.status, last.at);
   btn.onclick = async () => {
