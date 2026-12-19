@@ -91,7 +91,7 @@ loadSide();
 // The general chat's time and the round initial of the Mac account in the strip: both real.
 async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); }
 stampGeneral();
-window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"); if (me && n) me.textContent = n.slice(0, 1).toUpperCase(); });
+window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"); if (me && typeof n === "string" && n) me.textContent = n.slice(0, 1).toUpperCase(); });
 window.addEventListener("cad-done", stampGeneral);
 // Search chats: the kit search field shows from 6 chats up, like the app's lists.
 {
@@ -156,7 +156,7 @@ function paint(cls, text) {
   const el = document.createElement(cls === "tool" ? "span" : "div");
   if (cls === "tool") el.className = "chat-time them";
   else if (cls === "ai err") { el.className = "form-error form-error-box"; el.setAttribute("role", "alert"); }
-  else el.className = "bubble bubble-lg " + (cls === "me" ? "me" : "them");
+  else el.className = "bubble " + (cls === "me" ? "me" : "them");
   const prev = log.lastElementChild;
   if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
   if (cls === "tool") { el.insertAdjacentHTML("afterbegin", window.brooksIcon("Cog", { size: 14 })); el.append(" " + text.replace(/^\u21b3\s*/, "")); } // old saved lines start with an arrow
@@ -235,20 +235,19 @@ input.addEventListener("input", fit);
 
 async function viewPrinter() {
   const g = list("H2D");
-  const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
+  const btn = document.getElementById("refresh"); // the glass button in the bar
   // Skeleton (kit .bone) until the printer or the last known state answers: grey blocks where the rows will be.
   const bones = () => { const b = el("div", "bone-rows"); for (let i = 0; i < 2; i++) { const r = el("div", "set-row"); r.append(el("span", "bone bone-tile"), el("span", "bone bone-line")); b.append(r); } return b; };
   const out = el("div", ""); out.append(bones()); g.append(out);
-  const act = el("div", "set-row is-plain"); act.append(btn); g.append(act);
   // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
   let unitCards = [];
   const show = (s, stamp) => {
     unitCards.forEach((x) => x.remove()); unitCards = []; out.textContent = "";
     // An unreachable printer answers with an error text (it carries the address): never show it, show the one calm line.
     if (/onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) {
-      const w = el("div", "set-body"); w.append(el("p", "notice", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); out.append(w); return;
+      out.append(rowOf("Printer niet bereikbaar", "staat hij aan, op dezelfde wifi?")); return;
     }
-    if (stamp) { const n = el("p", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`); const w = el("div", "set-body"); w.append(n); out.append(w); }
+    if (stamp) out.append(rowOf("Printer niet bereikbaar, laatst gelezen", new Date(stamp).toLocaleString("nl-NL")));
     out.append(setRow("Printer", "var(--brick)", "Status", null, s.state ?? "onbekend"), setRow("Droplet", "var(--warning)", "Nozzle / bed", null, `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
       const ug = list(u.name); unitCards.push(ug.parentElement);
@@ -262,29 +261,27 @@ async function viewPrinter() {
   const spoolName = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
   let slotMap = await window.cad.slotsGet();
   const grams = await window.cad.spoolGrams();
-  const pc = card("AMS"); pc.classList.add("ams-pics");
+  // Each AMS unit is a settings group: its picture, then one row per slot with the spool picker at the end and what is left under the name.
   for (const [src, label, id, n] of [[pics.ht, "AMS HT", "ht", 1], [pics.pro, "AMS 2 Pro", "pro", 4]]) {
-    const fig = el("figure");
-    if (src) { const im = el("img"); im.src = src; im.alt = label; fig.append(im); }
-    fig.append(el("figcaption", "", label));
+    const ug = list(label);
+    if (src) { const w = el("div", "set-body"); const im = el("img", "ams-pic"); im.src = src; im.alt = label; w.append(im); ug.append(w); }
     for (let i = 1; i <= n; i++) {
       const slot = `${id}-${i}`;
-      const row = el("div", "slot-row");
-      const sel = el("select", "field"); sel.setAttribute("aria-label", `Spoel in ${label} vak ${i}`);
-      const none = el("option", "", `Vak ${i}: leeg`); none.value = ""; sel.append(none);
-      for (const sp of spools) { const o = el("option", "", `Vak ${i}: ${spoolName(sp)}`); o.value = spoolKey(sp); sel.append(o); }
+      const sel = el("select", "field slot-pick"); sel.setAttribute("aria-label", `Spoel in ${label} vak ${i}`);
+      const none = el("option", "", "Leeg"); none.value = ""; sel.append(none);
+      for (const sp of spools) { const o = el("option", "", spoolName(sp)); o.value = spoolKey(sp); sel.append(o); }
       sel.value = slotMap[slot] ?? "";
-      const left = el("span", "slot-left");
+      const row = setRow("Droplet", "var(--system-gray)", `Vak ${i}`, "Leeg", sel);
+      const sub = row.querySelector(".set-sub"), tile = row.querySelector(".set-tile");
       const paint = () => {
         const sp = spools.find((x) => spoolKey(x) === sel.value);
         const g = sp ? grams[spoolKey(sp)] : null;
-        left.textContent = !sp ? "" : g ? `ca. ${g.grams} g over` : "begingewicht nog niet ingevuld (Filament)";
-        left.className = !sp ? "" : g ? "hint" : "notice notice-warning";
+        sub.textContent = !sp ? "Leeg" : g ? `ca. ${g.grams} g over` : "Begingewicht nog niet ingevuld (Filament)";
+        tile.style.setProperty("--tile", !sp ? "var(--system-gray)" : g ? "var(--brick)" : "var(--warning)");
       };
       sel.onchange = async () => { slotMap = (await window.cad.slotsSet(slot, sel.value)) ?? slotMap; paint(); };
-      paint(); row.append(sel, left); fig.append(row);
+      paint(); ug.append(row);
     }
-    pc.append(fig);
   }
   const last = await window.cad.printerLast();
   if (last?.status) show(last.status, last.at);
@@ -296,7 +293,7 @@ async function viewPrinter() {
     if (s && /onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) s = null; // an error text, not a state: fall back to the last known one
     if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
     const l = await window.cad.printerLast();
-    if (l?.status) show(l.status, l.at); else { const w = el("div", "set-body"); w.append(el("p", "form-error", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); out.append(w); }
+    if (l?.status) show(l.status, l.at); else { out.append(rowOf("Printer niet bereikbaar", "staat hij aan, op dezelfde wifi?")); }
   };
   btn.click();
 }
@@ -396,6 +393,7 @@ async function show(view) {
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chatView;
+  document.getElementById("refresh").hidden = view !== "printer";
   document.getElementById("versies").hidden = !cwd;
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "printer") await viewPrinter();
