@@ -38,8 +38,7 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
   body[data-view="project"][data-sec="chat"] #stage, body[data-view="project"]:not([data-sec="chat"]) .kees { display: none; }
   body[data-view="project"][data-sec="3d"] #panel > :not([data-sec="3d"]), body[data-view="project"][data-sec="bestanden"] #panel > :not([data-sec="bestanden"]), body[data-view="project"][data-sec="stappen"] #panel > :not([data-sec="stappen"]) { display: none; }
 }
-/* glue: rows, wide fields, button rows inside a card */
-.wide { box-sizing: border-box; width: 100%; margin-bottom: var(--spacing-row-gap); }
+/* glue: button rows inside a card */
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-row-gap); margin-bottom: var(--spacing-row-gap); }
 .stack { display: flex; flex-direction: column; gap: var(--spacing-row-gap); }
 .swatch { display: inline-block; width: var(--spacing-icon); height: var(--spacing-icon); margin-right: 8px; border-radius: 9999px; box-shadow: inset 0 0 0 1px var(--line); vertical-align: -2px; }
@@ -81,7 +80,8 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 *, *::before, *::after { box-sizing: border-box; }
 /* glue: room for the macOS traffic lights (they end near x=74) before the page title */
 #bar { padding-left: var(--sp-16); }
-.tight .wide { margin-bottom: 0; }
+.qr { width: 100%; }
+.tight .is-wide { margin-bottom: 0; } /* own-variant: no gap under the last field */
 /* glue: the search pill in the top bar is narrower on a small window */
 @media (width < 64rem) { #bar-search { width: var(--container-popover); } } /* own-variant: narrower pill */
 @media (width < 48rem) { #bar-search { display: none; } }
