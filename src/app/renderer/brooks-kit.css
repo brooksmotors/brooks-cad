@@ -850,6 +850,26 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 32px; 
 .bone { display: block; border-radius: var(--radius-lg, 8px); background: var(--sunken); }
 .bone-line { height: 14px; width: 40%; }
 .bone-tile { width: 32px; height: 32px; flex: none; border-radius: 8px; }
+
+/* ---- Kees's lamp (app (app)/icons.tsx DrawnKees + chat/ui/listening-kees.tsx; JS twin plain/brooks-kees.js) ----
+   Line colours as the app: the three lines under the lamp are a touch lighter than the glass. In a top-row search pill the lamp
+   is the green round button (28): <label class="search-pill"><svg search/><input><button class="chat-bar-btn" data-tone="guido">lamp</button></label> */
+.kees-line { stroke: color-mix(in oklab, var(--ink) 60%, var(--stone)); }
+.kees-line-0 { stroke: color-mix(in oklab, var(--ink) 88%, var(--stone)); }
+.kees-line-1 { stroke: color-mix(in oklab, var(--ink) 74%, var(--stone)); }
+.chat-bar-btn[data-tone="guido"] .kees-line, .chat-bar-btn[data-tone="guido"] .kees-line-0, .chat-bar-btn[data-tone="guido"] .kees-line-1 { stroke: currentColor; }
+.search-pill .chat-bar-btn { width: 28px; height: 28px; flex: none; }
+.search-pill svg { flex: none; }
+/* the mouths cross-fade (CSP-safe: no inline style in the svg string) */
+.kees-smile, .kees-sad { transition: opacity 250ms; }
+/* Menu pop (the app's hold menu / search results): a card of rows under or beside what opened it. Position it with left/top in the page's glue. */
+.menu-pop { position: fixed; z-index: var(--z-popover, 60); box-sizing: border-box; min-width: 220px; max-width: 360px; max-height: 60vh; overflow: auto; padding: 6px; border-radius: var(--radius-panel, 14px); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep), 0 12px 32px -8px rgb(0 0 0 / 0.25); }
+.menu-head { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--stone); }
+.menu-row { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.menu-row:hover, .menu-row[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.menu-row svg { width: 18px; height: 18px; flex: none; color: var(--stone); }
+.menu-row .menu-line { flex: 1 1 0; min-width: 0; margin-left: auto; padding-left: 12px; overflow: hidden; text-align: right; text-overflow: ellipsis; font-size: 12px; color: var(--stone); white-space: nowrap; }
+.menu-row > span:not(.menu-line) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ---- Chat twins (verbatim from the app's globals.css; do not edit, change the app) ---- */
 :root { --color-stone-brand: var(--stone); --brick-text: var(--brick); --panel-shadow: 0 0 0 0.5px var(--sep), 0 6px 22px rgba(0, 0, 0, 0.09); }
 /* Chat bubble shape. .me sends brick and right, .them sits sunken and left. */

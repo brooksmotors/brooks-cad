@@ -15,6 +15,7 @@ document.querySelectorAll("[data-icon]").forEach((e) => {
   const size = e.classList.contains("strip-sign") ? 22 : e.classList.contains("row-avatar") ? 24 : 20;
   e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size }));
 });
+document.getElementById("general-avatar").innerHTML = window.brooksKees({ size: 24 });
 let sessionId;
 let bubble = null;
 let cwd = "";
@@ -120,7 +121,8 @@ function paint(cls, text) {
   else el.className = "bubble bubble-lg " + (cls === "me" ? "me" : "them");
   const prev = log.lastElementChild;
   if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
-  el.textContent = text;
+  if (cls === "tool") { el.insertAdjacentHTML("afterbegin", window.brooksIcon("Cog", { size: 14 })); el.append(" " + text.replace(/^\u21b3\s*/, "")); } // old saved lines start with an arrow
+  else el.textContent = text;
   log.append(el);
   log.scrollTop = log.scrollHeight;
   return el;
@@ -144,7 +146,7 @@ document.getElementById("new").addEventListener("click", () => { if (transcript.
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
   else if (ev.type === "text") { bubble ??= add("ai", ""); bubble.textContent += ev.text; transcript[transcript.length - 1].text += ev.text; log.scrollTop = log.scrollHeight; }
-  else if (ev.type === "tool") { add("tool", "↳ " + ev.name); bubble = null; }
+  else if (ev.type === "tool") { add("tool", ev.name); bubble = null; }
   else if (ev.type === "ask") {
     askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
     askBox.hidden = false;
@@ -351,7 +353,7 @@ async function show(view) {
   document.getElementById("title-phone").textContent = TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
-  const av = document.getElementById("head-avatar"); av.textContent = name.slice(0, 1).toUpperCase();
+  const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chatView;
