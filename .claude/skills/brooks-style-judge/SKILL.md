@@ -65,7 +65,7 @@ the spot ringed in red. It measures what a browser can:
 | one blue primary button per screen | look | house rule, `btn("primary")` |
 | one h1 per page | look | brooks-apple lessons |
 | chip rows on ONE line | must | Brooks 2026-10-28 |
-| euro AFTER the amount | must | AGENTS.md |
+| euro BEFORE the amount | must | AGENTS.md |
 | no raw `{x}`, `undefined`, `NaN` on screen | must | |
 | popup ✕ black (light) / white (dark), never grey | must | Brooks 2026-11-10 |
 | round top buttons glass B, never white with a border | must | Brooks 2026-11-10 (PR #541) |

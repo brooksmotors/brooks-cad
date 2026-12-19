@@ -209,3 +209,16 @@ stuck"), `error.tsx` at the root AND in `(app)` and `(portal)` so a broken page 
 ("Something is broken", Try again = Next 16.3's `retry()`), and `global-error.tsx`. A new error
 boundary renders `BrokenPage` too; do not draw another one. `c/[token]/error.tsx` stays its own on
 purpose: it tells a buyer mid-signature that the signature was not lost.
+
+## Photos: link first (Brooks 2026-12-18)
+
+A photo from a supplier page (Mini Spares, Somerford, LR sites) is a link with credit, not a stored copy: `Photo.url` is
+the source address, `caption` the credit, `thumbUrl` a 480 px q72 cache so a dead link still shows a picture
+(`savePhotoIfNew`, `lib/photo-link.ts`; `PartPhoto` `fallback`, the gallery `onError`). Own photos (uploads, Brooks's
+originals, no `url:` hash) are stored whole, never linked, never touched, and win the main spot (`pickMain`). Anything
+we do store is compressed (`saveImageBuffer`). Existing stored supplier photos: list first
+(`scripts/photos/link-supplier-photos.ts`, read-only), re-point after the link is tested, delete only after Brooks
+saw the list.
+The conversion of stored copies is `scripts/photos/link-stored-supplier-photos.ts` (dry run by default; `--apply` runs in the
+background at deploy, 900 pages a time, a page once; exact picture match only, ddsmetal stays stored, never deletes a file;
+ledger `<volume>/photo-link-ledger.jsonl`, undo with `--rollback`). The big files go only a week later, with Brooks's yes.
