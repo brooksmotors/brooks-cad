@@ -51,7 +51,7 @@ window.brooksViewer = {
     ro.observe(container);
     // Fit = the first view again; zoom(k) moves the camera k times as far from the part (k < 1 = closer)
     const toFit = () => { camera.position.copy(mid).addScaledVector(home, fit()); controls.target.copy(mid); controls.update(); };
-    const zoom = (k) => { camera.position.copy(controls.target).addScaledVector(camera.position.clone().sub(controls.target), k); controls.update(); };
+    const zoom = (k) => { const off = camera.position.clone().sub(controls.target).multiplyScalar(k); camera.position.copy(controls.target).add(off); controls.update(); };
     live = { size: size.toArray(), fit: toFit, zoom, dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
     return live.size;
   },
