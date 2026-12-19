@@ -72,7 +72,7 @@ export function unzip(/** @type {Uint8Array} */ buf) {
   return files;
 }
 
-/** 3MF: every mesh object in every .model file under 3D/. Transforms are not applied (one part = its own shape). */
+/** 3MF: every mesh object in every .model file under 3D/, as stored (no transforms). For measuring use placed3mf. */
 export function parse3mf(/** @type {Uint8Array} */ buf) {
   /** @type {MeshObject[]} */
   const objects = [];
@@ -95,7 +95,7 @@ export function parse3mf(/** @type {Uint8Array} */ buf) {
 
 /**
  * How many separate parts a 3MF holds: the build items of the main model (an assembly of several meshes is ONE part),
- * else the number of mesh objects. Transforms are not applied.
+ * else the number of mesh objects.
  */
 export function partCount(/** @type {Uint8Array} */ buf) {
   let items = 0;
@@ -104,6 +104,67 @@ export function partCount(/** @type {Uint8Array} */ buf) {
     items += (new TextDecoder().decode(bytes).match(/<item\b/g) ?? []).length;
   }
   return items || parse3mf(buf).length;
+}
+
+
+const attr = (/** @type {string} */ tag, /** @type {string} */ name) => tag.match(new RegExp(`(?:^|[\\s:])${name}="([^"]*)"`))?.[1];
+/** 3MF transform: 12 numbers (row-vector, 3x4). Missing = identity. */
+const readTransform = (/** @type {string} */ tag) => {
+  const t = attr(tag, "transform");
+  if (t == null) return null;
+  const m = t.trim().split(/\s+/).map(Number);
+  if (m.length !== 12 || m.some((v) => !Number.isFinite(v))) throw new Error("3MF heeft een transformatie die ik niet kan lezen.");
+  return m;
+};
+const applyT = (/** @type {Float32Array} */ p, /** @type {number[]|null} */ m) => {
+  if (!m) return p;
+  const o = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2];
+    o[i] = x * m[0] + y * m[3] + z * m[6] + m[9];
+    o[i + 1] = x * m[1] + y * m[4] + z * m[7] + m[10];
+    o[i + 2] = x * m[2] + y * m[5] + z * m[8] + m[11];
+  }
+  return o;
+};
+
+/**
+ * The parts as they are placed in the file: every build item of the main model with its transform and the transforms of
+ * its components applied (scale, move, rotate). A file without build items falls back to the raw mesh objects.
+ * @returns {MeshObject[]} one entry per build item (components merged into it)
+ */
+export function placed3mf(/** @type {Uint8Array} */ buf) {
+  const files = unzip(buf);
+  /** @type {Map<string, {mesh: Float32Array|null, comps: {id: string, path: string, t: number[]|null}[]}>} */
+  const objs = new Map();
+  /** @type {Map<string, string>} */ const anyFile = new Map();
+  /** @type {{id: string, t: number[]|null, file: string}[]} */ const items = [];
+  const parsed = new Map(parse3mf(buf).map((o) => [o.id, o.positions]));
+  for (const [name, bytes] of files) {
+    if (!/^3D\/.*\.model$/i.test(name)) continue;
+    const xml = new TextDecoder().decode(bytes);
+    for (const om of xml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g)) {
+      const id = attr(om[1], "id"); if (id == null) continue;
+      const comps = [...om[2].matchAll(/<component\b([^>]*?)\/?>/g)].map((c) => ({ id: attr(c[1], "objectid") ?? "", path: (attr(c[1], "path") ?? "").replace(/^\//, ""), t: readTransform(c[1]) }));
+      objs.set(`${name}|${id}`, { mesh: parsed.get(`${name}#${id}`) ?? null, comps });
+      if (!anyFile.has(id)) anyFile.set(id, name);
+    }
+    if (/^3D\/[^/]*\.model$/i.test(name)) for (const it of xml.matchAll(/<item\b([^>]*?)\/?>/g)) items.push({ id: attr(it[1], "objectid") ?? "", t: readTransform(it[1]), file: name });
+  }
+  if (!items.length) return parse3mf(buf);
+  const walk = (/** @type {string} */ file, /** @type {string} */ id, /** @type {number} */ depth) => {
+    if (depth > 16) throw new Error("3MF is te diep geneste.");
+    const o = objs.get(`${file}|${id}`) ?? (anyFile.has(id) ? objs.get(`${anyFile.get(id)}|${id}`) : undefined);
+    if (!o) throw new Error("3MF verwijst naar een onderdeel dat niet bestaat.");
+    const here = objs.has(`${file}|${id}`) ? file : /** @type {string} */ (anyFile.get(id));
+    /** @type {Float32Array[]} */ const out = o.mesh ? [o.mesh] : [];
+    for (const c of o.comps) for (const m of walk(c.path || here, c.id, depth + 1)) out.push(applyT(m, c.t));
+    return out;
+  };
+  return items.map((it, i) => {
+    const parts = walk(it.file, it.id, 0).map((m) => applyT(m, it.t));
+    return { id: `item#${i}`, positions: joinMeshes(parts.map((positions) => ({ id: "", positions }))) };
+  });
 }
 
 /** All meshes of a list as one run of corners (the parts of one object measured together). */
