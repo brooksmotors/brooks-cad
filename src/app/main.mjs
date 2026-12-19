@@ -131,7 +131,7 @@ ipcMain.handle("mesh:load", async (_e, p) => {
   const v = [...(await V.loadProject(p)).versions].reverse().find((x) => x.files.threemf.length);
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie. Exporteer er een uit Fusion." };
   try {
-    const positions = M.joinMeshes(M.parse3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]))));
+    const positions = M.joinMeshes(M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]))));
     return positions.length ? { ok: true, positions, version: v.n } : { ok: false, error: "Geen onderdeel gevonden in dit .3mf." };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
