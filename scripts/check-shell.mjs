@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-nocheck
 // Shell ratchet (Brooks 2026-12-18): an app's own nav / sidebar / tab bar may only go DOWN. A new screen uses the kit page shell
 // (.app-shell > .gside, .phone-top, .mac-bar, .hand-bar > .hand-tab; plain/brooks-kit-shell-example.html), never its own.
 // Copied into every app by consumer/apply.mjs and run by scripts/check-blocks.mjs (already in each app's CI), so nothing to switch on.

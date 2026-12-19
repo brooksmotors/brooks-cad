@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-nocheck
 // Token ratchet (Brooks 2026-12-18): loose colour, spacing, row, width and size values may only go DOWN; use the kit tokens
 // (var(--space-*), var(--radius-*), var(--ink) ...; see brooks/brooks-measures.css). Copied into every app by consumer/apply.mjs and
 // run by scripts/check-blocks.mjs (already in each app's CI). Nothing to switch on; apply.mjs writes the baseline once.

@@ -22,7 +22,7 @@
     "scripts/check-blocks.mjs": "05c87be57263d882d060f29ed0883c7ccce5586b57e1b7dc32ba0c400d5d8017",
     "src/app/renderer/brooks-icons.js": "7b8cab077827b26eddb5a44caa7b60c94471156cb39fb925c9f428496c3b1436",
     "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
-    "scripts/check-shell.mjs": "6e1cc44b43d875e5acbd3bb149ffb70cda0f1ee2c56e9976023fce120d0a2342",
-    "scripts/check-tokens.mjs": "3f0bd99636e7801e731c3e1df53ee505cfd073170e50e43bbc2ca790b6eb58f0"
+    "scripts/check-shell.mjs": "fba6432d6ae7f1a113432568152bee0f38adb01197bd24932856ba12d12b5cc0",
+    "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
 }
