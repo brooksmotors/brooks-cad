@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync, crc32 } from "node:zlib";
-import { parseStl, parse3mf, bounds, outerMeasures, unzip } from "./mesh.mjs";
+import { parseStl, parse3mf, bounds, outerMeasures, unzip, partCount, joinMeshes } from "./mesh.mjs";
 
 /** A box with its corner at the origin as triangles (12) */
 function boxTriangles(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
@@ -18,13 +18,19 @@ const binaryStl = (/** @type {number} */ x, /** @type {number} */ y, /** @type {
   return new Uint8Array(b);
 };
 /** Build a tiny zip (deflated) */
-function zip(/** @type {Record<string, string>} */ files) {
+function zip(/** @type {Record<string, string>} */ files, zip64 = false) {
   /** @type {Buffer[]} */ const parts = []; /** @type {Buffer[]} */ const central = []; let offset = 0;
   for (const [name, text] of Object.entries(files)) {
     const data = Buffer.from(text), comp = deflateRawSync(data), nm = Buffer.from(name);
     const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(crc32(data), 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nm.length, 26);
     const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(crc32(data), 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nm.length, 28); ch.writeUInt32LE(offset, 42);
-    parts.push(lh, nm, comp); central.push(ch, nm); offset += 30 + nm.length + comp.length;
+    /** @type {Buffer[]} */ let extra = [];
+    if (zip64) { // sizes and offset only in the extra field, as Fusion writes them
+      ch.writeUInt32LE(0xffffffff, 20); ch.writeUInt32LE(0xffffffff, 24); ch.writeUInt32LE(0xffffffff, 42); ch.writeUInt16LE(28, 30);
+      const x = Buffer.alloc(32); x.writeUInt16LE(1, 0); x.writeUInt16LE(28, 2); x.writeBigUInt64LE(BigInt(data.length), 4); x.writeBigUInt64LE(BigInt(comp.length), 12); x.writeBigUInt64LE(BigInt(offset), 20);
+      extra = [x.subarray(0, 32)];
+    }
+    parts.push(lh, nm, comp); central.push(ch, nm, ...extra); offset += 30 + nm.length + comp.length;
   }
   const cd = Buffer.concat(central); const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 8); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
   return new Uint8Array(Buffer.concat([...parts, cd, end]));
@@ -56,4 +62,22 @@ test("3MF with parts in other model files counts every part", () => {
 });
 test("a file that is not a zip is refused", () => {
   assert.throws(() => unzip(new Uint8Array(40)));
+});
+
+test("zip64 entries (Fusion exports) are read: sizes and offsets from the extra field", () => {
+  const objs = parse3mf(zip({ "3D/3dmodel.model": model(6, 146, 193) }, true));
+  assert.equal(objs.length, 1);
+  assert.deepEqual(outerMeasures(objs[0].positions).map((m) => m.value), [193, 146, 6]);
+});
+test("one build item with two meshes (core + leather layer) is ONE part, measured together", () => {
+  const main = `<model><resources><object id="3" type="model"><components><component objectid="1"/><component objectid="2"/></components></object></resources><build><item objectid="3"/></build></model>`;
+  const buf = zip({ "3D/3dmodel.model": main, "3D/Objects/a.model": model(6, 146, 193, 1), "3D/Objects/b.model": model(6.6, 146, 193, 2) });
+  assert.equal(parse3mf(buf).length, 2);
+  assert.equal(partCount(buf), 1);
+  const m = outerMeasures(joinMeshes(parse3mf(buf)));
+  assert.deepEqual(m.map((x) => x.value), [193, 146, 6.6]);
+});
+test("two build items are two parts", () => {
+  const main = `<model><resources/><build><item objectid="1"/><item objectid="2"/></build></model>`;
+  assert.equal(partCount(zip({ "3D/3dmodel.model": main, "3D/Objects/a.model": model(1, 2, 3, 1), "3D/Objects/b.model": model(1, 2, 3, 2) })), 2);
 });

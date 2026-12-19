@@ -116,10 +116,11 @@ ipcMain.handle("drawing:model", async (_e, p) => {
   const v = [...pr.versions].reverse().find((x) => x.files.threemf.length);
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie." };
   try {
-    const objs = M.parse3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0])));
-    if (objs.length !== 1) return { ok: false, error: objs.length ? `Dit bestand heeft ${objs.length} onderdelen: ik zet er geen maten van, kies een bestand met één onderdeel.` : "Geen onderdeel gevonden in dit .3mf." };
+    const buf = await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]));
+    const parts = M.partCount(buf);
+    if (parts !== 1) return { ok: false, error: parts ? `Dit bestand heeft ${parts} onderdelen: ik zet er geen maten van, kies een bestand met één onderdeel.` : "Geen onderdeel gevonden in dit .3mf." };
     const d = await D.loadDrawing(p);
-    const n = D.addModelMeasures(d, M.outerMeasures(objs[0].positions));
+    const n = D.addModelMeasures(d, M.outerMeasures(M.joinMeshes(M.parse3mf(buf))));
     await D.saveDrawing(p, d);
     return { ok: true, added: n, version: v.n };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
