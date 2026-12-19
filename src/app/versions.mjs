@@ -1,5 +1,5 @@
 // @ts-check
-import { readFile, writeFile, mkdir, copyFile, stat, rename } from "node:fs/promises";
+import { readFile, writeFile, mkdir, copyFile, stat, rename, readdir } from "node:fs/promises";
 import { join, basename, extname } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -83,6 +83,20 @@ async function _addFile(/** @type {string} */ path, /** @type {number} */ n, /**
   return save(path, p);
 }
 
+/** Register files that appeared in a version folder since last time (for example a .3mf Fusion exported there). Nothing is copied or removed. */
+async function _rescanVersion(/** @type {string} */ path, /** @type {number} */ n) {
+  const p = await loadProject(path);
+  const v = p.versions.find((x) => x.n === n);
+  if (!v) return p;
+  let changed = false;
+  for (const f of await readdir(vDir(path, n)).catch(() => /** @type {string[]} */ ([]))) {
+    const ext = extname(f).toLowerCase();
+    const kind = /** @type {keyof Version["files"] | undefined} */ (/** @type {(keyof typeof KINDS)[]} */ (Object.keys(KINDS)).find((k) => KINDS[k].includes(ext)));
+    if (kind && !v.files[kind].includes(f)) { v.files[kind].push(f); changed = true; }
+  }
+  return changed ? save(path, p) : p;
+}
+
 /** Zip a version (macOS ditto) and hand the folder to the Trash through `trash`. Returns the zip path. */
 async function _packVersion(/** @type {string} */ path, /** @type {number} */ n, /** @type {(p: string) => Promise<void>} */ trash) {
   const dir = vDir(path, n);
@@ -124,6 +138,8 @@ export const addVersion = (path, ...a) => locked(path, () => _addVersion(path, .
 export const updateVersion = (path, ...a) => locked(path, () => _updateVersion(path, ...a));
 /** @type {typeof _addFile} */
 export const addFile = (path, ...a) => locked(path, () => _addFile(path, ...a));
+/** @type {typeof _rescanVersion} */
+export const rescanVersion = (path, ...a) => locked(path, () => _rescanVersion(path, ...a));
 /** @type {typeof _packVersion} */
 export const packVersion = (path, ...a) => locked(path, () => _packVersion(path, ...a));
 /** @type {typeof _trashVersion} */

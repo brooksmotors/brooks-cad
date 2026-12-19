@@ -7,7 +7,8 @@ const CLICK_MS = 250; // single click = note, unless a second click turns it int
 
 async function viewProject() {
   if (!cwd) return;
-  let proj = await window.cad.proj.load(cwd);
+  let proj = await window.cad.proj.rescan(cwd); // picks up files that landed in the version folder (a Fusion export)
+  window.__projFiles = proj.versions.at(-1)?.files ?? null;
   let steps = await window.cad.flow.load(cwd);
   let d = await window.cad.drawing.load(cwd);
   let tool = "meet"; // meet | notitie | cirkel
@@ -74,12 +75,15 @@ async function viewProject() {
       f.onchange = async () => { const v = await ensureVersion(); if (f.files[0]) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f.files[0]))) ?? proj; draw(); };
       note.append(f);
     };
+    const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
+    exp.hidden = !latestV()?.files.f3d.length;
+    exp.onclick = async () => ask(await window.cad.prompt.export(cwd));
     const mat = el("input", "field"); mat.value = "PPS-GF20"; mat.setAttribute("aria-label", "Materiaal voor de echte print");
     const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
     proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef"));
     const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
     echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim()));
-    body.append(fusion, note, el("div", "section-label", "Printen"), proef, echt, mat,
+    body.append(fusion, exp, note, el("div", "section-label", "Printen"), proef, echt, mat,
       el("p", "draw-hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
   }
 
@@ -293,3 +297,13 @@ async function viewProject() {
   }
   draw();
 }
+
+// After a Kees turn ends on the project page: new files in the version folder (an export) show up without a restart.
+window.addEventListener("cad-done", async () => {
+  if (document.body.dataset.view !== "project" || !cwd) return;
+  const before = JSON.stringify(window.__projFiles ?? null);
+  const p = await window.cad.proj.rescan(cwd);
+  const now = JSON.stringify(p.versions.at(-1)?.files ?? null);
+  window.__projFiles = p.versions.at(-1)?.files ?? null;
+  if (before !== now) show("project");
+});

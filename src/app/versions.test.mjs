@@ -49,3 +49,18 @@ test("quick parallel edits keep both (no lost update, no half file)", async () =
   assert.equal(p.versions[0].notes, "a"); assert.equal(p.versions[0].feedback, "b");
   assert.equal(p.name, "X"); assert.equal(p.versions.length, 2);
 });
+
+test("a file that appears in the version folder (a Fusion export) is registered, once", async () => {
+  const { mkdtemp, writeFile: wf, mkdir: mk } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const dir = await mkdtemp(j(tmpdir(), "rescan-"));
+  const V = await import("./versions.mjs");
+  await V.addVersion(dir, "");
+  await mk(j(dir, ".brooks-cad", "v1"), { recursive: true });
+  await wf(j(dir, ".brooks-cad", "v1", "export.3mf"), "x");
+  await wf(j(dir, ".brooks-cad", "v1", "readme.txt"), "x");
+  const p = await V.rescanVersion(dir, 1);
+  assert.deepEqual(p.versions[0].files.threemf, ["export.3mf"]);
+  assert.equal((await V.rescanVersion(dir, 1)).versions[0].files.threemf.length, 1);
+});
