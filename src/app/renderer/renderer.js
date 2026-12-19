@@ -143,11 +143,13 @@ async function viewPrinter() {
   const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
   const out = el("div"); c.append(out, btn);
   // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
+  let unitCards = [];
   const show = (s, stamp) => {
+    unitCards.forEach((x) => x.remove()); unitCards = [];
     if (stamp) out.append(el("div", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`));
     out.append(rowOf("Status", s.state ?? "onbekend"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
-      const uc = card(u.name);
+      const uc = card(u.name); unitCards.push(uc);
       for (const sl of u.slots ?? []) {
         const left = el("span"); const d = el("i", "dot"); if (sl.color) d.style.background = sl.color;
         left.append(d, `${sl.slot} ${sl.material ?? "leeg"}`);

@@ -87,7 +87,7 @@ ipcMain.handle("usage:list", async () => {
   const { stat } = await import("node:fs/promises");
   const out = [];
   for (const f of await readdir(dir).catch(() => [])) {
-    if (!f.endsWith(".verbruik.json")) continue;
+    if (!f.endsWith(".verbruik.json") || /DRY-TEST/i.test(f)) continue; // a dry test is never printed
     try {
       const o = JSON.parse(await readFile(join(dir, f), "utf8")); const st = await stat(join(dir, f));
       const fil = (Array.isArray(o.filamenten) ? o.filamenten : []).map((/** @type {any} */ x) => ({ type: String(x.type ?? ""), color: typeof x.color === "string" ? x.color : null, used_g: Number(x.used_g) })).filter((/** @type {any} */ x) => Number.isFinite(x.used_g));
