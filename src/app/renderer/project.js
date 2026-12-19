@@ -2,6 +2,7 @@
 // Project page: steps | dimensioned drawing with clickable measures | Kees (the chat) on the right.
 // Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
 
+let show3d = false; // the drawing card shows the picture or the 3D preview
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 
 async function viewProject() {
@@ -113,6 +114,17 @@ async function viewProject() {
     body.append(f);
   }
 
+  // ---- 3D preview of the latest .3mf ----
+  async function preview3d(body) {
+    window.brooksViewer?.dispose();
+    const box = el("div", "viewer"); body.append(box);
+    const msg = el("div", "notice"); msg.hidden = true; body.append(msg);
+    const r = await window.cad.mesh.load(cwd);
+    if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
+    const size = window.brooksViewer.show(box, r.positions);
+    body.append(el("p", "draw-hint", `Voorbeeld van v${r.version}: ${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
+  }
+
   // ---- Drawing ----
   function drawingCard() {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Maattekening"));
@@ -125,6 +137,14 @@ async function viewProject() {
       body.append(f);
       return;
     }
+    const seg = el("div", "segmented"); seg.setAttribute("role", "tablist");
+    for (const [id, label] of [[false, "Tekening"], [true, "3D"]]) {
+      const b = el("button", show3d === id ? "is-active" : "", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(show3d === id));
+      b.onclick = () => { show3d = id; draw(); };
+      seg.append(b);
+    }
+    body.append(seg);
+    if (show3d) { preview3d(body); return; }
     body.append(el("p", "draw-hint", "Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
     const wrap = el("div", "draw"); body.append(wrap);
     const tools = el("div", "draw-tools"); wrap.append(tools);

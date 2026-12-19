@@ -11,13 +11,18 @@
     "check:ci": "bash scripts/check-ci.sh",
     "app": "electron .",
     "app:dist": "electron-builder --mac dmg",
-    "preapp:dist": "node scripts/check-dist.mjs"
+    "preapp:dist": "node scripts/check-dist.mjs && node scripts/build-viewer.mjs",
+    "build:viewer": "node scripts/build-viewer.mjs",
+    "prestart": "node scripts/build-viewer.mjs",
+    "preapp": "node scripts/build-viewer.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "electron": "^45.8.2",
     "electron-builder": "^26.0.0",
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
     "typescript": "^7.0.2"
   },
   "main": "src/app/main.mjs",

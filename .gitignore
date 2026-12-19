@@ -5,3 +5,4 @@ work/
 .DS_Store
 __pycache__/
 dist/
+src/app/renderer/viewer.bundle.js
