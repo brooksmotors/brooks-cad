@@ -7,7 +7,8 @@
       "apple-way",
       "house-rules",
       "definition-of-10",
-      "writing-style"
+      "writing-style",
+      "navigation-rules"
     ]
   },
   "kit": "src/app/renderer/brooks-kit.css",

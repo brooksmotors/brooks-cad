@@ -36,6 +36,10 @@
   async function goBack(n) { close(); if (stack.length <= n) return; stack.length -= n; await restore(stack.at(-1)); }
   function close() { menu?.remove(); menu = null; }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  // Mac key (Apple HIG): Cmd+[ is Back, the same one step as the round button.
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key === "[" && !back.disabled) { e.preventDefault(); goBack(1); }
+  });
   function showPath() {
     close();
     menu = document.createElement("div"); menu.className = "menu-pop"; menu.setAttribute("role", "menu");
