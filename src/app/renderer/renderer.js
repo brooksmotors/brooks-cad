@@ -72,23 +72,42 @@ async function loadSide() {
       ul.append(b);
     }
   }
+  window.syncChatSearch?.();
 }
 loadSide();
-// New project: one name, one folder under ~/projecten, opens its chat.
+// Search chats: the kit search field shows from 6 chats up, like the app's lists.
 {
-  const row = document.createElement("div"); row.className = "new-project";
-  const f = document.createElement("input"); f.className = "field wide"; f.placeholder = "Nieuw project"; f.setAttribute("aria-label", "Naam van een nieuw project");
+  const wrap = document.getElementById("chat-search"), filter = document.getElementById("chat-filter");
+  wrap.insertAdjacentHTML("afterbegin", window.brooksIcon("Search", { size: 16 }));
+  const rows = () => [...document.querySelectorAll("#projects .list-row, #builds .list-row")];
+  window.syncChatSearch = () => { wrap.hidden = rows().length <= 5; if (wrap.hidden) { filter.value = ""; rows().forEach((r) => { r.hidden = false; }); } };
+  filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows().forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); }); });
+}
+// Attach: a file or photo goes to Kees by path (the original stays where it is).
+document.getElementById("attach-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { input.value = `Kijk naar dit bestand: ${window.cad.pathOf(f)}`; fit(); input.focus(); } e.target.value = ""; });
+// New project: one quiet row; a click turns it into the name field, Enter makes the folder under ~/projecten and opens its chat.
+{
+  const row = document.createElement("button"); row.type = "button"; row.className = "list-row"; row.id = "new-project-row";
+  const av = document.createElement("span"); av.className = "row-avatar"; av.insertAdjacentHTML("afterbegin", window.brooksIcon("Plus", { size: 22 }));
+  const body = document.createElement("span"); body.className = "row-body";
+  const top = document.createElement("span"); top.className = "row-top"; const t = document.createElement("span"); t.className = "row-title"; t.textContent = "Nieuw project"; top.append(t); body.append(top); row.append(av, body);
+  const f = document.createElement("input"); f.className = "field wide"; f.placeholder = "Naam van het project"; f.hidden = true; f.setAttribute("aria-label", "Naam van een nieuw project");
   const msg = document.createElement("div"); msg.className = "notice"; msg.hidden = true;
+  row.onclick = () => { row.hidden = true; f.hidden = false; f.focus(); };
+  f.onblur = () => { if (!f.value.trim()) { f.hidden = true; row.hidden = false; msg.hidden = true; } };
   f.onkeydown = async (e) => {
+    if (e.key === "Escape") { f.value = ""; f.blur(); return; }
     if (e.key !== "Enter" || !f.value.trim()) return;
     const r = await window.cad.createProject(f.value);
     if (!r.ok) { msg.hidden = false; msg.textContent = r.error; return; }
-    f.value = ""; msg.hidden = true; await loadSide();
+    f.value = ""; msg.hidden = true; f.hidden = true; row.hidden = false; await loadSide();
     const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === r.path);
     if (b) b.click();
   };
   f.oninput = () => { msg.hidden = true; };
-  row.append(f, msg); document.getElementById("projects").after(row);
+  const holder = document.createElement("div"); holder.className = "new-project"; holder.append(row, f, msg);
+  document.getElementById("projects").after(holder);
+  window.syncChatSearch();
 }
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
@@ -150,7 +169,7 @@ const card = (title) => { const c = el("div", "page-section"); c.append(el("h2",
 // A line label + value is a kit .set-row.
 // FilePick (kit): one dashed box for every file field; the real input stays inside, hidden. Returns the label; .input is the file input.
 function filePick(text, accept, aria, multiple = false) {
-  const l = el("label", "file-pick"); l.insertAdjacentHTML("afterbegin", window.brooksIcon("File", { size: 20, cls: "file-pick-icon" }));
+  const l = el("label", "file-pick"); l.insertAdjacentHTML("afterbegin", window.brooksIcon("Paperclip", { size: 20, cls: "file-pick-icon" }));
   const t = el("span", "", text); const i = el("input"); i.type = "file"; i.accept = accept; i.multiple = multiple; if (aria) i.setAttribute("aria-label", aria);
   i.addEventListener("change", () => { const n = [...i.files].map((x) => x.name).join(", "); l.classList.toggle("is-picked", !!n); t.textContent = n || text; });
   l.append(t, i); l.input = i; return l;
