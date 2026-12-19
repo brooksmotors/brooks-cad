@@ -167,6 +167,17 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // A card is a kit .group under a .group-label (settings look); card() returns the body to fill.
 const card = (title) => { const c = el("div", "page-section"); c.append(el("h2", "group-label", title)); const b = el("div", "group set-body"); c.append(b); panel.append(c); return b; };
 // A line label + value is a kit .set-row.
+// A group of rows (kit .group) under a label; list() returns the group to put .set-row's in.
+const list = (title) => { const c = el("div", "page-section"); c.append(el("h2", "group-label", title)); const g = el("div", "group"); c.append(g); panel.append(c); return g; };
+// One settings row: coloured tile with a drawn icon, title, optional second line, value or control at the end.
+function setRow(icon, tile, title, sub, end) {
+  const r = el("div", "set-row");
+  const t = el("span", "set-tile"); t.style.setProperty("--tile", tile); t.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 }));
+  const x = el("div", "set-text"); x.append(el("div", "set-title", title)); if (sub) x.append(el("div", "set-sub", sub));
+  r.append(t, x);
+  if (end instanceof Node) r.append(end); else if (end != null) r.append(el("span", "set-value", String(end)));
+  return r;
+}
 // FilePick (kit): one dashed box for every file field; the real input stays inside, hidden. Returns the label; .input is the file input.
 function filePick(text, accept, aria, multiple = false) {
   const l = el("label", "file-pick"); l.insertAdjacentHTML("afterbegin", window.brooksIcon("Paperclip", { size: 20, cls: "file-pick-icon" }));
@@ -182,23 +193,21 @@ function fit() { input.style.height = "auto"; input.style.height = input.scrollH
 input.addEventListener("input", fit);
 
 async function viewPrinter() {
-  const c = card("H2D");
+  const g = list("H2D");
   const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
-  const out = el("div", "stack"); c.append(out, el("div", "below")); c.lastChild.append(btn);
+  // Skeleton (kit .bone) until the printer or the last known state answers: grey blocks where the rows will be.
+  const bones = () => { const b = el("div", "bone-rows"); for (let i = 0; i < 2; i++) { const r = el("div", "set-row"); r.append(el("span", "bone bone-tile"), el("span", "bone bone-line")); b.append(r); } return b; };
+  const out = el("div", ""); out.append(bones()); g.append(out);
+  const act = el("div", "set-row is-plain"); act.append(btn); g.append(act);
   // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
   let unitCards = [];
   const show = (s, stamp) => {
-    unitCards.forEach((x) => x.remove()); unitCards = [];
-    if (stamp) out.append(el("p", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`));
-    out.append(rowOf("Status", s.state ?? "onbekend"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
+    unitCards.forEach((x) => x.remove()); unitCards = []; out.textContent = "";
+    if (stamp) { const n = el("p", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`); const w = el("div", "set-body"); w.append(n); out.append(w); }
+    out.append(setRow("Printer", "var(--brick)", "Status", null, s.state ?? "onbekend"), setRow("Droplet", "var(--warning)", "Nozzle / bed", null, `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
-      const uc = card(u.name); unitCards.push(uc);
-      for (const sl of u.slots ?? []) {
-        const left = el("span"); const d = el("i", "swatch"); if (sl.color) d.style.background = sl.color;
-        left.append(d, `${sl.slot} ${sl.material ?? "leeg"}`);
-        const row = el("div", "set-row is-plain"); const tx = el("div", "set-text"); tx.append(left); row.append(tx, el("span", "set-value", sl.remain == null ? "?" : sl.remain + "%"));
-        uc.append(row);
-      }
+      const ug = list(u.name); unitCards.push(ug.parentElement);
+      for (const sl of u.slots ?? []) ug.append(setRow("Droplet", sl.color || "var(--system-gray)", `${sl.slot} ${sl.material ?? "leeg"}`, null, sl.remain == null ? "?" : sl.remain + "%"));
     }
   };
   // The two AMS units as they stand next to the printer, with the spool in every slot and what is left of it (an estimate).
@@ -235,36 +244,38 @@ async function viewPrinter() {
   const last = await window.cad.printerLast();
   if (last?.status) show(last.status, last.at);
   btn.onclick = async () => {
-    btn.disabled = true; out.textContent = "Even lezen…";
+    btn.disabled = true; out.textContent = ""; out.append(bones());
     const r = await window.cad.printerStatus();
     btn.disabled = false; out.textContent = "";
     const s = r.ok ? r.status : null;
     if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
     const l = await window.cad.printerLast();
-    if (l?.status) show(l.status, l.at); else out.append(el("p", "form-error", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?)."));
+    if (l?.status) show(l.status, l.at); else { const w = el("div", "set-body"); w.append(el("p", "form-error", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); out.append(w); }
   };
+  btn.click();
 }
 async function viewFilament() {
-  const c = card("Spoelen");
-  const list = await window.cad.filament();
+  const c = list("Spoelen");
+  const spools = await window.cad.filament();
   let grams = await window.cad.spoolGrams();
-  if (!list.length) c.append(el("p", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
+  if (!spools.length) { const e = el("div", "set-body"); e.append(el("p", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools.")); c.append(e); }
   const key = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
   const msg = el("div", "notice"); msg.hidden = true;
   const rows = () => {
     c.querySelectorAll(".spool").forEach((x) => x.remove());
-    for (const sp of list) {
+    for (const sp of spools) {
       const rec = grams[key(sp)];
-      const row = el("div", "spool stack below");
-      const b = el("button", "btn btn-ghost", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
+      const row = el("div", "spool");
+      const b = el("button", "btn btn-ghost btn-sm", "Vraag Kees"); b.type = "button";
       b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
       const now = el("input", "field wide"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
       const used = el("input", "field wide"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
       const save = async (g, u, tag) => { const r = await window.cad.spoolSet(sp, g, u, tag); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
       now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
       used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
-      const info = el("p", "hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.");
-      row.append(b, info, now, used); c.append(row);
+      const info = rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.";
+      const body = el("div", "set-body stack"); body.append(now, used);
+      row.append(setRow("Droplet", "var(--brick)", sp.name ?? sp.material ?? sp.sku ?? "spoel", info, b), body); c.append(row);
     }
   };
   rows(); c.append(msg);
@@ -277,13 +288,13 @@ async function viewFilament() {
       const row = el("div", "stack below");
       row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
       const sel = el("select", "field wide"); sel.setAttribute("aria-label", "Van welke spoel");
-      for (const sp of list) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(list.indexOf(sp)); sel.append(o); }
+      for (const sp of spools) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(spools.indexOf(sp)); sel.append(o); }
       const extra = el("input", "field wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
       const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button";
       go.onclick = async () => {
         const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
         if (!Number.isFinite(add) || add < 0) { msg.hidden = false; msg.textContent = "Purge: een getal vanaf 0."; return; }
-        const sp = list[Number(sel.value)]; if (!sp) return;
+        const sp = spools[Number(sel.value)]; if (!sp) return;
         const r = await window.cad.spoolSet(sp, null, f.used_g + add, `${u.file}#${i}@${u.at}`);
         if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; }
         msg.hidden = true; grams = r.all; rows(); go.disabled = true; go.textContent = "Afgetrokken";
@@ -419,24 +430,22 @@ async function viewVersies() {
 
 // ---- Koppelen: the Brooks app's own screens link a print to a product or set ------------------------------------
 async function viewKoppelen() {
-  const c = card("Print koppelen aan product of set");
-  c.append(el("p", "", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print."));
-  const open = el("button", "btn btn-primary", "Open de shop in de Brooks-app"); open.type = "button";
+  const g = list("Print koppelen aan product of set");
+  const open = el("button", "btn btn-primary btn-sm", "Open shop"); open.type = "button";
   open.onclick = () => window.cad.openApp();
-  const orow = el("div", "row2"); orow.append(open); c.append(orow);
-  if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
+  g.append(setRow("Cube", "var(--brick)", "Open de shop in de Brooks-app", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print.", open));
+  if (!cwd) { const w = el("div", "set-body"); w.append(el("p", "hint", "Kies links een project om de bestanden van je versie hier te zien.")); g.append(w); return; }
   const proj = await window.cad.proj.load(cwd);
   const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
-  const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Bestanden");
-  f.classList.add("stack");
-  if (!v) { f.append(el("p", "hint", "Nog geen versie in dit project.")); return; }
+  const f = list(v ? `Bestanden van ${proj.name} v${v.n}` : "Bestanden");
+  if (!v) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen versie in dit project.")); f.append(w); return; }
   const dir = `${cwd}/.brooks-cad/v${v.n}`;
   for (const name of [...v.files.threemf, ...v.files.f3d]) {
-    const b = el("button", "btn btn-ghost", "Toon in Finder: " + name); b.type = "button";
+    const b = el("button", "btn btn-ghost btn-sm", "Toon in Finder"); b.type = "button";
     b.onclick = () => window.cad.reveal(`${dir}/${name}`);
-    f.append(b);
+    f.append(setRow("File", name.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", name, null, b));
   }
-  f.append(el("p", "hint", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
+  const w = el("div", "set-body"); w.append(el("p", "hint", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app.")); f.append(w);
 }
 
 // Last: openChat calls show(), which needs the consts above (calling it earlier threw and left the saved chat empty).
