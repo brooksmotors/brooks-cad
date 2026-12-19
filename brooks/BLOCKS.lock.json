@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-19T14:39:21Z",
   "files": {
     "src/app/renderer/brooks-measures.css": "82e29ab447ac12b33c04f7619b580a2289abc4698efbb004131477a3d5876dbc",
-    "src/app/renderer/brooks-kit.css": "f1f3cfda344b07c172a789fe6f76d525f20fcab8071631f616883ca779793ea7",
+    "src/app/renderer/brooks-kit.css": "a7eaa2545d499278f02791e8714b40bf95b4ddc4750654da01b82c46bf0dfd72",
     "docs/bouwblokken/design-system.md": "b8019250a42499f450ea755868967374be31317658dca834a8571fe20d155f64",
     "docs/bouwblokken/apple-way.md": "f67ee300c843ab3874ffd6614b6b4ef26f266e6c74572448ded687a079546b5a",
     "docs/bouwblokken/house-rules.md": "93b07019df746d1f8099f1a17608e3ad8914649c53d8527582938e174032d43a",
@@ -23,7 +23,7 @@
     "src/app/renderer/brooks-icons.js": "af9bdadd86c34eb49efbcd6cd3249a6a0060ddf9b1e63a1b2cc7b2424c9de020",
     "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
     "src/app/renderer/brooks-kees.js": "e47f0a8cbe8a7dbc49a198850364130f97c8f170f80ee43b63270cadb789865f",
-    "src/app/renderer/brooks-ui.js": "f57389b91773261d89d0ff15e751c372b7884af7f113336534b6a08764c15d37",
+    "src/app/renderer/brooks-ui.js": "b326b3beda6e80fbcd83af32724ebe27b76c46f33d25518529a898891f1e5d56",
     "scripts/check-icons.mjs": "0a31cbeba100a3ecf5cd03223759360672655687b5ee2e2ea08156e33808f12c",
     "src/app/renderer/brooks-format.js": "8ac38ac06e55babed448b988d8f0d8d35c08d925fd4c10735e54ef15a1b7c1cd",
     "scripts/check-format.mjs": "255a861da9e64408b6006a89f32121ea086c3cf05c07d6aaeb1faee34763ba95",
