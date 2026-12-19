@@ -79,6 +79,7 @@ loadSide();
     const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === r.path);
     if (b) b.click();
   };
+  f.oninput = () => { msg.hidden = true; };
   row.append(f, msg); document.getElementById("projects").after(row);
 }
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
