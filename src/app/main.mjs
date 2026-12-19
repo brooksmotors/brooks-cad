@@ -11,6 +11,8 @@ import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
 import { isCadProject } from "./cad-folder.mjs";
 import * as V from "./versions.mjs";
+import * as D from "./drawing.mjs";
+import * as F from "./flow.mjs";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -91,6 +93,22 @@ ipcMain.handle("proj:addfile", (_e, p, n, file) => (inRoot(p) ? V.addFile(p, Num
 
 // Koppelen: the Brooks app's own screens do the linking (print on a product or set). We only open them and show the files.
 const BROOKS_APP = "https://app.turbotwins.nl";
+// Drawing + steps of a project (all paths must be under ~/projecten).
+ipcMain.handle("drawing:load", async (_e, p) => {
+  if (!inRoot(p)) return null;
+  const d = await D.loadDrawing(p);
+  return { ...d, url: await D.imageUrl(p, d) };
+});
+ipcMain.handle("drawing:save", async (_e, p, d) => (inRoot(p) ? D.saveDrawing(p, d) : null));
+ipcMain.handle("drawing:image", async (_e, p, file) => (inRoot(p) ? D.setImage(p, String(file)) : null));
+ipcMain.handle("drawing:prompt", async (_e, p, n) => {
+  if (!inRoot(p)) return "";
+  return D.changesPrompt(await D.loadDrawing(p), (await V.loadProject(p)).name, Number(n) || 1);
+});
+ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
+ipcMain.handle("flow:save", (_e, p, steps) => (inRoot(p) ? F.saveSteps(p, steps) : []));
+ipcMain.handle("flow:template", () => F.DEURBAK);
+
 ipcMain.handle("link:open-app", () => shell.openExternal(BROOKS_APP + "/shop"));
 ipcMain.handle("link:reveal", (_e, file) => (inRoot(file) ? (shell.showItemInFolder(file), true) : false));
 
@@ -100,7 +118,10 @@ ipcMain.handle("projects:list", async () => {
     (await readdir(d, { withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory() && !e.name.startsWith("."));
   const all = await dirs(ROOT);
   const keep = await Promise.all(all.map((e) => isCadProject(join(ROOT, e.name), e.name)));
-  const projects = all.filter((_, i) => keep[i]).map((e) => ({ name: e.name, path: join(ROOT, e.name) }));
+  const projects = await Promise.all(all.filter((_, i) => keep[i]).map(async (e) => {
+    const path = join(ROOT, e.name);
+    return { name: e.name, path, thumb: await D.imageUrl(path, await D.loadDrawing(path)) };
+  }));
   const ready = join(ROOT, "bambu-tests", "ready");
   const files = (await readdir(ready, { withFileTypes: true }).catch(() => []))
     .filter((e) => !e.name.startsWith(".")).map((e) => ({ name: e.name, path: join(ready, e.name) }));
