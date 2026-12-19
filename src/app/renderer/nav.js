@@ -9,7 +9,8 @@
   lamp.innerHTML = window.brooksKees({ size: 20 });
 
   // ---- History: every page you opened, newest last; the app keeps its own stack the same way
-  let stack = [], going = false, menu = null;
+  let stack = [{ view: "chat", key: "general", cwd: "" }], going = false, menu = null; // the start page counts as the first stop
+
   const CHATLIKE = new Set(["chat", "project", "versies"]);
   const nameOf = (e) => (CHATLIKE.has(e.view) ? (e.key === "general" ? "Algemene chat" : e.cwd.split("/").pop()) + (e.view === "versies" ? " · versies" : "") : TITLES[e.view]);
   const sync = () => { back.disabled = stack.length < 2; };
@@ -32,8 +33,9 @@
       } else await orig(e.view);
     } finally { going = false; sync(); }
   }
-  async function goBack(n) { if (stack.length <= n) return; stack.length -= n; await restore(stack.at(-1)); }
-  const close = () => { menu?.remove(); menu = null; };
+  async function goBack(n) { close(); if (stack.length <= n) return; stack.length -= n; await restore(stack.at(-1)); }
+  function close() { menu?.remove(); menu = null; }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   function showPath() {
     close();
     menu = document.createElement("div"); menu.className = "menu-pop"; menu.setAttribute("role", "menu");
@@ -129,6 +131,17 @@
     if (ask) toChat(ask); else document.getElementById("input").focus();
   });
   // his lines move while he answers (the stop button shows exactly then), the sad mouth after a quiet moment
-  window.brooksKeesTalk(lamp.querySelector("svg"), () => (document.getElementById("stop").hidden ? 0 : 1));
+  // (the twin turns sad after a quiet moment: that is for the voice; here he only moves while answering and smiles when idle)
+  const lampSvg = lamp.querySelector("svg"), stopBtn = document.getElementById("stop");
+  let stopTalk = null;
+  setInterval(() => {
+    const talking = !stopBtn.hidden;
+    if (talking && !stopTalk) stopTalk = window.brooksKeesTalk(lampSvg, () => 1);
+    else if (!talking && stopTalk) {
+      stopTalk(); stopTalk = null;
+      lampSvg.querySelectorAll(".kees-line").forEach((l) => l.removeAttribute("transform"));
+      lampSvg.querySelector(".kees-smile").style.opacity = "1"; lampSvg.querySelector(".kees-sad").style.opacity = "0";
+    }
+  }, 150);
   sync();
 })();

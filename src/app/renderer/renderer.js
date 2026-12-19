@@ -112,6 +112,27 @@ document.getElementById("attach-file").addEventListener("change", (e) => { const
 }
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
+// Kees writes a little markdown: **bold**, `code`, "- " and "1. " lists. Built with DOM nodes (never innerHTML), so no text can inject markup.
+function inline(parent, text) {
+  for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) parent.append(Object.assign(document.createElement("strong"), { textContent: part.slice(2, -2) }));
+    else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) parent.append(Object.assign(document.createElement("code"), { textContent: part.slice(1, -1) }));
+    else if (part) parent.append(part);
+  }
+}
+function markdown(el, text) {
+  el.textContent = "";
+  let list = null;
+  for (const line of text.split("\n")) {
+    const li = line.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)$/);
+    if (li) {
+      const kind = /^\s*\d/.test(line) ? "ol" : "ul";
+      if (!list || list.tagName.toLowerCase() !== kind) { list = document.createElement(kind); el.append(list); }
+      const item = document.createElement("li"); inline(item, li[1]); list.append(item);
+    } else if (line.trim()) { list = null; const p = document.createElement("p"); inline(p, line.trim()); el.append(p); }
+    else list = null;
+  }
+}
 function add(cls, text) { transcript.push({ cls, text }); return paint(cls, text); }
 // Messages are kit pieces: .bubble.me / .bubble.them (the earlier one of a run gets .more), tool lines .chat-time, errors .form-error.
 function paint(cls, text) {
@@ -122,6 +143,7 @@ function paint(cls, text) {
   const prev = log.lastElementChild;
   if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
   if (cls === "tool") { el.insertAdjacentHTML("afterbegin", window.brooksIcon("Cog", { size: 14 })); el.append(" " + text.replace(/^\u21b3\s*/, "")); } // old saved lines start with an arrow
+  else if (cls === "ai") { el.classList.add("md"); markdown(el, text); }
   else el.textContent = text;
   log.append(el);
   log.scrollTop = log.scrollHeight;
@@ -145,7 +167,7 @@ document.getElementById("new").addEventListener("click", async () => { if (trans
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
-  else if (ev.type === "text") { bubble ??= add("ai", ""); bubble.textContent += ev.text; transcript[transcript.length - 1].text += ev.text; log.scrollTop = log.scrollHeight; }
+  else if (ev.type === "text") { bubble ??= add("ai", ""); transcript[transcript.length - 1].text += ev.text; markdown(bubble, transcript[transcript.length - 1].text); log.scrollTop = log.scrollHeight; }
   else if (ev.type === "tool") { add("tool", ev.name); bubble = null; }
   else if (ev.type === "ask") {
     askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
