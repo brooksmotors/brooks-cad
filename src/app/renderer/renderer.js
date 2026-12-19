@@ -66,6 +66,21 @@ async function loadSide() {
   }
 }
 loadSide();
+// New project: one name, one folder under ~/projecten, opens its chat.
+{
+  const row = document.createElement("div"); row.className = "new-project";
+  const f = document.createElement("input"); f.className = "field"; f.placeholder = "Nieuw project"; f.setAttribute("aria-label", "Naam van een nieuw project");
+  const msg = document.createElement("div"); msg.className = "notice"; msg.hidden = true;
+  f.onkeydown = async (e) => {
+    if (e.key !== "Enter" || !f.value.trim()) return;
+    const r = await window.cad.createProject(f.value);
+    if (!r.ok) { msg.hidden = false; msg.textContent = r.error; return; }
+    f.value = ""; msg.hidden = true; await loadSide();
+    const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === r.path);
+    if (b) b.click();
+  };
+  row.append(f, msg); document.getElementById("projects").after(row);
+}
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
 function add(cls, text) { transcript.push({ cls, text }); return paint(cls, text); }
@@ -91,7 +106,7 @@ form.addEventListener("submit", (e) => {
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
-document.getElementById("new").addEventListener("click", () => { sessionId = undefined; transcript = []; log.textContent = ""; save(); });
+document.getElementById("new").addEventListener("click", () => { if (transcript.length && !confirm("Deze chat wissen? Dit kan niet terug.")) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
@@ -132,7 +147,8 @@ async function viewPrinter() {
     btn.disabled = false; out.textContent = "";
     if (!r.ok) { out.append(el("div", "err", r.error)); return; }
     const s = r.status;
-    out.append(rowOf("Status", s.state ?? "?"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
+    if (s.state == null && s.nozzle == null && s.bed == null && !(s.units ?? []).length) { out.append(el("div", "err", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); return; }
+    out.append(rowOf("Status", s.state ?? "onbekend"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
       const uc = card(u.name);
       for (const sl of u.slots ?? []) {
@@ -167,14 +183,19 @@ async function viewFoto() {
   if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
   const img = el("img"); img.src = r.qr; img.alt = "QR";
   c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "", r.url));
-  c.append(el("div", "", ""));
   c.id = "photos";
+  for (const f of phoneFotos) c.append(photoBtn(f));
+}
+// The photos that came in stay in the list when you switch tabs (until the app closes; the files are kept anyway).
+const phoneFotos = [];
+function photoBtn(f) {
+  const b = el("button", "btn btn-primary", "Gebruik in chat: " + f.split("/").pop()); b.type = "button";
+  b.onclick = () => toChat(`Kijk naar deze foto: ${f}`);
+  return b;
 }
 window.addEventListener("cad-photo", (e) => {
-  const c = document.getElementById("photos"); if (!c) return;
-  const b = el("button", "btn btn-primary", "Gebruik in chat: " + e.detail.split("/").pop()); b.type = "button";
-  b.onclick = () => toChat(`Kijk naar deze foto: ${e.detail}`);
-  c.append(b);
+  phoneFotos.push(e.detail);
+  document.getElementById("photos")?.append(photoBtn(e.detail));
 });
 async function show(view) {
   document.querySelectorAll("[data-view]").forEach((x) => { const on = x.dataset.view === view; x.classList.contains("hand-tab") ? x.classList.toggle("hand-tab-on", on) : on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
@@ -206,7 +227,7 @@ async function viewVersies() {
   const draw = async () => {
     const head = card("Project");
     const name = el("input"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
-    name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); };
+    name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); await loadSide(); setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === cwd) ?? null); };
     head.append(name);
     const list = card("Versies");
     for (const v of proj.versions) {
@@ -239,7 +260,7 @@ async function viewVersies() {
     if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
     text("Reactie voor de volgende print", "feedback");
     const act = card("Acties");
-    const next = el("button", "btn btn-primary", `Claude maakt v${v.n + 1} met deze reactie`); next.type = "button";
+    const next = el("button", "btn btn-primary", `Kees maakt v${v.n + 1} met deze reactie`); next.type = "button";
     next.onclick = async () => {
       const prompt = await window.cad.proj.prompt(cwd, v.n);
       const p = await window.cad.proj.add(cwd, "");
