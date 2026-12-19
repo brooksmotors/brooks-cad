@@ -64,3 +64,10 @@ test("export works on the copy, checks the file and does not force a failing Fus
   assert.match(p, /forceer niets/);
   assert.match(p, /nooit het origineel/);
 });
+
+test("lederlook: a bare CAD .3mf goes through prepare_print first, not apply_finish; afbakken names the material", () => {
+  const l = finishPrompt("leder", { name: "D", leather: { fuzzy_skin: "perlin" } });
+  assert.match(l, /prepare_print\.py/);
+  assert.match(l, /Gebruik apply_finish\.py niet/);
+  assert.match(finishPrompt("afbakken", { name: "D", material: "PPS-GF20" }), /\(PPS-GF20\)/);
+});

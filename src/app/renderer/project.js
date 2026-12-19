@@ -2,6 +2,7 @@
 // Project page: steps | dimensioned drawing with clickable measures | Kees (the chat) on the right.
 // Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
 
+let material = "PPS-GF20"; // the material of the real print, used by the questions too
 let show3d = false; // the drawing card shows the picture or the 3D preview
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 
@@ -78,12 +79,17 @@ async function viewProject() {
     const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
     exp.hidden = !latestV()?.files.f3d.length;
     exp.onclick = async () => ask(await window.cad.prompt.export(cwd));
-    const mat = el("input", "field"); mat.value = "PPS-GF20"; mat.setAttribute("aria-label", "Materiaal voor de echte print");
+    const mat = el("input", "field"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
+    mat.oninput = () => { material = mat.value.trim(); };
+    // Which file to print: every .3mf / .f3d of every version, newest first (deel 1, deel 2 ...).
+    const pick = el("select", "field"); pick.setAttribute("aria-label", "Bestand om te printen");
+    for (const v of [...(proj?.versions ?? [])].reverse()) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
+    pick.hidden = pick.options.length < 2;
     const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
-    proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef"));
+    proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef", undefined, pick.value || undefined));
     const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
-    echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim()));
-    body.append(fusion, exp, note, el("div", "section-label", "Printen"), proef, echt, mat,
+    echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim(), pick.value || undefined));
+    body.append(fusion, exp, note, el("div", "section-label", "Printen"), pick, proef, echt, mat,
       el("p", "draw-hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
   }
 
@@ -110,7 +116,7 @@ async function viewProject() {
   function finishCard(host) {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Afwerking en materiaal"));
     const body = el("div", "panel-body"); c.append(body); host.append(c);
-    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind)); body.append(b); };
+    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); body.append(b); };
     btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
     body.append(el("div", "section-label", "Kleur matchen"));
     const f = el("input"); f.type = "file"; f.accept = "image/*"; f.setAttribute("aria-label", "Foto voor kleur");

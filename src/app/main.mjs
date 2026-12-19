@@ -144,19 +144,25 @@ const latest = async (/** @type {string} */ p) => {
   const pr = await V.loadProject(p);
   return { pr, v: pr.versions.at(-1) };
 };
-ipcMain.handle("prompt:print", async (_e, p, mode, material) => {
+ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   if (!inRoot(p)) return "";
-  const { pr, v } = await latest(p);
+  const { pr } = await latest(p);
+  // The file chosen on the card ("v2/naam.3mf"), else the newest version that has a file (a new, empty version must not hide the old files).
+  const files = (/** @type {import("./prompts.mjs").Ver} */ x) => x.files.threemf.length + x.files.f3d.length;
+  /** @type {any} */ let v = [...pr.versions].reverse().find(files);
+  const m1 = typeof pick === "string" ? pick.match(/^v(\d+)\/([^/]+)$/) : null;
+  const src = m1 && pr.versions.find((x) => x.n === Number(m1[1]));
+  if (src && (src.files.threemf.includes(m1[2]) || src.files.f3d.includes(m1[2]))) v = { n: src.n, files: { f3d: src.files.f3d.filter((f) => f === m1[2]), threemf: src.files.threemf.filter((f) => f === m1[2]), photo: [] } };
   return P.printPrompt({ name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
 });
-ipcMain.handle("prompt:finish", async (_e, p, kind, photo) => {
+ipcMain.handle("prompt:finish", async (_e, p, kind, photo, material) => {
   if (!inRoot(p)) return "";
   const kinds = ["leder", "afbakken", "filament", "kleur", "geschikt"];
   if (!kinds.includes(kind)) return "";
   /** @type {Record<string, string> | undefined} */
   let leather;
   try { leather = JSON.parse(await readFile(join(here, "..", "..", "print-quality", "finishes.json"), "utf8")).leather?.keys; } catch { /* not packaged: the prompt says so */ }
-  return P.finishPrompt(/** @type {any} */ (kind), { leather, name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
+  return P.finishPrompt(/** @type {any} */ (kind), { leather, material: typeof material === "string" && material.trim() ? material.trim().slice(0, 40) : undefined, name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
 });
 ipcMain.handle("prompt:export", async (_e, p) => {
   if (!inRoot(p)) return "";
