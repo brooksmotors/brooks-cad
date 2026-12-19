@@ -60,10 +60,12 @@ function whenLabel(ms) {
   if (gap < 7) return d.toLocaleDateString("nl-NL", { weekday: "short" }).replace(".", "");
   return d.toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", "");
 }
+// A project's name as the list shows it (not the folder's name).
+function nameOfProject(path) { return [...document.querySelectorAll("#projects .list-row")].find((x) => x.title === path)?.querySelector(".row-title")?.textContent ?? path.split("/").pop(); }
 // What Kees said last in a chat, as one plain line under the project's name (real text only; empty chat = no line).
 function lastKeesLine(log) {
   const m = [...(log ?? [])].reverse().find((x) => x.cls === "ai" && x.text?.trim());
-  return m ? m.text.replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim() : "";
+  return m ? m.text.replace(/^\s*([-*•]|\d+\.)\s+/, "").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim() : "";
 }
 // Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
 async function loadSide() {
@@ -184,7 +186,7 @@ form.addEventListener("submit", (e) => {
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
 // The ⋯ button in the top bar: a menu with the destructive "Chat wissen" (asks first, cannot be undone).
-async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: key === "general" ? "De algemene chat wissen?" : `De chat van ${key.split("/").pop()} wissen?`, message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
+async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: key === "general" ? "De algemene chat wissen?" : `De chat van ${nameOfProject(key)} wissen?`, message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
 {
   const btn = document.getElementById("new"); let menu = null;
   const close = () => { menu?.remove(); menu = null; btn.setAttribute("aria-expanded", "false"); };
@@ -193,6 +195,7 @@ async function clearChat() { if (transcript.length && !(await brooksConfirm({ ti
     menu = document.createElement("div"); menu.className = "menu-pop"; menu.setAttribute("role", "menu");
     const row = document.createElement("button"); row.type = "button"; row.id = "clear-row"; row.className = "menu-row"; row.setAttribute("role", "menuitem");
     row.insertAdjacentHTML("afterbegin", window.brooksIcon("Trash", { size: 18 })); const t = document.createElement("span"); t.textContent = "Chat wissen"; row.append(t);
+    row.disabled = !transcript.length; // nothing to wipe: the item waits
     row.onclick = () => { close(); clearChat(); };
     menu.append(row); const rc = btn.getBoundingClientRect(); menu.style.top = rc.bottom + 8 + "px"; menu.style.right = window.innerWidth - rc.right + "px";
     document.body.append(menu); btn.setAttribute("aria-expanded", "true");
@@ -403,7 +406,7 @@ async function show(view) {
   const chat = view === "chat", project = view === "project";
   document.body.dataset.view = view;
   const chatView = chat || project || view === "versies";
-  const name = cwd ? ([...document.querySelectorAll("#projects .list-row")].find((x) => x.title === cwd)?.querySelector(".row-title")?.textContent ?? cwd.split("/").pop()) : "Algemene chat"; // the list's name, not the folder's
+  const name = cwd ? nameOfProject(cwd) : "Algemene chat";
   document.getElementById("title").textContent = chatView ? "Chat" : TITLES[view];
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
