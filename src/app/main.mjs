@@ -36,6 +36,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 800, minHeight: 520,
     titleBarStyle: "hiddenInset",
+    trafficLightPosition: { x: 22, y: 21 }, // centred in the 56 px top row
     backgroundColor: "#1c1c1e",
     webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
