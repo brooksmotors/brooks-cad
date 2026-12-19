@@ -48,3 +48,11 @@ test("a Fusion-only version is exported first: the script reads only .stl and .3
   assert.match(p, /Exporteer eerst een \.3mf/);
   assert.doesNotMatch(p, /Bestand: .*d\.f3d/);
 });
+
+test("lederlook names its keys and source when they are known, and still says unproven", () => {
+  const l = finishPrompt("leder", { name: "D", leather: { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin" } });
+  assert.match(l, /fuzzy_skin=external, fuzzy_skin_noise_type=perlin/);
+  assert.match(l, /finishes\.json "leather"/);
+  assert.match(l, /niet door ons bewezen/);
+  assert.match(finishPrompt("leder", { name: "D" }), /niet beschikbaar/);
+});

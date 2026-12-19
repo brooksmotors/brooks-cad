@@ -126,7 +126,10 @@ ipcMain.handle("prompt:finish", async (_e, p, kind, photo) => {
   if (!inRoot(p)) return "";
   const kinds = ["leder", "afbakken", "filament", "kleur", "geschikt"];
   if (!kinds.includes(kind)) return "";
-  return P.finishPrompt(/** @type {any} */ (kind), { name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
+  /** @type {Record<string, string> | undefined} */
+  let leather;
+  try { leather = JSON.parse(await readFile(join(here, "..", "..", "print-quality", "finishes.json"), "utf8")).leather?.keys; } catch { /* not packaged: the prompt says so */ }
+  return P.finishPrompt(/** @type {any} */ (kind), { leather, name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
 });
 ipcMain.handle("prompt:improve", async (_e, p) => {
   if (!inRoot(p)) return "";
