@@ -64,18 +64,28 @@ ipcMain.handle("printer:status", async () => {
 // Small local state in the app's own folder (last printer status, grams per spool).
 const stateFile = (/** @type {string} */ f) => join(app.getPath("userData"), f);
 const loadJson = async (/** @type {string} */ f, /** @type {any} */ dflt) => { try { return JSON.parse(await readFile(stateFile(f), "utf8")); } catch { return dflt; } };
-const saveJson = async (/** @type {string} */ f, /** @type {any} */ v) => { const t = stateFile(f) + ".tmp"; await writeFile(t, JSON.stringify(v)); await (await import("node:fs/promises")).rename(t, stateFile(f)); };
+// The read-change-write of the small state files runs one at a time too.
+let stateChain = Promise.resolve();
+const inState = (/** @type {() => Promise<any>} */ fn) => { const r = stateChain.then(fn, fn); stateChain = r.catch(() => {}); return r; };
+// One write at a time per file (two quick edits must not share a .tmp file or lose each other).
+/** @type {Map<string, Promise<unknown>>} */ const writing = new Map();
+const saveJson = (/** @type {string} */ f, /** @type {any} */ v) => {
+  const run = async () => { const t = stateFile(f) + "." + process.pid + "." + Math.random().toString(36).slice(2) + ".tmp"; await writeFile(t, JSON.stringify(v)); await (await import("node:fs/promises")).rename(t, stateFile(f)); };
+  const next = (writing.get(f) ?? Promise.resolve()).then(run, run);
+  writing.set(f, next.catch(() => {}));
+  return next;
+};
 ipcMain.handle("printer:last", () => loadJson("printer-last.json", null));
 ipcMain.handle("slots:get", () => loadJson("spool-slots.json", {}));
-ipcMain.handle("slots:set", async (_e, slot, key) => {
+ipcMain.handle("slots:set", (_e, slot, key) => inState(async () => {
   const s = String(slot ?? "").slice(0, 40); if (!/^(ht|pro)-\d$/.test(s)) return null;
   const all = await loadJson("spool-slots.json", {});
   if (key) all[s] = String(key).slice(0, 80); else delete all[s];
   await saveJson("spool-slots.json", all);
   return all;
-});
+}));
 ipcMain.handle("spool:grams", () => loadJson("spool-grams.json", {}));
-ipcMain.handle("spool:set", async (_e, sp, grams, used, tag) => {
+ipcMain.handle("spool:set", (_e, sp, grams, used, tag) => inState(async () => {
   const key = spoolKey(sp ?? {}); if (!key) return null;
   const all = await loadJson("spool-grams.json", {});
   const now = new Date().toISOString();
@@ -87,7 +97,7 @@ ipcMain.handle("spool:set", async (_e, sp, grams, used, tag) => {
     const r = deduct(all[key], used, now); if (!r) return { error: "Eerst het begingewicht van de rol invullen, dan kun je verbruik aftrekken." }; all[key] = r; if (t) all._applied[t] = now; }
   await saveJson("spool-grams.json", all);
   return { all };
-});
+}));
 
 // What the latest slices use (written by prepare_print.py next to the sliced file): grams per filament, as the slicer says.
 ipcMain.handle("usage:list", async () => {
