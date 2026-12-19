@@ -40,3 +40,11 @@ test("improve adds the drawing changes only when there are some", () => {
   assert.equal(improvePrompt("A", ""), "A");
   assert.equal(improvePrompt("A", "B"), "A\n\nB");
 });
+
+test("a Fusion-only version is exported first: the script reads only .stl and .3mf", () => {
+  const fOnly = { n: 1, files: { f3d: ["d.f3d"], threemf: [], photo: [] } };
+  const p = printPrompt({ name: "D", project: "/r/d", version: fOnly, mode: "proef" });
+  assert.match(p, /alleen een Fusion-bestand/);
+  assert.match(p, /Exporteer eerst een \.3mf/);
+  assert.doesNotMatch(p, /Bestand: .*d\.f3d/);
+});

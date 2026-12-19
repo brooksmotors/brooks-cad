@@ -84,7 +84,7 @@ form.addEventListener("submit", (e) => {
   const prompt = input.value.trim();
   if (!prompt) return;
   add("me", prompt);
-  input.value = "";
+  input.value = ""; fit();
   bubble = null;
   busy(true);
   window.cad.send(prompt, sessionId, cwd ? cwd : undefined);
@@ -117,7 +117,10 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const card = (title) => { const c = el("div", "card"); c.append(el("h3", "", title)); panel.append(c); return c; };
 const rowOf = (a, b) => { const r = el("div", "row"); r.append(el("span", "", a), el("span", "", b)); return r; };
 // Kees is on every page now: the question goes in his input right here, the page stays.
-function toChat(prompt) { input.value = prompt; input.focus(); }
+function toChat(prompt) { input.value = prompt; fit(); input.focus(); }
+// The input grows with a long question (up to its max height) so Kees' text is readable before it is sent.
+function fit() { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; }
+input.addEventListener("input", fit);
 
 async function viewPrinter() {
   const c = card("H2D");

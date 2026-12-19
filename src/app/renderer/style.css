@@ -82,6 +82,8 @@ body:not([data-view="chat"]) .page-body { min-height: 0; }
 @media (width < 64rem) {
   body:not([data-view="chat"]) .page-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--container-label) auto auto; }
   body:not([data-view="chat"]) #panel, body[data-view="project"] #panel { grid-row: 1; grid-template-columns: minmax(0, 1fr); }
+  /* the drawing first: it is what you work on */
+  body[data-view="project"] #panel > .panel { order: -1; }
   body:not([data-view="chat"]) #log { grid-column: 1; grid-row: 2; }
   body:not([data-view="chat"]) #ask { grid-column: 1; grid-row: 3; }
   body:not([data-view="chat"]) form { grid-column: 1; grid-row: 4; }

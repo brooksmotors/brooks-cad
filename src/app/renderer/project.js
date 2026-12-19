@@ -19,10 +19,15 @@ async function viewProject() {
     stepsCard(left); printCard(left); feedbackCard(left); finishCard(left);
     drawingCard();
   };
-  const ask = (text) => { input.value = text; input.focus(); input.setSelectionRange(text.length, text.length); };
+  const ask = (text) => { toChat(text); input.setSelectionRange(text.length, text.length); };
   const latestV = () => proj.versions.at(-1);
   // a project that never had a version gets v1 the first time something needs a place to live
-  const ensureVersion = async () => { if (!latestV()) proj = await window.cad.proj.add(cwd, ""); return latestV(); };
+  // one at a time: a blur and a click that both need v1 must not make two
+  let making = null;
+  const ensureVersion = async () => {
+    if (!latestV()) { making ??= window.cad.proj.add(cwd, "").then((p) => { proj = p; making = null; }); await making; }
+    return latestV();
+  };
   const stamp = () => new Date().toISOString();
   const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
 
@@ -243,12 +248,12 @@ async function viewProject() {
     kees.disabled = open === 0;
     kees.onclick = async () => {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
-      input.value = prompt; input.focus();
+      toChat(prompt);
     };
     const swap = el("input"); swap.type = "file"; swap.accept = "image/*"; swap.setAttribute("aria-label", "Andere tekening kiezen"); swap.onchange = pickImage(swap);
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;
-    read.onclick = () => { input.value = `Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`; input.focus(); };
+    read.onclick = () => toChat(`Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`);
     act.append(ok, kees, read, swap);
   }
   draw();

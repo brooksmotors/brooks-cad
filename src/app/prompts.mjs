@@ -20,6 +20,9 @@ export function printFile(/** @type {string} */ project, /** @type {Ver | undefi
   return name ? join(project, ".brooks-cad", `v${v.n}`, name) : null;
 }
 
+/** prepare_print.py only reads .stl and .3mf: a Fusion file has to be exported first. */
+export const needsExport = (/** @type {string | null} */ file) => !!file && /\.(f3d|f3z)$/i.test(file);
+
 /**
  * "Zet klaar om te printen": the existing Bambu route. Slices and opens in Bambu Studio; Brooks presses Print.
  * @param {{ name: string, project: string, version?: Ver, mode: "proef" | "echt", material?: string }} o
@@ -30,10 +33,12 @@ export function printPrompt({ name, project, version, mode, material }) {
   const flag = mode === "proef" ? "--proef" : `--echt ${material || "<materiaal of AMS-slot>"}`;
   return [
     `Zet ${name}${version ? ` v${version.n}` : ""} klaar voor ${what}.`,
-    file
+    file && !needsExport(file)
       ? `Bestand: ${file}`
-      : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
-    `Gebruik de bestaande route: ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
+      : file
+        ? `Er staat alleen een Fusion-bestand bij deze versie: ${file}. Exporteer eerst een .3mf (of .stl) uit een KOPIE daarvan in Fusion en gebruik dat voor de volgende stap.`
+        : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
+    `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
     "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
     mode === "echt"
       ? "Filament eerst drogen: vraag of de spoel gedroogd is. Droogtijd en -temperatuur alleen uit de datasheet van de filamentmaker, met bron; anders vraag je het mij."
