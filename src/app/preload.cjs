@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("cad", {
     pack: (p, n) => ipcRenderer.invoke("proj:pack", p, n),
     prompt: (p, n) => ipcRenderer.invoke("proj:prompt", p, n),
     rescan: (p) => ipcRenderer.invoke("proj:rescan", p),
+    openDrawing: (p, n, name) => ipcRenderer.invoke("proj:open-drawing", p, n, name),
     addFile: (p, n, file) => ipcRenderer.invoke("proj:addfile", p, n, file),
   },
   drawing: {

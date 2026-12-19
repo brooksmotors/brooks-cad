@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt } from "./versions.mjs";
+import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt, rescanVersion } from "./versions.mjs";
 
 const mk = async () => mkdtemp(join(tmpdir(), "bcad-"));
 
@@ -63,4 +63,14 @@ test("a file that appears in the version folder (a Fusion export) is registered,
   const p = await V.rescanVersion(dir, 1);
   assert.deepEqual(p.versions[0].files.threemf, ["export.3mf"]);
   assert.equal((await V.rescanVersion(dir, 1)).versions[0].files.threemf.length, 1);
+});
+
+test("a drawing (pdf/dxf/svg) in a version folder is registered, once", async () => {
+  const dir = await mk();
+  await addVersion(dir, "");
+  await writeFile(join(dir, ".brooks-cad", "v1", "hoek1.pdf"), "x");
+  await writeFile(join(dir, ".brooks-cad", "v1", "hoek1.dxf"), "x");
+  const a = await rescanVersion(dir, 1);
+  assert.deepEqual([...(a.versions[0].files.drawing ?? [])].sort(), ["hoek1.dxf", "hoek1.pdf"]);
+  assert.equal(((await rescanVersion(dir, 1)).versions[0].files.drawing ?? []).length, 2);
 });
