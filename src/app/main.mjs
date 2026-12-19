@@ -120,7 +120,7 @@ ipcMain.handle("drawing:model", async (_e, p) => {
     const parts = M.partCount(buf);
     if (parts !== 1) return { ok: false, error: parts ? `Dit bestand heeft ${parts} onderdelen: ik zet er geen maten van, kies een bestand met één onderdeel.` : "Geen onderdeel gevonden in dit .3mf." };
     const d = await D.loadDrawing(p);
-    const n = D.addModelMeasures(d, M.outerMeasures(M.joinMeshes(M.parse3mf(buf))));
+    const n = D.addModelMeasures(d, M.outerMeasures(M.joinMeshes(M.placed3mf(buf))));
     await D.saveDrawing(p, d);
     return { ok: true, added: n, version: v.n };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }

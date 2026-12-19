@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync, crc32 } from "node:zlib";
-import { parseStl, parse3mf, bounds, outerMeasures, unzip, partCount, joinMeshes } from "./mesh.mjs";
+import { parseStl, parse3mf, bounds, outerMeasures, unzip, partCount, joinMeshes, placed3mf } from "./mesh.mjs";
 
 /** A box with its corner at the origin as triangles (12) */
 function boxTriangles(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
@@ -80,4 +80,21 @@ test("one build item with two meshes (core + leather layer) is ONE part, measure
 test("two build items are two parts", () => {
   const main = `<model><resources/><build><item objectid="1"/><item objectid="2"/></build></model>`;
   assert.equal(partCount(zip({ "3D/3dmodel.model": main, "3D/Objects/a.model": model(1, 2, 3, 1), "3D/Objects/b.model": model(1, 2, 3, 2) })), 2);
+});
+
+test("3MF transforms are applied: scale 2 doubles, a move of 100 widens the union", () => {
+  const scaled = `<model><resources><object id="3"><components><component objectid="1"/></components></object></resources><build><item objectid="3" transform="2 0 0 0 2 0 0 0 2 5 5 5"/></build></model>`;
+  const a = placed3mf(zip({ "3D/3dmodel.model": scaled, "3D/Objects/a.model": model(20, 10, 4, 1) }));
+  assert.equal(a.length, 1);
+  assert.deepEqual(outerMeasures(a[0].positions).map((m) => m.value), [40, 20, 8]);
+  const two = `<model><resources><object id="3"><components><component objectid="1"/><component objectid="2" transform="1 0 0 0 1 0 0 0 1 100 0 0"/></components></object></resources><build><item objectid="3"/></build></model>`;
+  const b = placed3mf(zip({ "3D/3dmodel.model": two, "3D/Objects/a.model": model(30, 10, 4, 1), "3D/Objects/b.model": model(30, 10, 4, 2) }));
+  assert.deepEqual(outerMeasures(b[0].positions).map((m) => m.value), [130, 10, 4]);
+});
+test("3MF with a path on the component and no transform stays as stored; bad transform is refused", () => {
+  const main = `<model xmlns:p="x"><resources><object id="3"><components><component p:path="/3D/Objects/a.model" objectid="1"/></components></object></resources><build><item objectid="3"/></build></model>`;
+  const ok = placed3mf(zip({ "3D/3dmodel.model": main, "3D/Objects/a.model": model(6, 146, 193, 1) }));
+  assert.deepEqual(outerMeasures(ok[0].positions).map((m) => m.value), [193, 146, 6]);
+  const bad = main.replace('<item objectid="3"/>', '<item objectid="3" transform="1 2 3"/>');
+  assert.throws(() => placed3mf(zip({ "3D/3dmodel.model": bad, "3D/Objects/a.model": model(6, 146, 193, 1) })));
 });
