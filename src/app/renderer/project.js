@@ -4,6 +4,7 @@
 
 let material = "PPS-GF20"; // the material of the real print, used by the questions too
 let show3d = true;
+let filesOpen = false; // the files list shows all rows (stays open once unfolded or when a hidden row was picked)
 let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newest // the preview card shows the 3D part (default) or the dimensioned drawing
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 
@@ -52,16 +53,16 @@ async function viewProject() {
         // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
         const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${seen ? "in beeld" : mesh ? "klik voor 3D" : "klik voor Finder"}`);
         row.tabIndex = 0; row.setAttribute("role", "button");
-        const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
+        const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; filesOpen = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
         row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
         g.append(row); rows.push(row);
       }
     }
     // five rows are enough to see; the rest unfolds on request so the steps below stay close
-    if (rows.length > 5) {
+    if (rows.length > 5 && !filesOpen) {
       rows.slice(5).forEach((r) => { r.hidden = true; });
       const all = el("button", "btn btn-ghost btn-sm", `Toon alle ${rows.length} bestanden`); all.type = "button";
-      all.onclick = () => { rows.forEach((r) => { r.hidden = false; }); all.remove(); };
+      all.onclick = () => { filesOpen = true; rows.forEach((r) => { r.hidden = false; }); all.remove(); };
       const w = el("div", "set-body"); w.append(all); g.append(w);
     }
     if (!any) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen bestanden in dit project.")); g.append(w); }
@@ -75,8 +76,10 @@ async function viewProject() {
     const c = el("div", "page-section"); c.append(el("h2", "group-label", "Stappen"));
     const body = el("div", "group set-body"); c.append(body);
     if (!steps.length) {
-      const b = el("button", "btn btn-primary", "Start de deurbak-route"); b.type = "button";
-      b.onclick = async () => { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); };
+      // the ready-made route is the door-box one: only offered where it fits; elsewhere Kees makes the plan
+      const deurbak = /deurbak/i.test(cwd);
+      const b = el("button", "btn btn-primary", deurbak ? "Start de deurbak-route" : "Vraag Kees om een stappenplan"); b.type = "button";
+      b.onclick = async () => { if (deurbak) { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); } else toChat("Maak een kort stappenplan voor dit project (maximaal 6 stappen, alleen wat er echt moet gebeuren)."); };
       body.append(el("p", "hint", "Nog geen stappen in dit project."), b);
     } else {
       const ol = el("ol", "steps-list");

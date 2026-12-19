@@ -95,3 +95,5 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .slot-pick { width: auto; max-width: 14rem; margin: 0; } /* own-variant: the picker is as wide as its words */
 /* glue: the destructive item of the ⋯ menu is red */
 #clear-row, #clear-row svg { color: var(--danger); }
+/* glue: a long file name wraps inside the inspector instead of leaving the card */
+#panel .set-text { min-width: 0; overflow-wrap: anywhere; } /* own-variant: long file names wrap */
