@@ -27,6 +27,7 @@ never copy it into a page.
 | 10. Forms | `form-rows.tsx` | (house rules) |
 | 11. Empty | `EmptyState` | own-empty |
 | 13. Materials | `MATERIAL` (`material.ts`), `--material-*` in `globals.css` | (review) |
+| 13b. Scroll edge | automatic behind the phone tab bar (`[data-bottom-chrome]::before` in `globals.css`); a new floating bar needs no code, only `data-bottom-chrome` and a direct `.hand-bar` | (review) |
 | 14. Done, with Undo | `showUndo`, `UndoBar` (`undo-toast.tsx`); `UndoHost` once in staff-chrome.tsx | (review) |
 | 15. Order summary (bag, checkout) | `OrderLine`, `OrderLines`, `OrderTotals`, `PickOneRow`, `PayBar` (`order-lines.tsx`) | (review) |
 | 12. Text size (whole app) | `TextSizeCapsule`, `useTextSize` (`text-size.tsx`) | (review) |

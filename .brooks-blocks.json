@@ -38,5 +38,14 @@
       "Plus",
       "ChevronLeft"
     ]
+  },
+  "format": {
+    "file": "src/app/renderer/brooks-format.js",
+    "files": [
+      "src/app/renderer/style.css",
+      "src/app/renderer/index.html",
+      "src/app/renderer/renderer.js"
+    ],
+    "baseline": "brooks/format-baseline.json"
   }
 }
