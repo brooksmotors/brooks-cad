@@ -1,7 +1,7 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalize, newMeasure, setValue, addNote, addCircle, changesPrompt, changed, current } from "./drawing.mjs";
+import { normalize, newMeasure, setValue, addNote, addCircle, changesPrompt, changed, current, addModelMeasures } from "./drawing.mjs";
 
 const fresh = () => normalize({});
 
@@ -45,4 +45,24 @@ test("Kees gets only what changed and what was noted", () => {
   assert.match(p, /Been \(links\): gat te krap/);
   assert.match(p, /KOPIE/);
   assert.match(p, /v2/);
+});
+
+test("model measures: added once, the same model changes nothing, a new model is a step 'model'", () => {
+  const d = fresh();
+  const m = [{ label: "Lengte (uit model)", value: 193 }, { label: "Breedte (uit model)", value: 146 }, { label: "Dikte (uit model)", value: 6 }];
+  assert.equal(addModelMeasures(d, m), 3);
+  assert.equal(addModelMeasures(d, m), 0, "exact match: nothing to do");
+  assert.equal(d.measures[0].history[0].from, "model");
+  m[2].value = 5.4;
+  assert.equal(addModelMeasures(d, m), 1);
+  assert.deepEqual(d.measures[2].history.map((h) => [h.value, h.from]), [[6, "model"], [5.4, "model"]]);
+});
+
+test("a change that came from the model is not an ask to change the model", () => {
+  const d = fresh();
+  const id = newMeasure(d, "Dikte", 5, 5, 6, "model");
+  setValue(d, id, 5.4, "model");
+  assert.equal(changed(d).length, 0);
+  setValue(d, id, 5.2, "jij");
+  assert.equal(changed(d).length, 1);
 });

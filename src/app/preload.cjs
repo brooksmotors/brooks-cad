@@ -25,7 +25,9 @@ contextBridge.exposeInMainWorld("cad", {
     save: (p, d) => ipcRenderer.invoke("drawing:save", p, d),
     image: (p, file) => ipcRenderer.invoke("drawing:image", p, file),
     prompt: (p, n) => ipcRenderer.invoke("drawing:prompt", p, n),
+    fromModel: (p) => ipcRenderer.invoke("drawing:model", p),
   },
+  mesh: { load: (p) => ipcRenderer.invoke("mesh:load", p) },
   flow: {
     load: (p) => ipcRenderer.invoke("flow:load", p),
     save: (p, steps) => ipcRenderer.invoke("flow:save", p, steps),

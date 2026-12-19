@@ -69,9 +69,27 @@ export function addCircle(/** @type {Drawing} */ d, /** @type {number} */ x, /**
   return id;
 }
 
+/** Where the first pins of the model measures sit before Brooks drags them (edges of the picture: the layout of his drawing is not known). */
+const MODEL_SPOTS = [[92, 50], [50, 94], [10, 8]];
+
+/**
+ * Put the model's outer measures on the drawing. Same label + same value = nothing to do (exact match);
+ * same label with a new value = a new step "model" in its history (the model changed). Returns how many pins were touched.
+ * @param {Drawing} d @param {{ label: string, value: number }[]} measures
+ */
+export function addModelMeasures(d, measures, at = new Date().toISOString()) {
+  let n = 0;
+  measures.forEach((m, i) => {
+    const old = d.measures.find((x) => x.label === m.label);
+    if (!old) { newMeasure(d, m.label, MODEL_SPOTS[i]?.[0] ?? 50, MODEL_SPOTS[i]?.[1] ?? 50, m.value, "model", at); n++; }
+    else if (setValue(d, old.id, m.value, "model", at)) n++;
+  });
+  return n;
+}
+
 export const current = (/** @type {Measure} */ m) => m.history[m.history.length - 1].value;
-/** Measures that differ from their first value. */
-export const changed = (/** @type {Drawing} */ d) => d.measures.filter((m) => m.history.length > 1);
+/** Measures Brooks changed and the model does not show yet (a last step "model" means the model already follows). */
+export const changed = (/** @type {Drawing} */ d) => d.measures.filter((m) => m.history.length > 1 && m.history[m.history.length - 1].from !== "model");
 
 /** What changed on the drawing and what was noted, as text blocks (empty string when nothing). */
 export function changeSummary(/** @type {Drawing} */ d) {

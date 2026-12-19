@@ -1,0 +1,55 @@
+// @ts-nocheck (browser code bundled with three.js, not Node: checked by running the app)
+// 3D preview of a part: drag to turn, scroll to zoom. Exposes window.brooksViewer.show(container, positions).
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, Mesh, MeshStandardMaterial,
+  HemisphereLight, DirectionalLight, Box3, Vector3, Color, EdgesGeometry, LineSegments, LineBasicMaterial,
+} from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+
+let live = null; // one viewer at a time: the previous one is cleaned up
+
+function cssColor(el, name, fallback) {
+  const v = getComputedStyle(el).getPropertyValue(name).trim();
+  return new Color(v || fallback);
+}
+
+window.brooksViewer = {
+  /** positions: Float32Array of triangle corners (x,y,z). Z is up, as in CAD. */
+  show(container, positions) {
+    this.dispose();
+    const w = container.clientWidth || 400, h = container.clientHeight || 300;
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
+    renderer.setSize(w, h);
+    container.append(renderer.domElement);
+    const scene = new Scene();
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(positions, 3));
+    geo.computeVertexNormals(); // not indexed: every triangle keeps its own flat normal
+    const part = new Mesh(geo, new MeshStandardMaterial({ color: cssColor(container, "--stone", "gray"), roughness: 0.7, metalness: 0.05 }));
+    scene.add(part);
+    const edges = new LineSegments(new EdgesGeometry(geo, 30), new LineBasicMaterial({ color: cssColor(container, "--ink", "black"), transparent: true, opacity: 0.35 }));
+    scene.add(edges);
+    scene.add(new HemisphereLight("white", cssColor(container, "--stone", "gray"), 1.2));
+    const sun = new DirectionalLight("white", 1.6); sun.position.set(1, -1.5, 2); scene.add(sun);
+    const box = new Box3().setFromObject(part), size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3());
+    const sphere = size.length() / 2 || 1; // half the diagonal: every turn of the part fits
+    const camera = new PerspectiveCamera(35, w / h, sphere / 100, sphere * 200);
+    camera.up.set(0, 0, 1);
+    const fit = () => { // far enough that the sphere fits both the height and the width of the surface
+      const v = (camera.fov * Math.PI) / 360, hh = Math.atan(Math.tan(v) * camera.aspect);
+      return (sphere * 1.15) / Math.sin(Math.min(v, hh));
+    };
+    camera.position.copy(mid).addScaledVector(new Vector3(1.4, -1.8, 1.2).normalize(), fit());
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(mid); controls.enableDamping = true; controls.update();
+    let stopped = false;
+    const loop = () => { if (stopped) return; if (!container.isConnected) { window.brooksViewer.dispose(); return; } controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
+    loop();
+    const ro = new ResizeObserver(() => { const nw = container.clientWidth, nh = container.clientHeight; if (nw && nh) { renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix(); } });
+    ro.observe(container);
+    live = { size: size.toArray(), dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
+    return live.size;
+  },
+  dispose() { live?.dispose(); live = null; },
+};
