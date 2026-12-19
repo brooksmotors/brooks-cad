@@ -44,7 +44,7 @@ window.brooksViewer = {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(mid); controls.enableDamping = true; controls.update();
     let stopped = false;
-    const loop = () => { if (stopped) return; controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
+    const loop = () => { if (stopped) return; if (!container.isConnected) { window.brooksViewer.dispose(); return; } controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
     loop();
     const ro = new ResizeObserver(() => { const nw = container.clientWidth, nh = container.clientHeight; if (nw && nh) { renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix(); } });
     ro.observe(container);
