@@ -51,15 +51,17 @@ export function printPrompt({ name, project, version, mode, material }) {
 /**
  * Afwerking, filament, kleur, afbakken: one question each, with the source rules inside.
  * @param {"leder" | "afbakken" | "filament" | "kleur" | "geschikt"} kind
- * @param {{ name: string, material?: string, photo?: string }} ctx
+ * @param {{ name: string, material?: string, photo?: string, leather?: Record<string, string> }} ctx
  */
-export function finishPrompt(kind, { name, material, photo }) {
+export function finishPrompt(kind, { name, material, photo, leather }) {
   const mat = material ? ` (${material})` : "";
   switch (kind) {
     case "leder":
       return [
         `Lederlook voor ${name}${mat}. Twee routes, leg ze kort uit en vraag welke ik wil:`,
-        "1) Fuzzy skin als startpunt uit brooks-cad print-quality/finishes.json (\"leather\"), met apply_finish.py op een KOPIE van de .3mf. Dat is een startpunt uit een gids, niet door ons bewezen: eerst een proefplaatje.",
+        leather
+          ? `1) Fuzzy skin als startpunt (bron: brooks-cad print-quality/finishes.json "leather", spiegel van de filament-guide in de Brooks-app): ${Object.entries(leather).map(([k, v]) => `${k}=${v}`).join(", ")}. Zet dit in een KOPIE van de .3mf (apply_finish.py of ~/projecten/bambu-tests/edit3mf.py, welke er is), slice en open in Bambu Studio. Dat is een startpunt uit een gids, niet door ons bewezen: eerst een proefplaatje.`
+          : "1) Fuzzy skin als startpunt uit print-quality/finishes.json (\"leather\"): dat bestand is hier niet beschikbaar, vraag mij of gebruik de filament-guide in de Brooks-app (bron noemen). Niet door ons bewezen: eerst een proefplaatje.",
         "2) Lederstructuur uit een foto: foto recht van boven met liniaal, daarna in Fusion Mesh > Extrude Texture (bron: Autodesk-blog over Extrude Texture), eerst een PLA-proefstrook. Diepte en nerfgrootte zijn schattingen tot we een proef hebben.",
         photo ? `Foto: ${photo}` : "Er is nog geen foto: vraag mij om een foto met liniaal.",
         LOCKS,
