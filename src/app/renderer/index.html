@@ -23,6 +23,7 @@
 <header class="phone-top"><h1 id="title-phone">Brooks CAD</h1></header>
 <div class="split">
 <div class="split-list" id="chats" aria-label="Chats">
+<span class="search-field-wrap" id="chat-search" hidden><input id="chat-filter" class="search-field" type="search" placeholder="Zoek chats" aria-label="Zoek chats"></span>
 <button id="general" type="button" class="list-row is-open"><span class="row-avatar" data-icon="ChatFilled" aria-hidden="true"></span><span class="row-body"><span class="row-top"><span class="row-title">Algemene chat</span></span><span class="row-bottom"><span class="row-line">Vragen zonder project</span></span></span></button>
 <div class="nav-head">Projecten</div><div id="projects"></div>
 <div class="nav-head">Prints klaar</div><div id="builds"></div>
@@ -37,7 +38,7 @@
   <p id="ask-text"></p>
   <div class="row2"><button id="ask-no" type="button" class="btn btn-ghost">Nee</button><button id="ask-yes" type="button" class="btn btn-primary">Ja</button></div>
 </div>
-<form id="form" class="chat-bar"><textarea id="input" class="chat-bar-field" rows="1" placeholder="Vraag Kees" aria-label="Vraag Kees" autofocus></textarea><button id="go" type="submit" class="send-capsule" data-round aria-label="Stuur">&uarr;</button><button id="stop" type="button" class="send-capsule" data-round aria-label="Stop" hidden>&#9632;</button></form>
+<form id="form" class="chat-bar"><label id="attach" class="chat-bar-btn" aria-label="Bestand of foto toevoegen"><span data-icon="Paperclip" aria-hidden="true"></span><input id="attach-file" type="file" hidden></label><textarea id="input" class="chat-bar-field" rows="1" placeholder="Vraag Kees" aria-label="Vraag Kees" autofocus></textarea><button id="go" type="submit" class="send-capsule" data-round aria-label="Stuur">&uarr;</button><button id="stop" type="button" class="send-capsule" data-round aria-label="Stop" hidden>&#9632;</button></form>
 </aside>
 </div>
 </div>
