@@ -59,7 +59,7 @@ body[data-view="project"] #panel > .page-section:not(.col-left > *) { grid-colum
 /* The two AMS pictures side by side on the Printer page */
 .ams-pics { display: flex; flex-wrap: wrap; gap: var(--spacing-group-gap); align-items: start; }
 .ams-pics figure { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
-.ams-pics img { max-width: 100%; max-height: var(--container-card); object-fit: contain; }
+.ams-pics img { box-sizing: border-box; width: 100%; height: var(--container-card); padding: var(--sp-8); object-fit: contain; border-radius: var(--radius-card); background: white; } /* own-variant: the product photos have a white background, also in dark */
 .spool { align-items: flex-start; }
 .url { overflow-wrap: anywhere; }
 .slot-row { display: flex; flex-direction: column; gap: var(--spacing-row-gap); margin-top: var(--spacing-row-gap); text-align: left; }
@@ -68,3 +68,7 @@ body[data-view="project"] #panel > .page-section:not(.col-left > *) { grid-colum
 /* glue: the search field and the quiet new-project row sit in the chat list with room around them */
 #chat-search { margin: 0 var(--sp-4) var(--sp-8); }
 .new-project { margin: var(--sp-4) 0; }
+/* glue: the kit assumes border-box sizing (the app's reset); without it the Kees field grew 16 px taller than its buttons */
+*, *::before, *::after { box-sizing: border-box; }
+/* glue: room for the macOS traffic lights (they end near x=74) before the page title */
+#bar { padding-left: var(--sp-16); }
