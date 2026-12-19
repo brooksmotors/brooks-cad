@@ -1,0 +1,29 @@
+# Two-way blocks (Brooks 19 Dec): a new or better block made in this app (plain CSS in blocks-out/) goes to ai-rules as ONE PR.
+# After merge there, ai-rules opens an issue in the Brooks app to build the React block. Needs secret AI_RULES_TOKEN (contents+PR write on ai-rules).
+name: push-blocks-to-ai-rules
+on:
+  push:
+    branches: [main]
+    paths: ['blocks-out/**']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: brooksmotors/ai-rules, token: '${{ secrets.AI_RULES_TOKEN }}', path: .ai-rules }
+      - run: mkdir -p .ai-rules/bouwblokken/from-cad && cp blocks-out/*.css .ai-rules/bouwblokken/from-cad/
+      - id: names
+        run: echo "list=$(ls blocks-out/*.css | xargs -n1 basename | paste -sd, -)" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@v6
+        with:
+          path: .ai-rules
+          token: '${{ secrets.AI_RULES_TOKEN }}'
+          branch: bot/from-${{ github.event.repository.name }}
+          title: 'Blok uit ${{ github.event.repository.name }}: ${{ steps.names.outputs.list }}'
+          commit-message: 'Blok uit ${{ github.event.repository.name }}: ${{ steps.names.outputs.list }}'
+          body: |
+            Automatisch: nieuw of verbeterd blok uit ${{ github.event.repository.name }} (plain CSS, alleen tokens).
+            Na merge opent ai-rules een issue in de Brooks-app om het React-blok te bouwen. Daarna krijgt elke app het via de dagelijkse sync.

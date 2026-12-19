@@ -39,6 +39,7 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 - **Newest design first:** before any picture or build, search memory, project files and `git log` for the newest approved design of that screen and its blocks; reuse it. Never start from an old thread's handover.
 - **Photos and data** (CMS, invoices, photos): change only on an exact match; else leave and list.
 - **Blocks over apps:** same basis = same basis. A screen on the kit shell (`.app-shell`, `.gside`, `.phone-top`, `.mac-bar`, `.hand-bar`; example in ai-rules `bouwblokken/plain/brooks-kit-shell-example.html`) follows every kit update. `scripts/check-shell.mjs` and `check-tokens.mjs` (in check-blocks) fail when own nav pieces or loose colour/size values grow. A deliberate own variant: mark the line `own-variant: <reason>`. The daily sync PR asks "meenemen of eigen variant?": default is meenemen.
+- **Blocks go back too:** a new/better block made here = `blocks-out/<name>.css` (tokens only). On main it opens a PR in ai-rules, then an issue in the Brooks app for the React block; the app stays the source.
 - **PR ends:** goal, proof, not checked. Visible work: screenshots iPhone 390x844 + Mac before "klaar".
 
 # Index of docs/agents
