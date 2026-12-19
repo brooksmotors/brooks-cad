@@ -20,6 +20,8 @@ import { access } from "node:fs/promises";
 import { extname } from "node:path";
 
 const ROOT = join(homedir(), "projecten");
+// Dutch native controls ("Bestand kiezen", not "Choose file") and dates, whatever the Mac's language.
+app.commandLine.appendSwitch("lang", "nl");
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** @type {BrowserWindow | null} */

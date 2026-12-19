@@ -191,6 +191,7 @@ async function viewPrinter() {
         const sp = spools.find((x) => spoolKey(x) === sel.value);
         const g = sp ? grams[spoolKey(sp)] : null;
         left.textContent = !sp ? "" : g ? `ca. ${g.grams} g over` : "begingewicht nog niet ingevuld (Filament)";
+        left.className = !sp ? "" : g ? "hint" : "notice notice-warning";
       };
       sel.onchange = async () => { slotMap = (await window.cad.slotsSet(slot, sel.value)) ?? slotMap; paint(); };
       paint(); row.append(sel, left); fig.append(row);
@@ -269,7 +270,7 @@ async function viewFoto() {
   const r = await window.cad.phoneStart();
   if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
   const img = el("img", "wide"); img.src = r.qr; img.alt = "QR";
-  c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "", r.url));
+  c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "url", r.url));
   c.id = "photos";
   for (const f of phoneFotos) c.append(photoBtn(f));
 }
@@ -374,9 +375,9 @@ async function viewKoppelen() {
   if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
   const proj = await window.cad.proj.load(cwd);
   const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
-  const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Nog geen versie");
+  const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Bestanden");
   f.classList.add("stack");
-  if (!v) return;
+  if (!v) { f.append(el("p", "hint", "Nog geen versie in dit project.")); return; }
   const dir = `${cwd}/.brooks-cad/v${v.n}`;
   for (const name of [...v.files.threemf, ...v.files.f3d]) {
     const b = el("button", "btn btn-ghost", "Toon in Finder: " + name); b.type = "button";

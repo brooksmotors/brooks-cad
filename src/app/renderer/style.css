@@ -69,4 +69,6 @@ body[data-view="project"] .cards { display: grid; grid-template-columns: minmax(
 .ams-pics { display: flex; flex-wrap: wrap; gap: var(--spacing-group-gap); align-items: start; }
 .ams-pics figure { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
 .ams-pics img { max-width: 100%; max-height: var(--container-card); object-fit: contain; }
+.spool { align-items: flex-start; }
+.url { overflow-wrap: anywhere; }
 .slot-row { display: flex; flex-direction: column; gap: var(--spacing-row-gap); margin-top: var(--spacing-row-gap); text-align: left; }
