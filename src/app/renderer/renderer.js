@@ -182,16 +182,39 @@ async function viewFilament() {
       const row = el("div", "spool");
       const b = el("button", "btn btn-accent", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
       b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
-      const now = el("input", "field"); now.inputMode = "decimal"; now.placeholder = "Gewicht nu (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
+      const now = el("input", "field"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
       const used = el("input", "field"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
-      const save = async (g, u) => { const r = await window.cad.spoolSet(sp, g, u); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
+      const save = async (g, u, tag) => { const r = await window.cad.spoolSet(sp, g, u, tag); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
       now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
       used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
-      const info = el("p", "draw-hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Wegen wint: typ het gewicht en druk Enter.` : "Nog geen gewicht. Weeg de rol, typ het gewicht en druk Enter.");
+      const info = el("p", "draw-hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.");
       row.append(b, info, now, used); c.append(row);
     }
   };
   rows(); c.append(msg);
+  // Prints that were sliced: take their grams off a spool once the print is done (purge is only in it if the slicer counted it).
+  const use = card("Verbruik van de laatste prints");
+  const usage = await window.cad.usageList();
+  if (!usage.length) use.append(el("p", "", "Nog geen geslicete prints met verbruik."));
+  for (const u of usage) {
+    for (const [i, f] of u.filamenten.entries()) {
+      const row = el("div", "row");
+      row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
+      const sel = el("select", "field"); sel.setAttribute("aria-label", "Van welke spoel");
+      for (const sp of list) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(list.indexOf(sp)); sel.append(o); }
+      const extra = el("input", "field"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
+      const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button";
+      go.onclick = async () => {
+        const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
+        if (!Number.isFinite(add) || add < 0) { msg.hidden = false; msg.textContent = "Purge: een getal vanaf 0."; return; }
+        const sp = list[Number(sel.value)]; if (!sp) return;
+        const r = await window.cad.spoolSet(sp, null, f.used_g + add, `${u.file}#${i}@${u.at}`);
+        if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; }
+        msg.hidden = true; grams = r.all; rows(); go.disabled = true; go.textContent = "Afgetrokken";
+      };
+      row.append(sel, extra, go); use.append(row);
+    }
+  }
 }
 function viewScan() {
   const c = card("Filamentlabel scannen");
