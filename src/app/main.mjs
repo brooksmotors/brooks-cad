@@ -14,6 +14,7 @@ import * as V from "./versions.mjs";
 import * as D from "./drawing.mjs";
 import * as F from "./flow.mjs";
 import * as P from "./prompts.mjs";
+import * as M from "./mesh.mjs";
 import { access } from "node:fs/promises";
 import { extname } from "node:path";
 
@@ -107,6 +108,21 @@ ipcMain.handle("drawing:image", async (_e, p, file) => (inRoot(p) ? D.setImage(p
 ipcMain.handle("drawing:prompt", async (_e, p, n) => {
   if (!inRoot(p)) return "";
   return D.changesPrompt(await D.loadDrawing(p), (await V.loadProject(p)).name, Number(n) || 1);
+});
+// Outer measures straight from the latest .3mf of the project (one part only; nothing is guessed).
+ipcMain.handle("drawing:model", async (_e, p) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const pr = await V.loadProject(p);
+  const v = [...pr.versions].reverse().find((x) => x.files.threemf.length);
+  if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie." };
+  try {
+    const objs = M.parse3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0])));
+    if (objs.length !== 1) return { ok: false, error: objs.length ? `Dit bestand heeft ${objs.length} onderdelen: ik zet er geen maten van, kies een bestand met één onderdeel.` : "Geen onderdeel gevonden in dit .3mf." };
+    const d = await D.loadDrawing(p);
+    const n = D.addModelMeasures(d, M.outerMeasures(objs[0].positions));
+    await D.saveDrawing(p, d);
+    return { ok: true, added: n, version: v.n };
+  } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
 ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
 ipcMain.handle("flow:save", (_e, p, steps) => (inRoot(p) ? F.saveSteps(p, steps) : []));

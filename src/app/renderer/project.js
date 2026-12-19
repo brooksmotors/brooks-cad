@@ -125,7 +125,7 @@ async function viewProject() {
       body.append(f);
       return;
     }
-    body.append(el("p", "draw-hint", "Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Cirkel = omcirkelen. Maten: klik op een lege plek om er een bij te zetten."));
+    body.append(el("p", "draw-hint", "Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
     const wrap = el("div", "draw"); body.append(wrap);
     const tools = el("div", "draw-tools"); wrap.append(tools);
     for (const [id, icon, label] of [["meet", "FilePenLine", "Maten"], ["notitie", "Pencil", "Notitie"], ["cirkel", "PenTool", "Cirkel"]]) {
@@ -151,8 +151,16 @@ async function viewProject() {
     for (const m of d.measures) {
       const pin = el("button", "draw-pin" + (m.history.length > 1 ? " draw-pin-changed" : ""), String(m.history.at(-1).value)); pin.type = "button";
       pin.style.left = m.x + "%"; pin.style.top = m.y + "%"; pin.title = m.label;
-      let timer = 0;
-      pin.onclick = (ev) => { ev.stopPropagation(); clearTimeout(timer); timer = setTimeout(() => noteBox(m.x, m.y, m.id), CLICK_MS); };
+      let timer = 0, moved = false;
+      // drag a pin to where its measure belongs on the picture
+      pin.onpointerdown = (ev) => {
+        if (ev.button !== 0) return;
+        const [x0, y0] = at(ev); moved = false;
+        const move = (e) => { const [x, y] = at(e); if (Math.hypot(x - x0, y - y0) > 1) { moved = true; m.x = Math.min(100, Math.max(0, x)); m.y = Math.min(100, Math.max(0, y)); pin.style.left = m.x + "%"; pin.style.top = m.y + "%"; } };
+        const up = async () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); if (moved) { await saveDrawing(); } };
+        window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+      };
+      pin.onclick = (ev) => { ev.stopPropagation(); if (moved) { moved = false; return; } clearTimeout(timer); timer = setTimeout(() => noteBox(m.x, m.y, m.id), CLICK_MS); };
       pin.ondblclick = (ev) => { ev.stopPropagation(); clearTimeout(timer); measureBox(m); };
       pin.oncontextmenu = (ev) => { ev.preventDefault(); ev.stopPropagation(); clearTimeout(timer); noteBox(m.x, m.y, m.id); };
       stage.append(pin);
@@ -254,7 +262,14 @@ async function viewProject() {
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;
     read.onclick = () => toChat(`Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`);
-    act.append(ok, kees, read, swap);
+    const model = el("button", "btn btn-ghost", "Maten uit het model"); model.type = "button";
+    const msg = el("div", "notice"); msg.hidden = true;
+    model.onclick = async () => {
+      const r = await window.cad.drawing.fromModel(cwd);
+      if (r.ok) { d = await window.cad.drawing.load(cwd); draw(); return; }
+      msg.hidden = false; msg.textContent = r.error;
+    };
+    act.append(ok, kees, model, read, swap, msg);
   }
   draw();
 }
