@@ -73,3 +73,6 @@ body[data-view="project"] #panel > .page-section:not(.col-left > *) { grid-colum
 /* glue: room for the macOS traffic lights (they end near x=74) before the page title */
 #bar { padding-left: var(--sp-16); }
 .tight .wide { margin-bottom: 0; }
+/* glue: the search pill in the top bar is narrower on a small window */
+@media (width < 64rem) { #bar-search { width: var(--container-popover); } } /* own-variant: narrower pill */
+@media (width < 48rem) { #bar-search { display: none; } }

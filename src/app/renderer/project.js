@@ -248,7 +248,7 @@ async function viewProject() {
       const list = el("ol", "draw-history");
       m.history.slice().reverse().forEach((h, i, a) => {
         const prev = a[i + 1];
-        list.append(el("li", "", prev ? `${prev.value} → ${h.value} (${h.from})` : `${h.value} uit ${h.from}`));
+        list.append(el("li", "", prev ? `${prev.value} naar ${h.value} (${h.from})` : `${h.value} uit ${h.from}`));
       });
       b.append(list);
       const ok = el("button", "btn btn-sm btn-primary", "Bewaar maat"); ok.type = "button";

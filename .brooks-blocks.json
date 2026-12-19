@@ -38,7 +38,12 @@
       "ChevronLeft",
       "Search",
       "Paperclip",
-      "MessageCircle"
+      "MessageCircle",
+      "ArrowUp",
+      "Stop",
+      "Cog",
+      "ChevronRight",
+      "Spool"
     ]
   },
   "format": {
@@ -49,5 +54,20 @@
       "src/app/renderer/renderer.js"
     ],
     "baseline": "brooks/format-baseline.json"
+  },
+  "kees": {
+    "file": "src/app/renderer/brooks-kees.js"
+  },
+  "iconsOnly": {
+    "files": [
+      "src/app/renderer/index.html",
+      "src/app/renderer/renderer.js",
+      "src/app/renderer/project.js",
+      "src/app/renderer/style.css"
+    ],
+    "baseline": "brooks/icons-only-baseline.json"
+  },
+  "ui": {
+    "file": "src/app/renderer/brooks-ui.js"
   }
 }

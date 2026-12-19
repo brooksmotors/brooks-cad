@@ -15,6 +15,7 @@ document.querySelectorAll("[data-icon]").forEach((e) => {
   const size = e.classList.contains("strip-sign") ? 22 : e.classList.contains("row-avatar") ? 24 : 20;
   e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size }));
 });
+document.getElementById("general-avatar").innerHTML = window.brooksKees({ size: 24 });
 let sessionId;
 let bubble = null;
 let cwd = "";
@@ -120,7 +121,8 @@ function paint(cls, text) {
   else el.className = "bubble bubble-lg " + (cls === "me" ? "me" : "them");
   const prev = log.lastElementChild;
   if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
-  el.textContent = text;
+  if (cls === "tool") { el.insertAdjacentHTML("afterbegin", window.brooksIcon("Cog", { size: 14 })); el.append(" " + text.replace(/^\u21b3\s*/, "")); } // old saved lines start with an arrow
+  else el.textContent = text;
   log.append(el);
   log.scrollTop = log.scrollHeight;
   return el;
@@ -139,12 +141,12 @@ form.addEventListener("submit", (e) => {
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
-document.getElementById("new").addEventListener("click", () => { if (transcript.length && !confirm("Deze chat wissen? Dit kan niet terug.")) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
+document.getElementById("new").addEventListener("click", async () => { if (transcript.length && !(await brooksConfirm({ title: "Deze chat wissen?", message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
   else if (ev.type === "text") { bubble ??= add("ai", ""); bubble.textContent += ev.text; transcript[transcript.length - 1].text += ev.text; log.scrollTop = log.scrollHeight; }
-  else if (ev.type === "tool") { add("tool", "↳ " + ev.name); bubble = null; }
+  else if (ev.type === "tool") { add("tool", ev.name); bubble = null; }
   else if (ev.type === "ask") {
     askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
     askBox.hidden = false;
@@ -351,7 +353,7 @@ async function show(view) {
   document.getElementById("title-phone").textContent = TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
-  const av = document.getElementById("head-avatar"); av.textContent = name.slice(0, 1).toUpperCase();
+  const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chatView;
@@ -424,9 +426,9 @@ async function viewVersies() {
       toChat(prompt);
     };
     const pack = el("button", "btn btn-ghost", "Inpakken (zip)"); pack.type = "button";
-    pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
+    pack.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} inpakken?`, message: "De map gaat naar de prullenbak, de zip blijft.", ok: "Inpakken" })) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
     const del = el("button", "btn btn-danger", "Naar prullenbak"); del.type = "button";
-    del.onclick = async () => { if (confirm(`v${v.n} naar de prullenbak?`)) redraw(await window.cad.proj.trash(cwd, v.n)); };
+    del.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} naar de prullenbak?`, ok: "Naar prullenbak", danger: true })) redraw(await window.cad.proj.trash(cwd, v.n)); };
     arow.append(next, pack, del);
   };
   await draw();
