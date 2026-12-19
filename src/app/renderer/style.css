@@ -8,23 +8,30 @@ body { margin: 0; height: 100vh; font: 17px/1.3 -apple-system, BlinkMacSystemFon
 #bar button, #bar-search { -webkit-app-region: no-drag; } /* own-variant: Electron window drag */
 .dock { position: fixed; left: 12px; right: 12px; bottom: 12px; }
 @media (width >= 48rem) and (height >= 500px) { .dock { display: none; } .app-main { padding-bottom: 0; } }
-@media (width < 48rem), (height < 500px) { #chats { display: none; } .app-main { min-height: calc(100vh - 140px); } }
+@media (width < 48rem), (height < 500px) { #chats { display: none; } .app-main { display: flex; flex-direction: column; height: calc(100vh - 140px); } .split { display: flex; flex: 1 1 0; min-height: 0; } .split-main { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; } }
 /* glue: stage (cards) and Kees side by side in the page card; Chat alone = Kees in one centred column */
 .stage-row { flex: 1 1 0; display: flex; min-height: 0; min-width: 0; }
 #stage { flex: 1 1 0; min-width: 0; }
 .kees { display: flex; flex: none; flex-direction: column; gap: 4px; box-sizing: border-box; width: 24rem; min-width: 0; min-height: 0; padding: 0 16px 16px; border-left: 1px solid var(--sep); }
 .kees-log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 0 6px; }
 body[data-view="chat"] .kees { flex: 1 1 0; width: auto; border-left: 0; }
-body[data-view="chat"] .kees > * { width: 100%; max-width: 48rem; margin-inline: auto; box-sizing: border-box; }
+body:is([data-view="chat"], [data-view="project"]) .kees > * { width: 100%; max-width: 48rem; margin-inline: auto; box-sizing: border-box; }
 body:is([data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #chats,
 body:is([data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #thread-head { display: none; }
 @media (width < 64rem) { .kees { width: 20rem; } }
 @media (width < 48rem) { .stage-row { flex-direction: column; } .kees { width: auto; border-left: 0; flex: 1 1 0; } }
-/* glue: project page: steps and actions left of the drawing */
-body[data-view="project"] #panel { max-width: none; display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); align-items: start; gap: 0 var(--spacing-group-gap); }
-body[data-view="project"] #panel > .page-section:not(.col-left > *) { grid-column: 2; }
-.col-left { display: flex; flex-direction: column; min-width: 0; grid-column: 1; grid-row: 1 / span 8; }
-@media (width < 90rem) { body[data-view="project"] #panel { grid-template-columns: minmax(0, 1fr); } .col-left { grid-row: auto; } }
+/* glue: project page = one page: list | chat | inspector (preview, files, steps); on a phone the same parts are sections */
+body[data-view="project"] .kees { flex: 1 1 0; width: auto; border-left: 0; }
+body[data-view="project"] #stage { flex: none; order: 2; width: 24rem; overflow: auto; border-left: 1px solid var(--sep); } /* own-variant: inspector column width */
+body[data-view="project"] #panel { max-width: none; padding: var(--sp-16); }
+@media (width < 64rem) { body[data-view="project"] #stage { width: 20rem; } } /* own-variant: narrower inspector */
+#sections { display: none; }
+@media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
+  #sections:not([hidden]) { display: flex; margin: var(--sp-8) var(--sp-16); }
+  body[data-view="project"] #stage { order: 0; width: auto; border-left: 0; flex: 1 1 0; }
+  body[data-view="project"][data-sec="chat"] #stage, body[data-view="project"]:not([data-sec="chat"]) .kees { display: none; }
+  body[data-view="project"][data-sec="3d"] #panel > :not([data-sec="3d"]), body[data-view="project"][data-sec="bestanden"] #panel > :not([data-sec="bestanden"]), body[data-view="project"][data-sec="stappen"] #panel > :not([data-sec="stappen"]) { display: none; }
+}
 /* glue: rows, wide fields, button rows inside a card */
 .wide { box-sizing: border-box; width: 100%; margin-bottom: var(--spacing-row-gap); }
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-row-gap); margin-bottom: var(--spacing-row-gap); }

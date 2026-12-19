@@ -43,7 +43,10 @@
       "Stop",
       "Cog",
       "ChevronRight",
-      "Spool"
+      "Spool",
+      "Minus",
+      "Maximize",
+      "ListChecks"
     ]
   },
   "format": {

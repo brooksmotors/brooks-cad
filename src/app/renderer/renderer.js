@@ -60,6 +60,11 @@ function whenLabel(ms) {
   if (gap < 7) return d.toLocaleDateString("nl-NL", { weekday: "short" }).replace(".", "");
   return d.toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", "");
 }
+// What Kees said last in a chat, as one plain line under the project's name (real text only; empty chat = no line).
+function lastKeesLine(log) {
+  const m = [...(log ?? [])].reverse().find((x) => x.cls === "ai" && x.text?.trim());
+  return m ? m.text.replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim() : "";
+}
 // Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
 async function loadSide() {
   const { projects, builds } = await window.cad.projects();
@@ -75,7 +80,8 @@ async function loadSide() {
       const nm = document.createElement("span"); nm.className = "row-title"; nm.textContent = it.name; top.append(nm);
       const tm = document.createElement("span"); tm.className = "row-time"; tm.textContent = whenLabel(it.at); top.append(tm);
       const bottom = document.createElement("span"); bottom.className = "row-bottom";
-      const line = document.createElement("span"); line.className = "row-line"; line.textContent = isBuild ? "Klaar om te printen" : "Project"; bottom.append(line);
+      const line = document.createElement("span"); line.className = "row-line"; line.textContent = isBuild ? "Klaar om te printen" : "Nog geen vragen gesteld."; bottom.append(line);
+      if (!isBuild) window.cad.loadChat(it.path).then((c) => { const t = lastKeesLine(c.log); if (t) line.textContent = t; });
       if (isBuild) { const bd = document.createElement("span"); bd.className = "badge badge-success"; bd.textContent = "Klaar"; bottom.append(bd); }
       body.append(top, bottom); b.append(body);
       b.onclick = () => {
@@ -93,6 +99,13 @@ async function stampGeneral() { const c = await window.cad.loadChat("general"); 
 stampGeneral();
 window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"); if (me && typeof n === "string" && n) me.textContent = n.slice(0, 1).toUpperCase(); });
 window.addEventListener("cad-done", stampGeneral);
+// After a turn the open project's row shows Kees's newest line and time.
+window.addEventListener("cad-done", () => {
+  if (key === "general") return;
+  const row = [...document.querySelectorAll("#projects .list-row")].find((r) => r.title === key); if (!row) return;
+  const t = lastKeesLine(transcript); if (t) row.querySelector(".row-line").textContent = t;
+  row.querySelector(".row-time").textContent = whenLabel(Date.now());
+});
 // Search chats: the kit search field shows from 6 chats up, like the app's lists.
 {
   const wrap = document.getElementById("chat-search"), filter = document.getElementById("chat-filter");
@@ -393,6 +406,7 @@ async function show(view) {
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = "";
   document.getElementById("new").hidden = !chatView;
+  document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";
   document.getElementById("versies").hidden = !cwd;
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
@@ -404,6 +418,12 @@ async function show(view) {
   else if (view === "koppelen") await viewKoppelen();
   else if (project) await viewProject();
 }
+// Phone: the project's parts are sections of one page (Chat, 3D, Bestanden, Stappen); on a Mac all of them sit side by side.
+function setSection(id) {
+  document.body.dataset.sec = id;
+  document.querySelectorAll("#sections button").forEach((b) => { const on = b.dataset.sec === id; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", String(on)); });
+}
+document.querySelectorAll("#sections button").forEach((b) => { b.onclick = () => setSection(b.dataset.sec); });
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); show(x.dataset.view); }; });
 
 

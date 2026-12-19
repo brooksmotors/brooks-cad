@@ -3,7 +3,7 @@
 // Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
 
 let material = "PPS-GF20"; // the material of the real print, used by the questions too
-let show3d = false; // the drawing card shows the picture or the 3D preview
+let show3d = true; // the preview card shows the 3D part (default) or the dimensioned drawing
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 
 async function viewProject() {
@@ -18,9 +18,9 @@ async function viewProject() {
   const saveDrawing = async () => { const { url } = d; d = { ...(await window.cad.drawing.save(cwd, d)), url }; };
   const draw = () => {
     panel.textContent = "";
-    const left = el("div", "col-left"); panel.append(left);
-    stepsCard(left); printCard(left); feedbackCard(left); finishCard(left);
-    drawingCard();
+    // one inspector column, top to bottom: preview, files, steps (+ what to do next); data-sec = the phone's sections
+    drawingCard(); filesCard(); stepsCard(panel); printCard(panel); feedbackCard(panel); finishCard(panel);
+    [...panel.children].forEach((c, i) => { c.dataset.sec = i === 0 ? "3d" : i === 1 ? "bestanden" : "stappen"; });
   };
   const ask = (text) => { toChat(text); input.setSelectionRange(text.length, text.length); };
   const latestV = () => proj.versions.at(-1);
@@ -33,6 +33,27 @@ async function viewProject() {
   };
   const stamp = () => new Date().toISOString();
   const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
+
+  // ---- Files: every file of every version, newest version on top ----
+  function filesCard() {
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Bestanden"));
+    const g = el("div", "group"); c.append(g); panel.append(c);
+    const last = latestV()?.n;
+    let any = false;
+    for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) {
+      for (const f of [...v.files.threemf, ...v.files.f3d, ...(v.files.drawing ?? []), ...v.files.photo]) {
+        any = true;
+        const mesh = f.endsWith(".3mf") && v.n === last;
+        const b = el("button", "btn btn-ghost btn-sm", mesh ? "Bekijk" : "Toon in Finder"); b.type = "button";
+        b.onclick = () => { if (mesh) { show3d = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
+        g.append(setRow(f.endsWith(".3mf") ? "Cube" : "File", f.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""}`, b));
+      }
+    }
+    if (!any) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen bestanden in dit project.")); g.append(w); }
+    const fp = filePick("Bestand toevoegen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const f = fp.input;
+    f.onchange = async () => { const v = await ensureVersion(); for (const x of f.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; draw(); };
+    const w = el("div", "set-body"); w.append(fp); g.append(w);
+  }
 
   // ---- Steps ----
   function stepsCard(host) {
@@ -134,34 +155,41 @@ async function viewProject() {
   // ---- 3D preview of the latest .3mf ----
   async function preview3d(body) {
     window.brooksViewer?.dispose();
-    const box = el("div", "viewer"); body.append(box);
+    const box = el("div", "viewer canvas"); body.append(box);
     const msg = el("p", "notice"); msg.hidden = true; body.append(msg);
     const r = await window.cad.mesh.load(cwd);
     if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
     const size = window.brooksViewer.show(box, r.positions);
-    body.append(el("p", "hint below", `Voorbeeld van v${r.version}: ${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
+    // Canvas block: round glass controls in the corner (Fit, zoom in, zoom out; + and - show on hover) and a legend strip
+    const ctl = el("div", "canvas-controls");
+    for (const [icon, label, go, cls] of [["Maximize", "Passend", () => window.brooksViewer.fit(), ""], ["Plus", "Inzoomen", () => window.brooksViewer.zoom(0.8), ""], ["Minus", "Uitzoomen", () => window.brooksViewer.zoom(1.25), ""]]) {
+      const b = el("button", `glass-btn ${cls}`.trim()); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
+      b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
+    }
+    box.append(ctl, el("div", "canvas-legend", `v${r.version} · nieuwste`));
+    body.append(el("p", "hint below", `${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
   }
 
   // ---- Drawing ----
   function drawingCard() {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Maattekening"));
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Voorbeeld"));
     const body = el("div", "group set-body"); c.append(body);
     panel.append(c);
     const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
-    if (!d.url) {
-      body.append(el("p", "", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
-      const fp = filePick("Maattekening kiezen", "image/*", "Maattekening"); const f = fp.input; f.onchange = pickImage(f);
-      body.append(fp);
-      return;
-    }
     const seg = el("div", "segmented"); seg.setAttribute("role", "tablist");
-    for (const [id, label] of [[false, "Tekening"], [true, "3D"]]) {
+    for (const [id, label] of [[true, "3D"], [false, "Tekening"]]) {
       const b = el("button", show3d === id ? "is-active" : "", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(show3d === id));
       b.onclick = () => { show3d = id; draw(); };
       seg.append(b);
     }
     body.append(seg);
     if (show3d) { preview3d(body); return; }
+    if (!d.url) {
+      body.append(el("p", "below", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
+      const fp = filePick("Maattekening kiezen", "image/*", "Maattekening"); const f = fp.input; f.onchange = pickImage(f);
+      body.append(fp);
+      return;
+    }
     body.append(el("p", "hint below", "Maten uit het model staan aan de rand: sleep elk bolletje naar zijn maatlijn. Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
     const wrap = el("div", "draw"); body.append(wrap);
     const tools = el("div", "segmented below"); tools.setAttribute("role", "tablist"); tools.setAttribute("aria-label", "Gereedschap"); body.insertBefore(tools, wrap);
@@ -316,5 +344,20 @@ window.addEventListener("cad-done", async () => {
   const p = await window.cad.proj.rescan(cwd);
   const now = JSON.stringify(p.versions.at(-1)?.files ?? null);
   window.__projFiles = p.versions.at(-1)?.files ?? null;
-  if (before !== now) show("project");
+  if (before === now) return;
+  // a new file drops a card in the conversation; tapping it opens the preview on the right
+  const names = (j) => Object.values(JSON.parse(j) ?? {}).flat();
+  const old = new Set(names(before));
+  for (const f of names(now).filter((x) => !old.has(x))) fileCard(f, `v${p.versions.at(-1).n} · nieuw bestand`, () => { show3d = f.endsWith(".3mf") || show3d; show("project"); });
+  show("project");
 });
+
+// A file card in the conversation (kit list row): tap = open it in the right-hand panel.
+function fileCard(name, sub, open) {
+  const b = el("button", "list-row"); b.type = "button";
+  const av = el("span", "row-avatar"); av.insertAdjacentHTML("afterbegin", window.brooksIcon(name.endsWith(".3mf") ? "Cube" : "File", { size: 18 }));
+  const top = el("span", "row-top"); top.append(el("span", "row-title", name));
+  const bottom = el("span", "row-bottom"); bottom.append(el("span", "row-line", sub));
+  const body = el("span", "row-body"); body.append(top, bottom); b.append(av, body); b.onclick = open;
+  log.append(b); log.scrollTop = log.scrollHeight;
+}
