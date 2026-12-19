@@ -91,7 +91,6 @@ async function loadSide() {
       ul.append(b);
     }
   }
-  window.syncChatSearch?.();
 }
 loadSide();
 // The general chat's time and the round initial of the Mac account in the strip: both real.
@@ -106,14 +105,6 @@ window.addEventListener("cad-done", () => {
   const t = lastKeesLine(transcript); if (t) row.querySelector(".row-line").textContent = t;
   row.querySelector(".row-time").textContent = whenLabel(Date.now());
 });
-// Search chats: the kit search field shows from 6 chats up, like the app's lists.
-{
-  const wrap = document.getElementById("chat-search"), filter = document.getElementById("chat-filter");
-  wrap.insertAdjacentHTML("afterbegin", window.brooksIcon("Search", { size: 16 }));
-  const rows = () => [...document.querySelectorAll("#projects .list-row, #builds .list-row")];
-  window.syncChatSearch = () => { wrap.hidden = rows().length <= 5; if (wrap.hidden) { filter.value = ""; rows().forEach((r) => { r.hidden = false; }); } };
-  filter.addEventListener("input", () => { const q = filter.value.trim().toLowerCase(); rows().forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); }); });
-}
 // Attach: a file or photo goes to Kees by path (the original stays where it is).
 document.getElementById("attach-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { input.value = `Kijk naar dit bestand: ${window.cad.pathOf(f)}`; fit(); input.focus(); } e.target.value = ""; });
 // New project: one quiet row; a click turns it into the name field, Enter makes the folder under ~/projecten and opens its chat.
@@ -138,7 +129,6 @@ document.getElementById("attach-file").addEventListener("change", (e) => { const
   f.oninput = () => { msg.hidden = true; };
   const holder = document.createElement("div"); holder.className = "new-project"; holder.append(row, f, msg);
   document.getElementById("projects").after(holder);
-  window.syncChatSearch();
 }
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
@@ -193,7 +183,23 @@ form.addEventListener("submit", (e) => {
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
-document.getElementById("new").addEventListener("click", async () => { if (transcript.length && !(await brooksConfirm({ title: "Deze chat wissen?", message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
+// The ⋯ button in the top bar: a menu with the destructive "Chat wissen" (asks first, cannot be undone).
+async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: "Deze chat wissen?", message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
+{
+  const btn = document.getElementById("new"); let menu = null;
+  const close = () => { menu?.remove(); menu = null; btn.setAttribute("aria-expanded", "false"); };
+  btn.addEventListener("click", () => {
+    if (menu) return close();
+    menu = document.createElement("div"); menu.className = "menu-pop"; menu.setAttribute("role", "menu");
+    const row = document.createElement("button"); row.type = "button"; row.id = "clear-row"; row.className = "menu-row"; row.setAttribute("role", "menuitem");
+    row.insertAdjacentHTML("afterbegin", window.brooksIcon("Trash", { size: 18 })); const t = document.createElement("span"); t.textContent = "Chat wissen"; row.append(t);
+    row.onclick = () => { close(); clearChat(); };
+    menu.append(row); const rc = btn.getBoundingClientRect(); menu.style.top = rc.bottom + 8 + "px"; menu.style.right = window.innerWidth - rc.right + "px";
+    document.body.append(menu); btn.setAttribute("aria-expanded", "true");
+  });
+  document.addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu) { close(); btn.focus(); } });
+}
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
