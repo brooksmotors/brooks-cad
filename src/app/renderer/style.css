@@ -26,7 +26,7 @@ body[data-view="project"] #stage { flex: none; order: 2; width: 24rem; overflow:
 body[data-view="project"] #panel { max-width: none; padding: var(--sp-16); }
 /* glue: in the inspector the 3D surface is smaller so files and steps stay in view */
 body[data-view="project"] #panel .viewer { height: var(--container-popover); }
-@media (width < 64rem) { body[data-view="project"] #stage { width: 20rem; } } /* own-variant: narrower inspector */
+@media (width < 64rem) { body[data-view="project"] #stage { width: 20rem; } body[data-view="project"] #chats { display: none; } } /* own-variant: narrower inspector */
 #sections { display: none; }
 @media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
   #sections:not([hidden]) { display: flex; margin: var(--sp-8) var(--sp-16); }

@@ -3,7 +3,8 @@
 // Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
 
 let material = "PPS-GF20"; // the material of the real print, used by the questions too
-let show3d = true; // the preview card shows the 3D part (default) or the dimensioned drawing
+let show3d = true;
+let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newest // the preview card shows the 3D part (default) or the dimensioned drawing
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 
 async function viewProject() {
@@ -39,18 +40,27 @@ async function viewProject() {
     const c = el("div", "page-section"); c.append(el("h2", "group-label", "Bestanden"));
     const g = el("div", "group"); c.append(g); panel.append(c);
     const last = latestV()?.n;
-    let any = false;
+    const newest3mf = [...(proj?.versions ?? [])].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
+    let any = false; const rows = [];
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) {
       for (const f of [...v.files.threemf, ...v.files.f3d, ...(v.files.drawing ?? []), ...v.files.photo]) {
         any = true;
-        const mesh = f.endsWith(".3mf") && v.n === last;
-        // one action per row: the newest .3mf opens the preview, every other file shows itself in Finder
-        const row = setRow(f.endsWith(".3mf") ? "Cube" : "File", f.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
+        const mesh = f.endsWith(".3mf");
+        const seen = mesh && (picked3mf ? picked3mf.n === v.n && picked3mf.file === f : v.n === newest3mf?.n && f === newest3mf.files.threemf[0]);
+        // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
+        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${seen ? "in beeld" : mesh ? "klik voor 3D" : "klik voor Finder"}`);
         row.tabIndex = 0; row.setAttribute("role", "button");
-        const go = () => { if (mesh) { show3d = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
+        const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
         row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
-        g.append(row);
+        g.append(row); rows.push(row);
       }
+    }
+    // five rows are enough to see; the rest unfolds on request so the steps below stay close
+    if (rows.length > 5) {
+      rows.slice(5).forEach((r) => { r.hidden = true; });
+      const all = el("button", "btn btn-ghost btn-sm", `Toon alle ${rows.length} bestanden`); all.type = "button";
+      all.onclick = () => { rows.forEach((r) => { r.hidden = false; }); all.remove(); };
+      const w = el("div", "set-body"); w.append(all); g.append(w);
     }
     if (!any) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen bestanden in dit project.")); g.append(w); }
     const fp = filePick("Bestand toevoegen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const f = fp.input;
@@ -160,7 +170,7 @@ async function viewProject() {
     window.brooksViewer?.dispose();
     const box = el("div", "viewer canvas"); body.append(box);
     const msg = el("p", "notice"); msg.hidden = true; body.append(msg);
-    const r = await window.cad.mesh.load(cwd);
+    const r = await window.cad.mesh.load(cwd, picked3mf ?? undefined);
     if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
     const size = window.brooksViewer.show(box, r.positions);
     // Canvas block: round glass controls in the corner (Fit, zoom in, zoom out; + and - show on hover) and a legend strip
@@ -169,7 +179,7 @@ async function viewProject() {
       const b = el("button", `glass-btn ${cls}`.trim()); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
       b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
     }
-    box.append(ctl, el("div", "canvas-legend", `v${r.version} · nieuwste`));
+    box.append(ctl, el("div", "canvas-legend", `v${r.version} · ${r.file}`));
     body.append(el("p", "hint below", `${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
   }
 

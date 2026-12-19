@@ -94,7 +94,7 @@ async function loadSide() {
 }
 loadSide();
 // The general chat's time and the round initial of the Mac account in the strip: both real.
-async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); }
+async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); const t = lastKeesLine(c.log); if (t) document.querySelector("#general .row-line").textContent = t; }
 stampGeneral();
 window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"); if (me && typeof n === "string" && n) me.textContent = n.slice(0, 1).toUpperCase(); });
 window.addEventListener("cad-done", stampGeneral);
@@ -403,9 +403,9 @@ async function show(view) {
   const chat = view === "chat", project = view === "project";
   document.body.dataset.view = view;
   const chatView = chat || project || view === "versies";
-  const name = cwd ? cwd.split("/").pop() : "Algemene chat";
+  const name = cwd ? ([...document.querySelectorAll("#projects .list-row")].find((x) => x.title === cwd)?.querySelector(".row-title")?.textContent ?? cwd.split("/").pop()) : "Algemene chat"; // the list's name, not the folder's
   document.getElementById("title").textContent = chatView ? "Chat" : TITLES[view];
-  document.getElementById("title-phone").textContent = project && cwd ? cwd.split("/").pop() : TITLES[view] ?? "Brooks CAD";
+  document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
   const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
