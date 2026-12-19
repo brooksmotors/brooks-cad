@@ -33,6 +33,14 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
   - Full piece code (`from-app/src/app/ui/*.tsx`): in brooksmotors/ai-rules `bouwblokken/` (add that repo to the session if needed). Rebuild a piece in plain CSS from its measures, same look.
   - Missing piece = a block in the Brooks app first (ai-rules syncs it back), never a local copy. 1 picture on the real screen first, Brooks says yes, then build.
 
+# Same way of working as the Brooks app (Brooks 19 Dec)
+
+- **Threads never talk to Brooks:** test, decide, merge (safe-merge) and check yourself; a real Brooks moment (new look, money, legal, outsider message, new external service, "niet live") goes to the coordinator, who bundles it. No "zeg ja/merge" asks in a thread.
+- **Newest design first:** before any picture or build, search memory, project files and `git log` for the newest approved design of that screen and its blocks; reuse it. Never start from an old thread's handover.
+- **Photos and data** (CMS, invoices, photos): change only on an exact match; else leave and list.
+- **Blocks over apps:** same basis = same basis. A screen on the kit shell (`.app-shell`, `.gside`, `.phone-top`, `.mac-bar`, `.hand-bar`; example in ai-rules `bouwblokken/plain/brooks-kit-shell-example.html`) follows every kit update. `scripts/check-shell.mjs` and `check-tokens.mjs` (in check-blocks) fail when own nav pieces or loose colour/size values grow. A deliberate own variant: mark the line `own-variant: <reason>`. The daily sync PR asks "meenemen of eigen variant?": default is meenemen.
+- **PR ends:** goal, proof, not checked. Visible work: screenshots iPhone 390x844 + Mac before "klaar".
+
 # Index of docs/agents
 
 print-pipeline (3MF, Bambu Studio CLI, printer over LAN)

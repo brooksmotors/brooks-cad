@@ -19,8 +19,10 @@
     ".claude/skills/emil-apple-design/SKILL.md": "0a4b369693a250f4ba40c45e99e48850aa5a463269e64314945feb4fdebf5f82",
     ".claude/skills/emil-choreograph/SKILL.md": "698e1b976d487cef2a67429e947d875be62e0679033da63b7a0d6f6e99dccc1e",
     ".claude/skills/emil-review-animations/SKILL.md": "dd400f9ce00a6dfd94dd43d2fa2a3bc38605c80af6911a266495df89b17ac954",
-    "scripts/check-blocks.mjs": "5c3dd327bd2cb3c27c2391449661983eefd80f8a69a9ee0dafc223b63a6b7c71",
+    "scripts/check-blocks.mjs": "05c87be57263d882d060f29ed0883c7ccce5586b57e1b7dc32ba0c400d5d8017",
     "src/app/renderer/brooks-icons.js": "7b8cab077827b26eddb5a44caa7b60c94471156cb39fb925c9f428496c3b1436",
-    "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99"
+    "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
+    "scripts/check-shell.mjs": "fba6432d6ae7f1a113432568152bee0f38adb01197bd24932856ba12d12b5cc0",
+    "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
 }

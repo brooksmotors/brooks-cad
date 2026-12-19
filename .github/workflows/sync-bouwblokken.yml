@@ -1,4 +1,4 @@
-# Daily: pull newest Brooks measures + skills from ai-rules/bouwblokken and open a PR when they changed.
+# Daily: pull newest Brooks measures + skills from ai-rules/bouwblokken and open a PR when they changed. The PR body asks: meenemen of eigen variant?
 # Needs secret AI_RULES_TOKEN (fine-grained PAT: read ai-rules; write contents + pull requests here).
 name: sync-bouwblokken
 on:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { repository: brooksmotors/ai-rules, token: '${{ secrets.AI_RULES_TOKEN }}', path: .ai-rules }
-      - run: node .ai-rules/bouwblokken/consumer/apply.mjs .
+      - run: BROOKS_SYNC_NOTE=/tmp/sync-note.md node .ai-rules/bouwblokken/consumer/apply.mjs .
       - run: rm -rf .ai-rules
 
       - uses: peter-evans/create-pull-request@v6
@@ -21,4 +21,4 @@ jobs:
           branch: bot/bouwblokken
           title: 'Bouwblokken bijwerken vanuit ai-rules'
           commit-message: 'Bouwblokken bijwerken vanuit ai-rules'
-          body: 'Automatisch: nieuwste maten en skills uit ai-rules/bouwblokken.'
+          body-path: /tmp/sync-note.md
