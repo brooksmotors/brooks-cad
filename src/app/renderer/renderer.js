@@ -203,6 +203,10 @@ async function viewPrinter() {
   let unitCards = [];
   const show = (s, stamp) => {
     unitCards.forEach((x) => x.remove()); unitCards = []; out.textContent = "";
+    // An unreachable printer answers with an error text (it carries the address): never show it, show the one calm line.
+    if (/onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) {
+      const w = el("div", "set-body"); w.append(el("p", "notice", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); out.append(w); return;
+    }
     if (stamp) { const n = el("p", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`); const w = el("div", "set-body"); w.append(n); out.append(w); }
     out.append(setRow("Printer", "var(--brick)", "Status", null, s.state ?? "onbekend"), setRow("Droplet", "var(--warning)", "Nozzle / bed", null, `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
@@ -247,7 +251,8 @@ async function viewPrinter() {
     btn.disabled = true; out.textContent = ""; out.append(bones());
     const r = await window.cad.printerStatus();
     btn.disabled = false; out.textContent = "";
-    const s = r.ok ? r.status : null;
+    let s = r.ok ? r.status : null;
+    if (s && /onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) s = null; // an error text, not a state: fall back to the last known one
     if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
     const l = await window.cad.printerLast();
     if (l?.status) show(l.status, l.at); else { const w = el("div", "set-body"); w.append(el("p", "form-error", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); out.append(w); }
@@ -274,7 +279,7 @@ async function viewFilament() {
       now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
       used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
       const info = rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.";
-      const body = el("div", "set-body stack"); body.append(now, used);
+      const body = el("div", "set-body stack tight"); body.append(now, used);
       row.append(setRow("Droplet", "var(--brick)", sp.name ?? sp.material ?? sp.sku ?? "spoel", info, b), body); c.append(row);
     }
   };
@@ -433,7 +438,7 @@ async function viewKoppelen() {
   const g = list("Print koppelen aan product of set");
   const open = el("button", "btn btn-primary btn-sm", "Open shop"); open.type = "button";
   open.onclick = () => window.cad.openApp();
-  g.append(setRow("Cube", "var(--brick)", "Open de shop in de Brooks-app", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print.", open));
+  g.append(setRow("Cube", "var(--brick)", "Open de shop in de Brooks-app", "Kies daar het product of de set en zet de print op het onderdeel.", open));
   if (!cwd) { const w = el("div", "set-body"); w.append(el("p", "hint", "Kies links een project om de bestanden van je versie hier te zien.")); g.append(w); return; }
   const proj = await window.cad.proj.load(cwd);
   const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
