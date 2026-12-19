@@ -1,10 +1,10 @@
 {
-  "appCommit": "93b224ef43fc033e0c47f24952123db9ecd007e2",
-  "generatedAt": "2026-12-19T13:59:51Z",
+  "appCommit": "70021f21b47562265b2ef791b9b3cf27d83fc562",
+  "generatedAt": "2026-12-19T14:39:21Z",
   "files": {
-    "src/app/renderer/brooks-measures.css": "437f5fc439277c54855163aaf29908b1e201a9c2f7a8e8aad86873f7d9a1794d",
-    "src/app/renderer/brooks-kit.css": "f24a7eee5e6a3c621871fa345e0bb92f1d494e5de96b83f0b84c24d6541a4fa5",
-    "docs/bouwblokken/design-system.md": "f30b0799a9a835eaa46e5d6019590735cf723254984259bf97c6ff38e8e0d6af",
+    "src/app/renderer/brooks-measures.css": "82e29ab447ac12b33c04f7619b580a2289abc4698efbb004131477a3d5876dbc",
+    "src/app/renderer/brooks-kit.css": "a1dce059dbc857fb3b9dbeec06975635b881319eda3eefe850d9041ed01e5fd5",
+    "docs/bouwblokken/design-system.md": "b8019250a42499f450ea755868967374be31317658dca834a8571fe20d155f64",
     "docs/bouwblokken/apple-way.md": "f67ee300c843ab3874ffd6614b6b4ef26f266e6c74572448ded687a079546b5a",
     "docs/bouwblokken/house-rules.md": "93b07019df746d1f8099f1a17608e3ad8914649c53d8527582938e174032d43a",
     "docs/bouwblokken/definition-of-10.md": "31d71216117d5fa6c4f1f367f5ca791facb6c9605f10a2de6e313b6c09d4c684",
@@ -24,8 +24,8 @@
     "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
     "src/app/renderer/brooks-format.js": "8ac38ac06e55babed448b988d8f0d8d35c08d925fd4c10735e54ef15a1b7c1cd",
     "scripts/check-format.mjs": "255a861da9e64408b6006a89f32121ea086c3cf05c07d6aaeb1faee34763ba95",
-    "scripts/check-shell.mjs": "fba6432d6ae7f1a113432568152bee0f38adb01197bd24932856ba12d12b5cc0",
-    "scripts/check-kit-use.mjs": "d5c433f16292021386bcc56276704230408a278065a40009ecbf1d021eb6200c",
+    "scripts/check-shell.mjs": "2e229014fae3fca5c14c62bba5af4a408b2165ba47a78e04948f576b681ad882",
+    "scripts/check-kit-use.mjs": "60f21f7e1dc8f031d6e364bc5e8f89cdf9512bce4411ee44d5d1bf548572c845",
     "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
 }

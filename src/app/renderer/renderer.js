@@ -8,12 +8,12 @@ const stop = document.getElementById("stop");
 const askBox = document.getElementById("ask");
 const askText = document.getElementById("ask-text");
 // Current row in the sidebar: aria-current, as the kit styles it.
-function setCurrent(list, target) { list.forEach((x) => (x === target ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"))); }
+function setCurrent(list, target) { list.forEach((x) => { x.classList.toggle("is-open", x === target); }); }
 // The drawn icons of the shared set (brooks-icons.js).
 document.querySelectorAll("[data-icon]").forEach((e) => {
-  // the kit styles the sidebar icon as a direct child svg of the row; the tab bar keeps its sign wrapper
-  if (e.parentElement.classList.contains("gside-row")) e.outerHTML = window.brooksIcon(e.dataset.icon, { size: 16 });
-  else e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size: 20 }));
+  // strip signs are 22, the phone tab bar 20, the picture of a list row 24
+  const size = e.classList.contains("strip-sign") ? 22 : e.classList.contains("row-avatar") ? 24 : 20;
+  e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size }));
 });
 let sessionId;
 let bubble = null;
@@ -33,15 +33,15 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
 
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
 function thumbOf(it) {
-  const t = document.createElement("span"); t.className = "thumb";
-  if (!it.thumb) return t;
-  const i = document.createElement("img"); i.src = it.thumb; i.alt = ""; t.append(i);
+  const t = document.createElement("span"); t.className = "row-avatar";
+  if (!it.thumb) { t.textContent = (it.name || "?").slice(0, 1).toUpperCase(); return t; }
+  t.style.backgroundImage = `url("${it.thumb}")`;
   let pop;
   const out = () => { pop?.remove(); pop = null; };
   t.addEventListener("pointerenter", () => {
     out(); pop = document.createElement("div"); pop.className = "thumb-pop";
     const big = document.createElement("img"); big.src = it.thumb; big.alt = it.name; pop.append(big); document.body.append(pop);
-    const r = t.getBoundingClientRect(), side = t.closest(".gside").getBoundingClientRect();
+    const r = t.getBoundingClientRect(), side = t.closest("#chats").getBoundingClientRect();
     pop.style.left = side.right + 12 + "px"; pop.style.top = Math.max(8, Math.min(r.top - 8, window.innerHeight - pop.offsetHeight - 8)) + "px";
   });
   t.addEventListener("pointerleave", out);
@@ -57,9 +57,14 @@ async function loadSide() {
     ul.textContent = "";
     for (const it of list) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "gside-row"; b.title = it.path;
-      if (!isBuild) b.append(thumbOf(it));
-      const nm = document.createElement("span"); nm.className = "gside-label"; nm.textContent = it.name; b.append(nm);
+      b.type = "button"; b.className = "list-row"; b.title = it.path;
+      b.append(thumbOf(it));
+      const body = document.createElement("span"); body.className = "row-body";
+      const top = document.createElement("span"); top.className = "row-top";
+      const nm = document.createElement("span"); nm.className = "row-title"; nm.textContent = it.name; top.append(nm);
+      const bottom = document.createElement("span"); bottom.className = "row-bottom";
+      const line = document.createElement("span"); line.className = "row-line"; line.textContent = isBuild ? "Klaar om te printen" : "Project"; bottom.append(line);
+      body.append(top, bottom); b.append(body);
       b.onclick = () => {
         if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
         openChat(it.path, it.path, b, "project");
@@ -101,7 +106,7 @@ function paint(cls, text) {
   log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { document.querySelectorAll(".gside button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -136,11 +141,21 @@ window.cad.onEvent((ev) => {
 
 // ---- Views: Chat / Printer / Filament / Scan / Foto's -----------------------------------------------------------
 const panel = document.getElementById("panel");
+const stage = document.getElementById("stage");
+const TITLES = { chat: "Chat", printer: "Printer", filament: "Filament", scan: "Scan", koppelen: "Koppelen", foto: "Foto's", versies: "Versies", project: "Project" };
 const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-// A card is a kit .panel (head + body); card() returns the body to fill.
-const card = (title) => { const c = el("section", "panel"); c.append(el("div", "panel-head", title)); const b = el("div", "panel-body"); c.append(b); panel.append(c); return b; };
-const rowOf = (a, b) => { const r = el("div", "kv"); r.append(el("span", "", a), el("span", "", b)); return r; };
+// A card is a kit .group under a .group-label (settings look); card() returns the body to fill.
+const card = (title) => { const c = el("div", "page-section"); c.append(el("h2", "group-label", title)); const b = el("div", "group set-body"); c.append(b); panel.append(c); return b; };
+// A line label + value is a kit .set-row.
+// FilePick (kit): one dashed box for every file field; the real input stays inside, hidden. Returns the label; .input is the file input.
+function filePick(text, accept, aria, multiple = false) {
+  const l = el("label", "file-pick"); l.insertAdjacentHTML("afterbegin", window.brooksIcon("File", { size: 20, cls: "file-pick-icon" }));
+  const t = el("span", "", text); const i = el("input"); i.type = "file"; i.accept = accept; i.multiple = multiple; if (aria) i.setAttribute("aria-label", aria);
+  i.addEventListener("change", () => { const n = [...i.files].map((x) => x.name).join(", "); l.classList.toggle("is-picked", !!n); t.textContent = n || text; });
+  l.append(t, i); l.input = i; return l;
+}
+const rowOf = (a, b) => { const r = el("div", "set-row is-plain"); const t = el("div", "set-text"); t.append(el("div", "set-title", a)); r.append(t, el("span", "set-value", b)); return r; };
 // Kees is on every page now: the question goes in his input right here, the page stays.
 function toChat(prompt) { input.value = prompt; fit(); input.focus(); }
 // The input grows with a long question (up to its max height) so Kees' text is readable before it is sent.
@@ -162,7 +177,7 @@ async function viewPrinter() {
       for (const sl of u.slots ?? []) {
         const left = el("span"); const d = el("i", "swatch"); if (sl.color) d.style.background = sl.color;
         left.append(d, `${sl.slot} ${sl.material ?? "leeg"}`);
-        const row = el("div", "kv"); row.append(left, el("span", "", sl.remain == null ? "?" : sl.remain + "%"));
+        const row = el("div", "set-row is-plain"); const tx = el("div", "set-text"); tx.append(left); row.append(tx, el("span", "set-value", sl.remain == null ? "?" : sl.remain + "%"));
         uc.append(row);
       }
     }
@@ -261,9 +276,9 @@ async function viewFilament() {
 function viewScan() {
   const c = card("Filamentlabel scannen");
   c.append(el("p", "", "Kies een foto van het label of de QR."));
-  const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*";
+  const fp = filePick("Foto van het label kiezen", "image/*", "Foto van het filamentlabel"); const f = fp.input;
   f.onchange = () => { if (f.files[0]) toChat(`Lees dit filamentlabel en zeg wat het is: ${window.cad.pathOf(f.files[0])}`); };
-  c.append(f);
+  c.append(fp);
 }
 async function viewFoto() {
   const c = card("Foto vanaf telefoon");
@@ -286,12 +301,25 @@ window.addEventListener("cad-photo", (e) => {
   document.getElementById("photos")?.append(photoBtn(e.detail));
 });
 async function show(view) {
-  document.querySelectorAll("[data-view]").forEach((x) => { const on = x.dataset.view === view; x.classList.contains("hand-tab") ? x.classList.toggle("hand-tab-on", on) : on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
+  // a project or its versions sit inside the Chat place: Chat shows as the grey "deeper in" disc
+  const place = view === "project" || view === "versies" ? "chat" : view;
+  document.querySelectorAll("[data-view]").forEach((x) => {
+    const on = x.dataset.view === place;
+    if (x.classList.contains("hand-tab")) { x.classList.toggle("hand-tab-on", on); return; }
+    x.toggleAttribute("data-on", on); x.toggleAttribute("data-path", on && view !== place);
+  });
   const chat = view === "chat", project = view === "project";
   document.body.dataset.view = view;
+  const chatView = chat || project || view === "versies";
+  const name = cwd ? cwd.split("/").pop() : "Algemene chat";
+  document.getElementById("title").textContent = chatView ? "Chat" : TITLES[view];
+  document.getElementById("title-phone").textContent = TITLES[view] ?? "Brooks CAD";
+  document.getElementById("head-name").textContent = name;
+  document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
+  const av = document.getElementById("head-avatar"); av.textContent = name.slice(0, 1).toUpperCase();
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
-  panel.hidden = chat; panel.textContent = "";
-  document.getElementById("new").hidden = false;
+  stage.hidden = chat; panel.textContent = "";
+  document.getElementById("new").hidden = !chatView;
   document.getElementById("versies").hidden = !cwd;
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "printer") await viewPrinter();
@@ -339,12 +367,12 @@ async function viewVersies() {
     for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
       files.append(rowOf(label, v.files[k].join(", ") || "-"));
     files.append(el("p", "hint", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
-    const pick = el("input", "field wide"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*"; pick.multiple = true;
+    const pickFp = filePick("Bestand of foto kiezen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const pick = pickFp.input;
     pick.onchange = async () => {
       for (const f of pick.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f))) ?? proj;
       redraw();
     };
-    files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pick);
+    files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pickFp);
     if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
     for (const f of v.files.drawing ?? []) {
       const b = el("button", "btn btn-ghost", `Maattekening openen: ${f}`); b.type = "button";
