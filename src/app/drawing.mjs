@@ -73,17 +73,24 @@ export const current = (/** @type {Measure} */ m) => m.history[m.history.length 
 /** Measures that differ from their first value. */
 export const changed = (/** @type {Drawing} */ d) => d.measures.filter((m) => m.history.length > 1);
 
-/** What Kees is asked after "Kees past model aan": only what changed and what was noted, in Brooks' own words. */
-export function changesPrompt(/** @type {Drawing} */ d, /** @type {string} */ projectName, /** @type {number} */ n) {
+/** What changed on the drawing and what was noted, as text blocks (empty string when nothing). */
+export function changeSummary(/** @type {Drawing} */ d) {
   const ch = changed(d).map((m) => `- ${m.label}: ${m.history[0].value} -> ${current(m)} ${m.unit} (${m.history.slice(1).map((h) => `${h.value} door ${h.from}`).join(", ")})`);
   const nt = d.notes.map((x) => `- ${x.measure ? (d.measures.find((m) => m.id === x.measure)?.label ?? "maat") + ": " : ""}${x.text}`);
   return [
-    `Pas het model van ${projectName} aan voor v${n + 1}, op een KOPIE in Fusion (het origineel blijft ongemoeid).`,
-    ch.length ? `Gewijzigde maten (alleen deze waarden, niets zelf verzinnen):\n${ch.join("\n")}` : "Geen maten gewijzigd.",
-    nt.length ? `Aantekeningen van Brooks:\n${nt.join("\n")}` : "",
+    ch.length ? `Gewijzigde maten (alleen deze waarden, niets zelf verzinnen):\n${ch.join("\n")}` : "",
+    nt.length ? `Aantekeningen van Brooks op de tekening:\n${nt.join("\n")}` : "",
     d.circles.length ? `${d.circles.length} plek(ken) omcirkeld op de tekening.` : "",
-    "Maak daarna een nieuwe maattekening met maten en stuur die naar Brooks om na te meten. Niet slicen en niet printen voor zijn akkoord. Wat je niet weet: vraag het.",
   ].filter(Boolean).join("\n\n");
+}
+
+/** What Kees is asked after "Kees past model aan": only what changed and what was noted, in Brooks' own words. */
+export function changesPrompt(/** @type {Drawing} */ d, /** @type {string} */ projectName, /** @type {number} */ n) {
+  return [
+    `Pas het model van ${projectName} aan voor v${n + 1}, op een KOPIE in Fusion (het origineel blijft ongemoeid).`,
+    changeSummary(d) || "Geen maten gewijzigd.",
+    "Maak daarna een nieuwe maattekening met maten en stuur die naar Brooks om na te meten. Niet slicen en niet printen voor zijn akkoord. Wat je niet weet: vraag het.",
+  ].join("\n\n");
 }
 
 // ---- files -------------------------------------------------------------------------------------------------------

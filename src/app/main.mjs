@@ -13,6 +13,9 @@ import { isCadProject } from "./cad-folder.mjs";
 import * as V from "./versions.mjs";
 import * as D from "./drawing.mjs";
 import * as F from "./flow.mjs";
+import * as P from "./prompts.mjs";
+import { access } from "node:fs/promises";
+import { extname } from "node:path";
 
 const ROOT = join(homedir(), "projecten");
 
@@ -108,6 +111,40 @@ ipcMain.handle("drawing:prompt", async (_e, p, n) => {
 ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
 ipcMain.handle("flow:save", (_e, p, steps) => (inRoot(p) ? F.saveSteps(p, steps) : []));
 ipcMain.handle("flow:template", () => F.DEURBAK);
+
+// The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
+const latest = async (/** @type {string} */ p) => {
+  const pr = await V.loadProject(p);
+  return { pr, v: pr.versions.at(-1) };
+};
+ipcMain.handle("prompt:print", async (_e, p, mode, material) => {
+  if (!inRoot(p)) return "";
+  const { pr, v } = await latest(p);
+  return P.printPrompt({ name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
+});
+ipcMain.handle("prompt:finish", async (_e, p, kind, photo) => {
+  if (!inRoot(p)) return "";
+  const kinds = ["leder", "afbakken", "filament", "kleur", "geschikt"];
+  if (!kinds.includes(kind)) return "";
+  return P.finishPrompt(/** @type {any} */ (kind), { name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
+});
+ipcMain.handle("prompt:improve", async (_e, p) => {
+  if (!inRoot(p)) return "";
+  const { v } = await latest(p);
+  if (!v) return "";
+  return P.improvePrompt(V.nextVersionPrompt(p, v), D.changeSummary(await D.loadDrawing(p)));
+});
+// Open the Fusion COPY kept in the project (never an original) in Fusion.
+ipcMain.handle("fusion:open", async (_e, p) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const { v } = await latest(p);
+  const name = v?.files.f3d[0];
+  if (!v || !name || ![".f3d", ".f3z"].includes(extname(name).toLowerCase())) return { ok: false, error: "Nog geen Fusion-bestand bij deze versie." };
+  const file = join(p, ".brooks-cad", `v${v.n}`, name);
+  try { await access(file); } catch { return { ok: false, error: "Het bestand staat er niet meer." }; }
+  const err = await shell.openPath(file);
+  return err ? { ok: false, error: err } : { ok: true, file };
+});
 
 ipcMain.handle("link:open-app", () => shell.openExternal(BROOKS_APP + "/shop"));
 ipcMain.handle("link:reveal", (_e, file) => (inRoot(file) ? (shell.showItemInFolder(file), true) : false));

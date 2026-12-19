@@ -1,0 +1,95 @@
+// @ts-check
+// The questions the buttons put in Kees' input. Pure text, tested: they carry the locks of the app
+// (Brooks presses Print himself, no invented numbers, a named source, ordering needs Brooks' yes).
+import { join } from "node:path";
+
+const LOCKS = [
+  "Verzin geen maten, temperaturen of tijden: alleen uit het model, een meting van Brooks of een genoemde bron (noem de bron). Weet je het niet: zeg dat en vraag.",
+  "Raak originelen nooit aan: werk op een kopie.",
+].join(" ");
+
+const PREPARE = "~/projecten/bambu-tests/prepare_print.py";
+const PYTHON = "~/projecten/brooks-cad/filament-labels/.venv/bin/python";
+
+/** @typedef {{ n: number, files: { f3d: string[], threemf: string[], photo: string[] } }} Ver */
+
+/** The file a print is prepared from: the sliced/exported .3mf first, else the Fusion source. */
+export function printFile(/** @type {string} */ project, /** @type {Ver | undefined} */ v) {
+  if (!v) return null;
+  const name = v.files.threemf[0] ?? v.files.f3d[0];
+  return name ? join(project, ".brooks-cad", `v${v.n}`, name) : null;
+}
+
+/** prepare_print.py only reads .stl and .3mf: a Fusion file has to be exported first. */
+export const needsExport = (/** @type {string | null} */ file) => !!file && /\.(f3d|f3z)$/i.test(file);
+
+/**
+ * "Zet klaar om te printen": the existing Bambu route. Slices and opens in Bambu Studio; Brooks presses Print.
+ * @param {{ name: string, project: string, version?: Ver, mode: "proef" | "echt", material?: string }} o
+ */
+export function printPrompt({ name, project, version, mode, material }) {
+  const file = printFile(project, version);
+  const what = mode === "proef" ? "een PROEFPRINT in PLA (zwart)" : `de ECHTE print in ${material || "het gekozen materiaal"}`;
+  const flag = mode === "proef" ? "--proef" : `--echt ${material || "<materiaal of AMS-slot>"}`;
+  return [
+    `Zet ${name}${version ? ` v${version.n}` : ""} klaar voor ${what}.`,
+    file && !needsExport(file)
+      ? `Bestand: ${file}`
+      : file
+        ? `Er staat alleen een Fusion-bestand bij deze versie: ${file}. Exporteer eerst een .3mf (of .stl) uit een KOPIE daarvan in Fusion en gebruik dat voor de volgende stap.`
+        : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
+    `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
+    "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
+    mode === "echt"
+      ? "Filament eerst drogen: vraag of de spoel gedroogd is. Droogtijd en -temperatuur alleen uit de datasheet van de filamentmaker, met bron; anders vraag je het mij."
+      : "",
+    "Open het geslicete bestand in Bambu Studio. Start NOOIT zelf een print: ik druk zelf op Print. Zeg daarna in 3 regels wat je gekozen hebt.",
+    LOCKS,
+  ].filter(Boolean).join("\n");
+}
+
+/**
+ * Afwerking, filament, kleur, afbakken: one question each, with the source rules inside.
+ * @param {"leder" | "afbakken" | "filament" | "kleur" | "geschikt"} kind
+ * @param {{ name: string, material?: string, photo?: string }} ctx
+ */
+export function finishPrompt(kind, { name, material, photo }) {
+  const mat = material ? ` (${material})` : "";
+  switch (kind) {
+    case "leder":
+      return [
+        `Lederlook voor ${name}${mat}. Twee routes, leg ze kort uit en vraag welke ik wil:`,
+        "1) Fuzzy skin als startpunt uit brooks-cad print-quality/finishes.json (\"leather\"), met apply_finish.py op een KOPIE van de .3mf. Dat is een startpunt uit een gids, niet door ons bewezen: eerst een proefplaatje.",
+        "2) Lederstructuur uit een foto: foto recht van boven met liniaal, daarna in Fusion Mesh > Extrude Texture (bron: Autodesk-blog over Extrude Texture), eerst een PLA-proefstrook. Diepte en nerfgrootte zijn schattingen tot we een proef hebben.",
+        photo ? `Foto: ${photo}` : "Er is nog geen foto: vraag mij om een foto met liniaal.",
+        LOCKS,
+      ].join("\n");
+    case "afbakken":
+      return [
+        `Afbakken (annealing) van ${name}${mat}. Ik heb een oven.`,
+        "Geef: temperatuur, tijd, of de print van de plaat af moet, en hoe hij afkoelt. Alleen uit de datasheet of techniekpagina van de filamentmaker van dit materiaal, met bron. Staat het er niet: zeg dat en geef geen getallen.",
+        "Zeg ook of afbakken de maat verandert (krimp) en of ik daarna opnieuw moet nameten.",
+        LOCKS,
+      ].join("\n");
+    case "filament":
+      return [
+        `Welk filament moet ik gebruiken voor ${name}? Vraag mij eerst de toepassing (warm, buiten, chemie, flex, sterk) als je die niet weet.`,
+        "Gebruik de gids in brooks-motors-app (src/lib/filament-guide.ts, scoreMaterials) en lees welke spoelen nu in de AMS zitten (alleen lezen).",
+        "Zeg welk materiaal past, of ik het al heb, en wat ik zou moeten bijbestellen. Bestel nooit zelf: ik beslis.",
+        LOCKS,
+      ].join("\n");
+    case "kleur":
+      return [
+        `Lees de kleur uit deze foto en match hem met mijn spoelen (AMS en filament-labels/spools): ${photo ?? "(kies eerst een foto)"}`,
+        "Zeg de dichtstbijzijnde spoel, hoe zeker je bent en of ik een andere kleur moet bestellen. Alleen lezen, niets bestellen.",
+        LOCKS,
+      ].join("\n");
+    default:
+      return `Is ${name}${mat} geschikt voor: `;
+  }
+}
+
+/** Next version: notes + feedback + photos of the last one, plus what changed on the drawing. */
+export function improvePrompt(/** @type {string} */ base, /** @type {string} */ drawingChanges) {
+  return drawingChanges ? `${base}\n\n${drawingChanges}` : base;
+}

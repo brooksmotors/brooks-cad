@@ -39,11 +39,13 @@ textarea { flex:1; resize:none; max-height:160px; padding:10px 12px; border-radi
 :root { --shadow-pop: 0 8px 28px rgb(0 0 0 / 0.18); }
 
 /* Project page: steps and drawing left, Kees (the chat) right */
-body[data-view="project"] .page-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); grid-template-rows: 1fr auto auto; }
-body[data-view="project"] #panel { grid-column: 1; grid-row: 1 / span 3; overflow: auto; display: grid; grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); align-content: start; gap: var(--spacing-group-gap); padding: var(--spacing-gutter); }
-body[data-view="project"] #log { grid-column: 2; grid-row: 1; }
-body[data-view="project"] #ask { grid-column: 2; grid-row: 2; }
-body[data-view="project"] form { grid-column: 2; grid-row: 3; }
+body:not([data-view="chat"]) .page-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); grid-template-rows: 1fr auto auto; }
+body:not([data-view="chat"]) #panel { grid-column: 1; grid-row: 1 / span 3; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--spacing-group-gap); padding: var(--spacing-gutter); }
+body[data-view="project"] #panel { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); }
+.col-left { display: flex; flex-direction: column; gap: var(--spacing-group-gap); min-width: 0; }
+body:not([data-view="chat"]) #log { grid-column: 2; grid-row: 1; }
+body:not([data-view="chat"]) #ask { grid-column: 2; grid-row: 2; }
+body:not([data-view="chat"]) form { grid-column: 2; grid-row: 3; }
 /* Small design picture before a project name; bigger one floats beside it on hover */
 .thumb { flex: none; width: var(--spacing-icon); height: var(--spacing-icon); border-radius: var(--radius-sm); overflow: hidden; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); }
 .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -73,14 +75,19 @@ body[data-view="project"] form { grid-column: 2; grid-row: 3; }
 .draw-history { list-style: none; padding-left: 0; }
 .draw-edit .round-btn { background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line); }
 /* Cards keep their full height and the page scrolls (they were squeezed and clipped) */
-body[data-view="project"] #panel { grid-auto-rows: max-content; align-items: start; min-height: 0; }
-body[data-view="project"] #panel > .panel { overflow: visible; min-width: 0; }
-body[data-view="project"] .page-body { min-height: 0; }
+body:not([data-view="chat"]) #panel { grid-auto-rows: max-content; align-items: start; min-height: 0; }
+body:not([data-view="chat"]) #panel .panel { overflow: visible; min-width: 0; }
+body:not([data-view="chat"]) .page-body { min-height: 0; }
 /* Narrow window: Kees goes under the cards instead of squeezing them */
 @media (width < 64rem) {
-  body[data-view="project"] .page-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--container-label) auto auto; }
-  body[data-view="project"] #panel { grid-row: 1; grid-template-columns: minmax(0, 1fr); }
-  body[data-view="project"] #log { grid-column: 1; grid-row: 2; }
-  body[data-view="project"] #ask { grid-column: 1; grid-row: 3; }
-  body[data-view="project"] form { grid-column: 1; grid-row: 4; }
+  body:not([data-view="chat"]) .page-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--container-label) auto auto; }
+  body:not([data-view="chat"]) #panel, body[data-view="project"] #panel { grid-row: 1; grid-template-columns: minmax(0, 1fr); }
+  /* the drawing first: it is what you work on */
+  body[data-view="project"] #panel > .panel { order: -1; }
+  body:not([data-view="chat"]) #log { grid-column: 1; grid-row: 2; }
+  body:not([data-view="chat"]) #ask { grid-column: 1; grid-row: 3; }
+  body:not([data-view="chat"]) form { grid-column: 1; grid-row: 4; }
 }
+
+.panel-body > .btn { margin: 0 var(--spacing-row-gap) var(--spacing-row-gap) 0; }
+.panel-body > textarea, .panel-body > input:not([type="file"]) { display: block; width: 100%; margin: 0 0 var(--spacing-row-gap); }
