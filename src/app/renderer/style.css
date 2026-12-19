@@ -99,3 +99,8 @@ body:not([data-view="chat"]) .page-body { min-height: 0; }
 
 /* New project field under the project list */
 .new-project { margin: var(--spacing-row-gap); }
+
+/* The two AMS pictures side by side on the Printer page */
+.ams-pics { display: flex; flex-wrap: wrap; gap: var(--spacing-group-gap); align-items: end; }
+.ams-pics figure { flex: 1 1 0; min-width: 0; margin: 0; text-align: center; }
+.ams-pics img { max-width: 100%; max-height: var(--container-card); object-fit: contain; background: transparent; }
