@@ -67,14 +67,34 @@ const loadJson = async (/** @type {string} */ f, /** @type {any} */ dflt) => { t
 const saveJson = async (/** @type {string} */ f, /** @type {any} */ v) => { const t = stateFile(f) + ".tmp"; await writeFile(t, JSON.stringify(v)); await (await import("node:fs/promises")).rename(t, stateFile(f)); };
 ipcMain.handle("printer:last", () => loadJson("printer-last.json", null));
 ipcMain.handle("spool:grams", () => loadJson("spool-grams.json", {}));
-ipcMain.handle("spool:set", async (_e, sp, grams, used) => {
+ipcMain.handle("spool:set", async (_e, sp, grams, used, tag) => {
   const key = spoolKey(sp ?? {}); if (!key) return null;
   const all = await loadJson("spool-grams.json", {});
   const now = new Date().toISOString();
   if (grams != null && grams !== "") { const g = parseGrams(grams); if (g == null) return { error: "Geef een gewicht tussen 0 en 10000 gram." }; all[key] = { grams: g, at: now }; }
-  else if (used != null && used !== "") { const r = deduct(all[key], used, now); if (!r) return { error: "Eerst het gewicht van de rol invullen, dan kun je verbruik aftrekken." }; all[key] = r; }
+  else if (used != null && used !== "") {
+    const t = typeof tag === "string" ? tag.slice(0, 200) : "";
+    all._applied ??= {};
+    if (t && all._applied[t]) return { error: "Dit verbruik is al afgetrokken." };
+    const r = deduct(all[key], used, now); if (!r) return { error: "Eerst het begingewicht van de rol invullen, dan kun je verbruik aftrekken." }; all[key] = r; if (t) all._applied[t] = now; }
   await saveJson("spool-grams.json", all);
   return { all };
+});
+
+// What the latest slices use (written by prepare_print.py next to the sliced file): grams per filament, as the slicer says.
+ipcMain.handle("usage:list", async () => {
+  const dir = join(ROOT, "bambu-tests", "ready");
+  const { stat } = await import("node:fs/promises");
+  const out = [];
+  for (const f of await readdir(dir).catch(() => [])) {
+    if (!f.endsWith(".verbruik.json")) continue;
+    try {
+      const o = JSON.parse(await readFile(join(dir, f), "utf8")); const st = await stat(join(dir, f));
+      const fil = (Array.isArray(o.filamenten) ? o.filamenten : []).map((/** @type {any} */ x) => ({ type: String(x.type ?? ""), color: typeof x.color === "string" ? x.color : null, used_g: Number(x.used_g) })).filter((/** @type {any} */ x) => Number.isFinite(x.used_g));
+      if (fil.length) out.push({ file: f, bestand: String(o.bestand ?? f), materiaal: String(o.materiaal ?? ""), at: st.mtime.toISOString(), filamenten: fil });
+    } catch { /* skip a broken file */ }
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
 });
 
 // Filament panel: the spool files next to the label generator (local, free).
