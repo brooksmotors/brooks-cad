@@ -1,0 +1,42 @@
+// @ts-check
+import test from "node:test";
+import assert from "node:assert/strict";
+import { printPrompt, finishPrompt, printFile, improvePrompt } from "./prompts.mjs";
+
+const v = { n: 2, files: { f3d: ["deurbak.f3d"], threemf: ["deurbak-sliced.3mf"], photo: [] } };
+
+test("a print is prepared, never started: Brooks presses Print", () => {
+  for (const mode of /** @type {const} */ (["proef", "echt"])) {
+    const p = printPrompt({ name: "Deurbak", project: "/r/d", version: v, mode, material: "PPS-GF20" });
+    assert.match(p, /Start NOOIT zelf een print/);
+    assert.match(p, /prepare_print\.py/);
+    assert.match(p, /Verzin geen maten/);
+  }
+});
+test("proef is PLA, echt asks about drying and names the source rule", () => {
+  assert.match(printPrompt({ name: "D", project: "/r/d", version: v, mode: "proef" }), /--proef/);
+  const echt = printPrompt({ name: "D", project: "/r/d", version: v, mode: "echt", material: "PPS-GF20" });
+  assert.match(echt, /--echt PPS-GF20/);
+  assert.match(echt, /gedroogd/);
+  assert.match(echt, /datasheet van de filamentmaker, met bron/);
+});
+test("the .3mf wins over the .f3d; none = ask", () => {
+  assert.match(printFile("/r/d", v) ?? "", /v2\/deurbak-sliced\.3mf$/);
+  assert.equal(printFile("/r/d", { n: 1, files: { f3d: [], threemf: [], photo: [] } }), null);
+  assert.match(printPrompt({ name: "D", project: "/r/d", mode: "proef" }), /vraag mij welk bestand/);
+});
+test("afbakken and filament never give numbers or order by themselves", () => {
+  const a = finishPrompt("afbakken", { name: "D", material: "PPS-GF20" });
+  assert.match(a, /met bron/);
+  assert.match(a, /geef geen getallen/);
+  assert.match(finishPrompt("filament", { name: "D" }), /Bestel nooit zelf/);
+});
+test("lederlook says the settings are a starting point, not proven", () => {
+  const l = finishPrompt("leder", { name: "D" });
+  assert.match(l, /niet door ons bewezen/);
+  assert.match(l, /proefstrook/);
+});
+test("improve adds the drawing changes only when there are some", () => {
+  assert.equal(improvePrompt("A", ""), "A");
+  assert.equal(improvePrompt("A", "B"), "A\n\nB");
+});

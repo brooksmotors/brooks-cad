@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld("cad", {
     save: (p, steps) => ipcRenderer.invoke("flow:save", p, steps),
     template: () => ipcRenderer.invoke("flow:template"),
   },
+  prompt: {
+    print: (p, mode, material) => ipcRenderer.invoke("prompt:print", p, mode, material),
+    finish: (p, kind, photo) => ipcRenderer.invoke("prompt:finish", p, kind, photo),
+    improve: (p) => ipcRenderer.invoke("prompt:improve", p),
+  },
+  fusionOpen: (p) => ipcRenderer.invoke("fusion:open", p),
   openApp: () => ipcRenderer.invoke("link:open-app"),
   reveal: (file) => ipcRenderer.invoke("link:reveal", file),
   projects: () => ipcRenderer.invoke("projects:list"),

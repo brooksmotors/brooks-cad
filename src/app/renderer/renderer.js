@@ -116,7 +116,8 @@ const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const card = (title) => { const c = el("div", "card"); c.append(el("h3", "", title)); panel.append(c); return c; };
 const rowOf = (a, b) => { const r = el("div", "row"); r.append(el("span", "", a), el("span", "", b)); return r; };
-function toChat(prompt) { show("chat"); input.value = prompt; input.focus(); }
+// Kees is on every page now: the question goes in his input right here, the page stays.
+function toChat(prompt) { input.value = prompt; input.focus(); }
 
 async function viewPrinter() {
   const c = card("H2D");
@@ -176,10 +177,10 @@ async function show(view) {
   document.querySelectorAll("[data-view]").forEach((x) => { const on = x.dataset.view === view; x.classList.contains("hand-tab") ? x.classList.toggle("hand-tab-on", on) : on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"); });
   const chat = view === "chat", project = view === "project";
   document.body.dataset.view = view;
-  chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = !(chat || project); });
+  chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   panel.hidden = chat; panel.textContent = "";
-  document.getElementById("new").hidden = !(chat || project);
-  document.getElementById("versies").hidden = !(chat || project || view === "versies") || !cwd;
+  document.getElementById("new").hidden = false;
+  document.getElementById("versies").hidden = !cwd;
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "printer") await viewPrinter();
   else if (view === "filament") await viewFilament();
@@ -240,7 +241,7 @@ async function viewVersies() {
       const prompt = await window.cad.proj.prompt(cwd, v.n);
       const p = await window.cad.proj.add(cwd, "");
       curV = Math.max(...p.versions.map((x) => x.n));
-      show("chat"); input.value = prompt; input.focus();
+      toChat(prompt);
     };
     const pack = el("button", "btn btn-accent", "Inpakken (zip)"); pack.type = "button";
     pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };

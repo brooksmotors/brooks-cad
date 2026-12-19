@@ -6,19 +6,28 @@ const CLICK_MS = 250; // single click = note, unless a second click turns it int
 
 async function viewProject() {
   if (!cwd) return;
-  const proj = await window.cad.proj.load(cwd);
+  let proj = await window.cad.proj.load(cwd);
   let steps = await window.cad.flow.load(cwd);
   let d = await window.cad.drawing.load(cwd);
   let tool = "meet"; // meet | notitie | cirkel
   const now = () => steps.findIndex((s) => !s.done);
   const saveSteps = async () => { steps = await window.cad.flow.save(cwd, steps); };
   const saveDrawing = async () => { const { url } = d; d = { ...(await window.cad.drawing.save(cwd, d)), url }; };
-  const draw = () => { panel.textContent = ""; stepsCard(); drawingCard(); };
+  const draw = () => {
+    panel.textContent = "";
+    const left = el("div", "col-left"); panel.append(left);
+    stepsCard(left); printCard(left); feedbackCard(left); finishCard(left);
+    drawingCard();
+  };
+  const ask = (text) => { input.value = text; input.focus(); input.setSelectionRange(text.length, text.length); };
+  const latestV = () => proj.versions.at(-1);
+  // a project that never had a version gets v1 the first time something needs a place to live
+  const ensureVersion = async () => { if (!latestV()) proj = await window.cad.proj.add(cwd, ""); return latestV(); };
   const stamp = () => new Date().toISOString();
   const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
 
   // ---- Steps ----
-  function stepsCard() {
+  function stepsCard(host) {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Stappen"));
     const body = el("div", "panel-body"); c.append(body);
     if (!steps.length) {
@@ -42,12 +51,66 @@ async function viewProject() {
       undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
       body.append(undo);
     }
-    panel.append(c);
+    host.append(c);
+  }
+
+  // ---- Print: Fusion copy, proef, echt ----
+  function printCard(host) {
+    const c = el("section", "panel"); c.append(el("div", "panel-head", "Bewerken en printen"));
+    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const note = el("div", "notice"); note.hidden = true;
+    const fusion = el("button", "btn btn-ghost", "Open in Fusion"); fusion.type = "button";
+    fusion.onclick = async () => {
+      const r = await window.cad.fusionOpen(cwd);
+      note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
+      note.append(el("p", "", r.error + " Kies het .f3d-bestand: het wordt gekopieerd, het origineel blijft."));
+      const f = el("input"); f.type = "file"; f.accept = ".f3d,.f3z";
+      f.onchange = async () => { const v = await ensureVersion(); if (f.files[0]) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f.files[0]))) ?? proj; draw(); };
+      note.append(f);
+    };
+    const mat = el("input", "field"); mat.value = "PPS-GF20"; mat.setAttribute("aria-label", "Materiaal voor de echte print");
+    const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
+    proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef"));
+    const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
+    echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim()));
+    body.append(fusion, note, el("div", "section-label", "Printen"), proef, echt, mat,
+      el("p", "draw-hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
+  }
+
+  // ---- Reaction on the print, then the next version ----
+  function feedbackCard(host) {
+    const c = el("section", "panel"); c.append(el("div", "panel-head", "Hoe ging de print?"));
+    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const v = latestV();
+    const t = el("textarea", "field"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
+    t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
+    t.onchange = async () => { const w = await ensureVersion(); proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value }); };
+    const next = el("button", "btn btn-primary", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";
+    next.onclick = async () => {
+      const w = await ensureVersion();
+      proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value });
+      const text = await window.cad.prompt.improve(cwd);
+      proj = await window.cad.proj.add(cwd, ""); curV = latestV().n;
+      ask(text); draw();
+    };
+    body.append(t, next);
+  }
+
+  // ---- Afwerking, filament, kleur, afbakken ----
+  function finishCard(host) {
+    const c = el("section", "panel"); c.append(el("div", "panel-head", "Afwerking en materiaal"));
+    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind)); body.append(b); };
+    btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
+    body.append(el("div", "section-label", "Kleur matchen"));
+    const f = el("input"); f.type = "file"; f.accept = "image/*"; f.setAttribute("aria-label", "Foto voor kleur");
+    f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };
+    body.append(f);
   }
 
   // ---- Drawing ----
   function drawingCard() {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", `Maattekening v${curV || proj.versions.at(-1)?.n || 1}`));
+    const c = el("section", "panel"); c.append(el("div", "panel-head", "Maattekening"));
     const body = el("div", "panel-body"); c.append(body);
     panel.append(c);
     const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
@@ -116,7 +179,7 @@ async function viewProject() {
     function noteBox(x, y, measure) {
       closeBox();
       const b = popover(x, y, measure ? "Notitie bij maat" : "Notitie");
-      const t = el("textarea"); t.rows = 2; t.setAttribute("aria-label", "Notitie"); b.append(t);
+      const t = el("textarea", "field"); t.rows = 2; t.setAttribute("aria-label", "Notitie"); b.append(t);
       const ok = el("button", "btn btn-sm btn-primary", "Bewaar"); ok.type = "button";
       const done = async () => { const text = t.value.trim(); if (text) { d.notes.push({ id: uid("n"), x, y, text, measure, at: stamp() }); await saveDrawing(); } draw(); };
       ok.onclick = done;
@@ -152,8 +215,8 @@ async function viewProject() {
     function newMeasureBox(x, y) {
       closeBox();
       const b = popover(x, y, "Nieuwe maat");
-      const name = el("input"); name.placeholder = "Naam, bijv. Gat 1"; name.setAttribute("aria-label", "Naam van de maat");
-      const val = el("input"); val.type = "number"; val.step = "0.1"; val.placeholder = "mm"; val.setAttribute("aria-label", "Maat in mm");
+      const name = el("input", "field"); name.placeholder = "Naam, bijv. Gat 1"; name.setAttribute("aria-label", "Naam van de maat");
+      const val = el("input", "field"); val.type = "number"; val.step = "0.1"; val.placeholder = "mm"; val.setAttribute("aria-label", "Maat in mm");
       const ok = el("button", "btn btn-sm btn-primary", "Zet erbij"); ok.type = "button";
       const done = async () => {
         const n = Number(val.value);
@@ -176,7 +239,7 @@ async function viewProject() {
     const ok = el("button", "btn btn-primary", "Klopt, ga door"); ok.type = "button";
     ok.disabled = now() < 0;
     ok.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
-    const kees = el("button", "btn btn-accent", `Kees past model aan (${open})`); kees.type = "button";
+    const kees = el("button", "btn btn-ghost", `Kees past model aan (${open})`); kees.type = "button";
     kees.disabled = open === 0;
     kees.onclick = async () => {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
