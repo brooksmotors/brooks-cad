@@ -61,7 +61,7 @@ export function finishPrompt(kind, { name, material, photo, leather }) {
         `Lederlook voor ${name}${mat}. Twee routes, leg ze kort uit en vraag welke ik wil:`,
         leather
           ? `1) Fuzzy skin als startpunt (bron: brooks-cad print-quality/finishes.json "leather", spiegel van de filament-guide in de Brooks-app): ${Object.entries(leather).map(([k, v]) => `${k}=${v}`).join(", ")}. Zet dit in een KOPIE van de .3mf (apply_finish.py of ~/projecten/bambu-tests/edit3mf.py, welke er is), slice en open in Bambu Studio. Dat is een startpunt uit een gids, niet door ons bewezen: eerst een proefplaatje.`
-          : "1) Fuzzy skin als startpunt uit print-quality/finishes.json (\"leather\"): dat bestand is hier niet beschikbaar, vraag mij of gebruik de filament-guide in de Brooks-app (bron noemen). Niet door ons bewezen: eerst een proefplaatje.",
+          : "1) Fuzzy skin als startpunt uit print-quality/finishes.json (\"leather\"): dat bestand is hier niet beschikbaar, vraag mij of gebruik de filament-guide in de Brooks-app (bron noemen). Dit is niet door ons bewezen: eerst een proefplaatje.",
         "2) Lederstructuur uit een foto: foto recht van boven met liniaal, daarna in Fusion Mesh > Extrude Texture (bron: Autodesk-blog over Extrude Texture), eerst een PLA-proefstrook. Diepte en nerfgrootte zijn schattingen tot we een proef hebben.",
         photo ? `Foto: ${photo}` : "Er is nog geen foto: vraag mij om een foto met liniaal.",
         LOCKS,
