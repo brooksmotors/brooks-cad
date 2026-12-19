@@ -870,6 +870,81 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 32px; 
 .menu-row svg { width: 18px; height: 18px; flex: none; color: var(--stone); }
 .menu-row .menu-line { flex: 1 1 0; min-width: 0; margin-left: auto; padding-left: 12px; overflow: hidden; text-align: right; text-overflow: ellipsis; font-size: 12px; color: var(--stone); white-space: nowrap; }
 .menu-row > span:not(.menu-line) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Small pieces (Brooks 2026-12-19 "wat mist er nog": the blocks the page lists that had no plain twin) ----
+   Sources: ui/empty-state.tsx, ui/count-stepper.tsx, ui/done-tick.tsx, ui/info-dot.tsx, ui/fold-row.tsx, ui/progress-view.tsx,
+   ui/selected.ts (CHIP), ui/copy-button.tsx (CopiedWord). Markup in comments; js helpers in plain/brooks-ui.js. */
+/* EmptyState: <div class="empty-state"><span class="empty-icon">svg</span><p class="empty-title">..</p><p class="empty-line">..</p><div class="empty-action">btn</div></div>; .is-compact in a list or card */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 24px; text-align: center; }
+.empty-state.is-compact { gap: 6px; padding: 24px 16px; }
+.empty-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 8px; border-radius: 999px; background: var(--sunken); color: var(--stone); }
+.empty-icon svg { width: 32px; height: 32px; }
+.is-compact .empty-icon { width: 44px; height: 44px; margin-bottom: 4px; }
+.is-compact .empty-icon svg { width: 22px; height: 22px; }
+.empty-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--ink); }
+.empty-line { max-width: 340px; margin: 0; font-size: 15px; line-height: 1.35; color: var(--stone); }
+.empty-action { margin-top: 8px; }
+/* CountStepper: <span class="stepper" role="group"><button>minus</button><span class="stepper-value">4</span><button>plus</button></span> */
+.stepper { display: inline-flex; flex: none; align-items: center; height: 28px; border-radius: 999px; background: var(--sunken); }
+.stepper button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; }
+.stepper button:disabled { opacity: 0.4; cursor: default; }
+.stepper svg { width: 14px; height: 14px; }
+.stepper-value { min-width: 16px; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* DoneTick: <button class="done-tick" role="checkbox" aria-checked="false"><span class="done-ring">check svg</span></button>; .is-add = the dashed ring of an add row */
+.done-tick { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.done-ring { display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--line); border-radius: 999px; color: transparent; transition: background-color 150ms, border-color 150ms; }
+.done-ring svg { width: 14px; height: 14px; }
+.done-tick[aria-checked="true"] .done-ring { border-color: var(--success); background: var(--success); color: var(--paper); }
+.done-tick.is-add { cursor: default; }
+.done-tick.is-add .done-ring { border-style: dashed; }
+/* InfoDot: <button class="info-dot" aria-pressed="false">i</button> */
+.info-dot { display: inline-grid; place-items: center; box-sizing: border-box; width: 19px; height: 19px; margin-left: 6px; padding: 0; border: 1px solid var(--brick); border-radius: 999px; background: none; color: var(--brick); font: italic 700 12px/1 inherit; vertical-align: middle; cursor: pointer; }
+.info-dot[aria-pressed="true"] { background: var(--brick); color: var(--paper); }
+/* FoldRow: <details class="fold-row"><summary><span class="fold-label">..</span><span class="fold-value">..</span>chevron svg</summary><div class="fold-body">..</div></details> */
+.fold-row summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; list-style: none; font-size: 17px; color: var(--ink); cursor: pointer; }
+.fold-row summary::-webkit-details-marker { display: none; }
+.fold-label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold-value { flex: none; color: var(--stone); }
+.fold-row summary svg { flex: none; width: 16px; height: 16px; color: var(--stone); transition: transform 200ms; }
+.fold-row[open] summary svg { transform: rotate(90deg); }
+.fold-body { padding-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .fold-row summary svg, .done-ring { transition: none; } }
+/* Chip: one of a few filters in a row: <button class="chip" aria-pressed="true">; .chip-row wraps them */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; box-shadow: 0 0 0 0.5px var(--line); }
+.chip[aria-pressed="true"] { background: var(--picked); color: var(--picked-ink); font-weight: 600; box-shadow: none; }
+/* ProgressView: the one loader, eight spokes turning in eight steps: brooksProgress({ size: "small" | "large" }) in plain/brooks-ui.js */
+.progress-view { display: inline-block; flex: none; width: 16px; height: 16px; color: var(--stone); vertical-align: middle; animation: progress-view-turn 0.8s steps(8) infinite; }
+.progress-view-large { width: 32px; height: 32px; }
+:is(button, .btn) .progress-view { color: inherit; }
+@keyframes progress-view-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .progress-view { animation-duration: 2.4s; } }
+/* CopiedWord: the word turns "Copied ✓" in place for 1.5 s: brooksCopy(text, button) in plain/brooks-ui.js */
+.copy-ok { color: var(--success); }
+:is(.btn-primary, .btn-accent, .btn-danger) .copy-ok { color: inherit; }
+/* Alert (app (app)/confirm-dialog.tsx): a centred card on a shade; one or two buttons, the safe one first. brooksConfirm({ title, message, ok, cancel, danger }) in plain/brooks-ui.js
+   <div class="alert-shade"><div class="alert" role="alertdialog" aria-modal="true"><div class="alert-body"><div class="alert-title">..</div><div class="alert-message">..</div></div><div class="alert-actions"><button>..</button><button>..</button></div></div></div> */
+.alert-shade { position: fixed; inset: 0; z-index: var(--z-dialog, 80); display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(0 0 0 / 0.4); }
+.alert { box-sizing: border-box; width: 100%; max-width: var(--container-popover, 340px); overflow: hidden; border-radius: var(--radius-tile, 22px); background: color-mix(in srgb, var(--card) 90%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); text-align: center; box-shadow: 0 20px 50px rgb(0 0 0 / 0.25); }
+.alert-body { padding: 20px 20px 16px; }
+.alert-title { font-size: 17px; font-weight: 600; color: var(--ink); }
+.alert-message { margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--stone); }
+.alert-title:only-child { font-weight: 600; }
+.alert-actions { display: flex; border-top: 0.5px solid var(--line); }
+.alert-actions button { flex: 1 1 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--brick); font: inherit; font-size: 17px; cursor: pointer; }
+.alert-actions button + button { border-left: 0.5px solid var(--line); font-weight: 600; }
+.alert-actions button.is-danger { color: var(--danger, #d92d20); }
+/* Sheet (app (app)/sheet-shell.tsx, the calm look): bottom sheet on a phone, centred 520 panel on a Mac; grabber on the phone.
+   <div class="sheet-shade"><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-grabber"></div><div class="sheet-head">..</div><div class="sheet-body">..</div></div></div> */
+.sheet-shade { position: fixed; inset: 0; z-index: var(--z-sheet, 70); background: rgb(0 0 0 / 0.32); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100% - 12px); overflow: hidden; border-radius: 24px 24px 0 0; background: var(--paper); box-shadow: 0 -8px 40px rgb(0 0 0 / 0.18); }
+.sheet-grabber { flex: none; width: 36px; height: 5px; margin: 6px auto 0; border-radius: 999px; background: color-mix(in srgb, var(--stone) 40%, transparent); }
+.sheet-head { flex: none; padding: 12px 20px 8px; font-size: 17px; font-weight: 600; text-align: center; color: var(--ink); }
+.sheet-body { flex: 1 1 auto; min-height: 0; padding: 0 20px 20px; overflow: auto; }
+@media (width >= 48rem) and (height >= 500px) {
+  .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: 520px; max-height: min(640px, calc(100% - 48px)); border-radius: 24px; translate: -50% -50%; }
+  .sheet-grabber { display: none; }
+}
 /* ---- Chat twins (verbatim from the app's globals.css; do not edit, change the app) ---- */
 :root { --color-stone-brand: var(--stone); --brick-text: var(--brick); --panel-shadow: 0 0 0 0.5px var(--sep), 0 6px 22px rgba(0, 0, 0, 0.09); }
 /* Chat bubble shape. .me sends brick and right, .them sits sunken and left. */

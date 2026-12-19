@@ -141,7 +141,7 @@ form.addEventListener("submit", (e) => {
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
-document.getElementById("new").addEventListener("click", () => { if (transcript.length && !confirm("Deze chat wissen? Dit kan niet terug.")) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
+document.getElementById("new").addEventListener("click", async () => { if (transcript.length && !(await brooksConfirm({ title: "Deze chat wissen?", message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); });
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
@@ -426,9 +426,9 @@ async function viewVersies() {
       toChat(prompt);
     };
     const pack = el("button", "btn btn-ghost", "Inpakken (zip)"); pack.type = "button";
-    pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
+    pack.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} inpakken?`, message: "De map gaat naar de prullenbak, de zip blijft.", ok: "Inpakken" })) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
     const del = el("button", "btn btn-danger", "Naar prullenbak"); del.type = "button";
-    del.onclick = async () => { if (confirm(`v${v.n} naar de prullenbak?`)) redraw(await window.cad.proj.trash(cwd, v.n)); };
+    del.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} naar de prullenbak?`, ok: "Naar prullenbak", danger: true })) redraw(await window.cad.proj.trash(cwd, v.n)); };
     arow.append(next, pack, del);
   };
   await draw();

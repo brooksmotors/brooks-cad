@@ -66,5 +66,8 @@
       "src/app/renderer/style.css"
     ],
     "baseline": "brooks/icons-only-baseline.json"
+  },
+  "ui": {
+    "file": "src/app/renderer/brooks-ui.js"
   }
 }
