@@ -93,7 +93,7 @@ function paint(cls, text) {
   const el = document.createElement(cls === "tool" ? "span" : "div");
   if (cls === "tool") el.className = "chat-time them";
   else if (cls === "ai err") { el.className = "form-error form-error-box"; el.setAttribute("role", "alert"); }
-  else el.className = "bubble " + (cls === "me" ? "me" : "them");
+  else el.className = "bubble bubble-lg " + (cls === "me" ? "me" : "them");
   const prev = log.lastElementChild;
   if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
   el.textContent = text;
