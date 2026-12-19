@@ -125,6 +125,16 @@ ipcMain.handle("drawing:model", async (_e, p) => {
     return { ok: true, added: n, version: v.n };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
+// The shape for the 3D preview: every mesh of the latest .3mf of the project (Float32Array of triangle corners).
+ipcMain.handle("mesh:load", async (_e, p) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const v = [...(await V.loadProject(p)).versions].reverse().find((x) => x.files.threemf.length);
+  if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie. Exporteer er een uit Fusion." };
+  try {
+    const positions = M.joinMeshes(M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]))));
+    return positions.length ? { ok: true, positions, version: v.n } : { ok: false, error: "Geen onderdeel gevonden in dit .3mf." };
+  } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
+});
 ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
 ipcMain.handle("flow:save", (_e, p, steps) => (inRoot(p) ? F.saveSteps(p, steps) : []));
 ipcMain.handle("flow:template", () => F.DEURBAK);
