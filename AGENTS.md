@@ -41,8 +41,9 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 - **Photos and data** (CMS, invoices, photos): change only on an exact match; else leave and list.
 - **Blocks over apps:** same basis = same basis. A screen on the kit shell (`.app-shell`, `.gside`, `.phone-top`, `.mac-bar`, `.hand-bar`; example in ai-rules `bouwblokken/plain/brooks-kit-shell-example.html`) follows every kit update. `scripts/check-shell.mjs` and `check-tokens.mjs` (in check-blocks) fail when own nav pieces or loose colour/size values grow. A deliberate own variant: mark the line `own-variant: <reason>`. The daily sync PR asks "meenemen of eigen variant?": default is meenemen.
 - **Blocks go back too:** a new/better block made here = `blocks-out/<name>.css` (tokens only). On main it opens a PR in ai-rules, then an issue in the Brooks app for the React block; the app stays the source.
+- **Simple + poka-yoke (Brooks 19 Dec):** one primary button per screen; invalid actions hidden or disabled with a one-line reason; confirm only destructive and name it; one search field; one place per thing. Detail in `docs/agents/look-and-kit.md`.
 - **PR ends:** goal, proof, not checked. Visible work: screenshots iPhone 390x844 + Mac before "klaar".
 
 # Index of docs/agents
 
-print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat)
+print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat) · look-and-kit (starter page, Mac window, top bar, icons, dialogs, project page, simple + poka-yoke: read before any screen)
