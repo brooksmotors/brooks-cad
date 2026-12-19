@@ -740,7 +740,7 @@ input[type="radio"] {
              <main class="app-main"> .split / .split-list / .split-main / .split-side  or  .set-page </main></div>
    Phone (below 48rem or 500 high) keeps .phone-top + .hand-bar; the frame, strip and toolbar only exist on a Mac. ---- */
 :root { --frame: #e8e8ea; --frame-row: 56px; --picked: #e8f0fe; --picked-ink: #005bb8; --path: #e0e0e2; }
-@media (prefers-color-scheme: dark) { :root:not(.force-light) { --frame: var(--paper); --picked: #10233d; --picked-ink: #409cff; --path: rgb(255 255 255 / 0.07); } }
+@media (prefers-color-scheme: dark) { :root:not(.force-light) { --frame: #1a1a1c; --picked: #10233d; --picked-ink: #409cff; --path: rgb(255 255 255 / 0.07); } }
 .app-toolbar, .strip-col, .gside-strip { display: none; }
 @media (width >= 48rem) and (height >= 500px) {
   .app-shell[data-strip] { --sidebar-w: 70px; display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: var(--frame-row) minmax(0, 1fr); gap: 0; height: 100vh; min-height: 0; padding: 0 14px 14px 0; box-sizing: border-box; background: var(--frame); position: relative; overflow: hidden; }
@@ -839,8 +839,8 @@ input[type="radio"] {
 .thread-head .head-text > * { display: block; }
 /* Dark: the frame stays black, the page card is a step lighter so it reads as a card. */
 @media (prefers-color-scheme: dark) and (width >= 48rem) and (height >= 500px) {
-  :root:not(.force-light) { --frame: #000; }
-  :root:not(.force-light) .app-shell[data-strip] .app-main { background: var(--card); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08); }
+  :root:not(.force-light) { --frame: #1a1a1c; }
+  :root:not(.force-light) .app-shell[data-strip] .app-main { background: var(--paper); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08); }
 }
 
 /* Select as a field: no OS arrow, our chevron. */
