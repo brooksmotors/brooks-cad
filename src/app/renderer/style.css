@@ -5,7 +5,7 @@ body { margin: 0; height: 100vh; font: 17px/1.3 -apple-system, BlinkMacSystemFon
 /* glue: the window fills the screen; the bar on the frame drags the window (traffic lights sit in the strip's top corner) */
 .app-main { box-sizing: border-box; padding-bottom: 90px; }
 #bar { -webkit-app-region: drag; } /* own-variant: Electron window drag */
-#bar button { -webkit-app-region: no-drag; } /* own-variant: Electron window drag */
+#bar button, #bar-search { -webkit-app-region: no-drag; } /* own-variant: Electron window drag */
 .dock { position: fixed; left: 12px; right: 12px; bottom: 12px; }
 @media (width >= 48rem) and (height >= 500px) { .dock { display: none; } .app-main { padding-bottom: 0; } }
 @media (width < 48rem), (height < 500px) { #chats { display: none; } .app-main { min-height: calc(100vh - 140px); } }
