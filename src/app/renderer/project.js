@@ -20,7 +20,9 @@ async function viewProject() {
   const draw = () => {
     panel.textContent = "";
     // one inspector column, top to bottom: preview, files, steps (+ what to do next); data-sec = the phone's sections
-    drawingCard(); filesCard(); stepsCard(panel); printCard(panel); feedbackCard(panel); finishCard(panel);
+    drawingCard(); filesCard(); stepsCard(panel); printCard(panel);
+    // only when there is something to react on or to finish: a .3mf exists
+    if (proj?.versions.some((x) => x.files.threemf.length)) { feedbackCard(panel); finishCard(panel); }
     [...panel.children].forEach((c, i) => { c.dataset.sec = i === 0 ? "3d" : i === 1 ? "bestanden" : "stappen"; });
   };
   const ask = (text) => { toChat(text); input.setSelectionRange(text.length, text.length); };
@@ -93,7 +95,7 @@ async function viewProject() {
       go.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
       const srow = el("div", "row2 below"); srow.append(go); body.append(srow);
       const undo = el("button", "btn btn-sm btn-ghost", "Stap terug"); undo.type = "button";
-      undo.disabled = !steps.some((s) => s.done);
+      undo.hidden = !steps.some((s) => s.done);
       undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
       srow.append(undo);
     }
@@ -123,14 +125,17 @@ async function viewProject() {
     const pick = el("select", "field wide"); pick.setAttribute("aria-label", "Bestand om te printen");
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
     pick.hidden = pick.options.length < 2;
-    const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
+    const proef = el("button", "btn btn-ghost", "Proefprint klaarzetten (PLA)"); proef.type = "button";
     proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef", undefined, pick.value || undefined));
     const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
     echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim(), pick.value || undefined));
+    // nothing to print before there is a file: the print buttons wait (and say why) instead of failing
+    const printable = pick.options.length > 0;
+    proef.disabled = echt.disabled = !printable;
     const erow = el("div", "row2"); erow.append(fusion, exp);
     const prow = el("div", "row2"); prow.append(proef, echt);
     body.append(erow, note, el("div", "section-label", "Printen"), pick, prow, mat,
-      el("p", "hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
+      el("p", "hint", printable ? "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print." : "Er is nog niets om te printen. Open in Fusion of voeg een .3mf toe."));
   }
 
   // ---- Reaction on the print, then the next version ----
@@ -141,7 +146,8 @@ async function viewProject() {
     const t = el("textarea", "field wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
     t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
     t.onchange = async () => { const w = await ensureVersion(); proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value }); };
-    const next = el("button", "btn btn-primary", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";
+    const next = el("button", "btn btn-ghost", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";
+    next.disabled = !t.value.trim(); t.oninput = () => { next.disabled = !t.value.trim(); };
     next.onclick = async () => {
       const w = await ensureVersion();
       proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value });
@@ -325,9 +331,6 @@ async function viewProject() {
     // actions under the drawing
     const act = el("div", "draw-actions"); body.append(act);
     const open = d.notes.length + d.measures.filter((m) => m.history.length > 1).length;
-    const ok = el("button", "btn btn-primary", "Klopt, ga door"); ok.type = "button";
-    ok.disabled = now() < 0;
-    ok.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
     const kees = el("button", "btn btn-ghost", `Kees past model aan (${open})`); kees.type = "button";
     kees.disabled = open === 0;
     kees.onclick = async () => {
@@ -345,7 +348,7 @@ async function viewProject() {
       if (r.ok) { d = await window.cad.drawing.load(cwd); draw(); return; }
       msg.hidden = false; msg.textContent = r.error;
     };
-    act.append(ok, kees, model, read, swapFp, msg);
+    act.append(kees, model, read, swapFp, msg);
   }
   draw();
 }
