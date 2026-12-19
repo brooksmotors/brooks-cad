@@ -80,7 +80,7 @@ body:not([data-view="chat"]) #panel .panel { overflow: visible; min-width: 0; }
 body:not([data-view="chat"]) .page-body { min-height: 0; }
 /* Narrow window: Kees goes under the cards instead of squeezing them */
 @media (width < 64rem) {
-  body:not([data-view="chat"]) .page-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--container-label) auto auto; }
+  body:not([data-view="chat"]) .page-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--container-card), 1fr) var(--container-label) auto auto; overflow-y: auto; }
   body:not([data-view="chat"]) #panel, body[data-view="project"] #panel { grid-row: 1; grid-template-columns: minmax(0, 1fr); }
   /* the drawing first: it is what you work on */
   body[data-view="project"] #panel > .panel { order: -1; }
@@ -96,3 +96,6 @@ body:not([data-view="chat"]) .page-body { min-height: 0; }
 .viewer { position: relative; width: 100%; height: var(--container-card); border-radius: var(--radius-sm); overflow: hidden; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
 .viewer canvas { display: block; width: 100%; height: 100%; }
 .segmented + .draw-hint, .segmented + .viewer, .segmented + .draw { margin-top: var(--spacing-row-gap); }
+
+/* New project field under the project list */
+.new-project { margin: var(--spacing-row-gap); }

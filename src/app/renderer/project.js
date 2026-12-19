@@ -87,7 +87,7 @@ async function viewProject() {
     mat.oninput = () => { material = mat.value.trim(); };
     // Which file to print: every .3mf / .f3d of every version, newest first (deel 1, deel 2 ...).
     const pick = el("select", "field"); pick.setAttribute("aria-label", "Bestand om te printen");
-    for (const v of [...(proj?.versions ?? [])].reverse()) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
+    for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
     pick.hidden = pick.options.length < 2;
     const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
     proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef", undefined, pick.value || undefined));

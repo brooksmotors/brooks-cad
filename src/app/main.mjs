@@ -82,6 +82,16 @@ app.on("before-quit", () => phone?.close());
 // Versions per project: stored inside the project folder (.brooks-cad/), project must be under ~/projecten.
 const inRoot = (/** @type {string} */ p) => typeof p === "string" && p.startsWith(ROOT + "/") && !p.includes("..");
 const trash = (/** @type {string} */ p) => shell.trashItem(p);
+// A new project: a folder under ~/projecten (name cleaned to letters, digits, space, dash) with its own .brooks-cad.
+ipcMain.handle("proj:create", async (_e, name) => {
+  const clean = String(name ?? "").normalize("NFKC").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 60);
+  if (!clean) return { ok: false, error: "Geef een naam." };
+  const path = join(ROOT, clean);
+  if (await access(path).then(() => true, () => false)) return { ok: false, error: "Die map bestaat al." };
+  await mkdir(path, { recursive: true });
+  await V.addVersion(path, "");
+  return { ok: true, path };
+});
 ipcMain.handle("proj:load", (_e, p) => (inRoot(p) ? V.loadProject(p) : null));
 ipcMain.handle("proj:rename", (_e, p, name) => (inRoot(p) ? V.renameProject(p, String(name)) : null));
 ipcMain.handle("proj:add", (_e, p, label) => (inRoot(p) ? V.addVersion(p, String(label ?? "")) : null));
@@ -146,7 +156,8 @@ const latest = async (/** @type {string} */ p) => {
 };
 ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   if (!inRoot(p)) return "";
-  const { pr } = await latest(p);
+  const { pr: pr0 } = await latest(p);
+  const pr = { ...pr0, versions: pr0.versions.filter((x) => x.status !== "ingepakt") };
   // The file chosen on the card ("v2/naam.3mf"), else the newest version that has a file (a new, empty version must not hide the old files).
   const files = (/** @type {import("./prompts.mjs").Ver} */ x) => x.files.threemf.length + x.files.f3d.length;
   /** @type {any} */ let v = [...pr.versions].reverse().find(files);
@@ -203,11 +214,11 @@ ipcMain.handle("projects:list", async () => {
   const keep = await Promise.all(all.map((e) => isCadProject(join(ROOT, e.name), e.name)));
   const projects = await Promise.all(all.filter((_, i) => keep[i]).map(async (e) => {
     const path = join(ROOT, e.name);
-    return { name: e.name, path, thumb: await D.imageUrl(path, await D.loadDrawing(path)) };
+    return { name: (await V.loadProject(path)).name || e.name, path, thumb: await D.imageUrl(path, await D.loadDrawing(path)) };
   }));
   const ready = join(ROOT, "bambu-tests", "ready");
   const files = (await readdir(ready, { withFileTypes: true }).catch(() => []))
-    .filter((e) => !e.name.startsWith(".")).map((e) => ({ name: e.name, path: join(ready, e.name) }));
+    .filter((e) => e.isFile() && /\.(3mf|stl)$/i.test(e.name)).map((e) => ({ name: e.name, path: join(ready, e.name) }));
   return { root: ROOT, projects, builds: files };
 });
 
@@ -224,7 +235,8 @@ ipcMain.on("chat:send", async (_e, { prompt, sessionId, cwd }) => {
       }),
     });
   } catch (err) {
-    send({ type: "error", message: String(/** @type {Error} */ (err).message ?? err) });
+    // Stop is not an error: say it in Dutch, calmly.
+    send(current?.signal.aborted ? { type: "error", message: "Gestopt." } : { type: "error", message: String(/** @type {Error} */ (err).message ?? err) });
   } finally {
     current = null;
   }

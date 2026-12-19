@@ -15,3 +15,14 @@ test("blueprint is not a print project", () => {
   assert.equal(looksCad("bm-blueprint-inspiration", ["a.png"]), false);
   assert.equal(looksCad("bambu-tests", []), true);
 });
+
+test("a folder with its own .brooks-cad is a project even without a CAD name or file", async () => {
+  const { mkdtemp, mkdir } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { isCadProject } = await import("./cad-folder.mjs");
+  const d = await mkdtemp(join(tmpdir(), "cadf-"));
+  assert.equal(await isCadProject(d, "Voordeur"), false);
+  await mkdir(join(d, ".brooks-cad"));
+  assert.equal(await isCadProject(d, "Voordeur"), true);
+});

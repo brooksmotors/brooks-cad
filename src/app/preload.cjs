@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("cad", {
     save: (p, steps) => ipcRenderer.invoke("flow:save", p, steps),
     template: () => ipcRenderer.invoke("flow:template"),
   },
+  createProject: (name) => ipcRenderer.invoke("proj:create", name),
   prompt: {
     print: (p, mode, material, pick) => ipcRenderer.invoke("prompt:print", p, mode, material, pick),
     finish: (p, kind, photo, material) => ipcRenderer.invoke("prompt:finish", p, kind, photo, material),
