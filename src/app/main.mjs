@@ -123,7 +123,7 @@ ipcMain.handle("drawing:prompt", async (_e, p, n) => {
 ipcMain.handle("drawing:model", async (_e, p) => {
   if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
   const pr = await V.loadProject(p);
-  const v = [...pr.versions].reverse().find((x) => x.files.threemf.length);
+  const v = [...pr.versions].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie." };
   try {
     const buf = await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]));
@@ -138,7 +138,7 @@ ipcMain.handle("drawing:model", async (_e, p) => {
 // The shape for the 3D preview: every mesh of the latest .3mf of the project (Float32Array of triangle corners).
 ipcMain.handle("mesh:load", async (_e, p) => {
   if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
-  const v = [...(await V.loadProject(p)).versions].reverse().find((x) => x.files.threemf.length);
+  const v = [...(await V.loadProject(p)).versions].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie. Exporteer er een uit Fusion." };
   try {
     const positions = M.joinMeshes(M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, v.files.threemf[0]))));
