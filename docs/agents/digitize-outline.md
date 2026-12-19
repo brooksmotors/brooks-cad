@@ -9,6 +9,8 @@ Hoe het rekent (niets verzonnen):
 - Pen: alleen donkerblauw (tint 100-135). Paars potlood en vuil doen niet mee. Middellijn via skeleton = pendikte weg.
 - Gaatjes: het getekende rondje is een markering van het midden, geen gatmaat.
 
+Direct langs de rolmaat: `direct_langs_rolmaat` in de JSON = afstand gat-rand gelezen op de mm-streepjes zelf (alleen in de richting van de maat). Streepjesafstand is bij de bak-kant 3-6% kleiner (maat staat schuin/gekruld bij het huis), dus gebruik de streepjes zelf, niet één gemiddelde schaal.
+
 Grenzen (gemeten, 19 dec 2026):
 - Schaal: +-1% (twee tapes), maar de rolmaat zelf wijkt tot 6% af in streepjesafstand over 14 cm als hij schuin of opgetild ligt. Eén echte schuifmaatwaarde (`--mm-per-line` omrekenen) haalt dat weg.
 - Rechte randen: 0,1-0,2 mm rms. Buitenhoek-straal: bereik van twee methodes (dat is de echte onzekerheid, 4-6 mm).

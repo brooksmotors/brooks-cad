@@ -31,7 +31,7 @@ def centroids(profile, peaks, half):
     return np.array(out)
 
 
-def runs_of_ticks(pos, lo=28, hi=42):
+def runs_of_ticks(pos, lo=30, hi=38.5):
     """langste reeks opeenvolgende streepjes met een afstand die bij 5 mm past"""
     d = np.diff(pos)
     ok = (d > lo) & (d < hi)
@@ -360,13 +360,16 @@ def main():
     c1, d1, sel1, sd1 = fit_line(pts)
     rest = pts[~sel1]
     c2, d2, sel2, sd2 = fit_line(rest)
+    m1 = sel1.copy()
+    m2 = np.zeros(len(pts), bool)
+    m2[np.where(~sel1)[0][sel2]] = True
     # bepaal welke de verticale is
     if abs(d1[0]) > abs(d1[1]):
         (ch_, dh, selh, sdh), (cv_, dv, selv, sdv) = (c1, d1, sel1, sd1), (c2, d2, sel2, sd2)
-        horiz_pts = pts[sel1]; vert_pts = rest[sel2]
+        horiz_pts = pts[sel1]; vert_pts = rest[sel2]; mh, mv = m1, m2
     else:
         (cv_, dv, selv, sdv), (ch_, dh, selh, sdh) = (c1, d1, sel1, sd1), (c2, d2, sel2, sd2)
-        vert_pts = pts[sel1]; horiz_pts = rest[sel2]
+        vert_pts = pts[sel1]; horiz_pts = rest[sel2]; mv, mh = m1, m2
     corner = intersect(cv_, dv, ch_, dh)
     hdir = dh if (horiz_pts.mean(0) - corner) @ dh > 0 else -dh
     vdir = dv if (vert_pts.mean(0) - corner) @ dv > 0 else -dv
@@ -433,6 +436,23 @@ def main():
                       "afstand_tot_rand_v_mm": round(float(abs((cc - corner) @ nv)), 1),
                       "langs_horizontale_rand_vanaf_hoek_mm": round(float((cc - corner) @ hdir), 1),
                       "langs_verticale_rand_vanaf_hoek_mm": round(float((cc - corner) @ vdir), 1)})
+    # directe meting langs de rolmaat (zonder papierlijnen): streepje k = 5k mm, lineair tussen streepjes
+    if tape is not None and holes_px:
+        transposed, run, _, _ = tape
+        mm_of = lambda u: float(np.interp(u, run, 5.0 * np.arange(len(run))))   # binnen de maat
+        vx = pts_px[mv]; hx = pts_px[mh]
+        direct = []
+        for (x, y, cw, ch, i), hh in zip(holes_px, holes):
+            cx_, cy_ = cen[i]
+            if transposed:   # maat loopt langs beeld-y: afstand gat tot horizontale rand
+                cf = np.polyfit(hx[:, 0], hx[:, 1], 1)
+                ye = np.polyval(cf, cx_)
+                direct.append({"afstand_gat_tot_horizontale_rand_mm": round(abs(mm_of(ye) - mm_of(cy_)), 1)})
+            else:            # maat loopt langs beeld-x: afstand gat tot verticale rand
+                cf = np.polyfit(vx[:, 1], vx[:, 0], 1)
+                xe = np.polyval(cf, cy_)
+                direct.append({"afstand_gat_tot_verticale_rand_mm": round(abs(mm_of(cx_) - mm_of(xe)), 1)})
+        rep["direct_langs_rolmaat"] = direct
     rep.update({
         "rand_horizontaal": {"rechtheid_rms_mm": round(sdh, 2), "punten": int(len(horiz_pts))},
         "rand_verticaal": {"rechtheid_rms_mm": round(sdv, 2), "punten": int(len(vert_pts))},
