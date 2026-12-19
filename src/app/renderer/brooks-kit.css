@@ -1005,6 +1005,20 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 32px; 
 .field-list-empty { padding: 10px; font-size: 15px; color: var(--stone); }
 @keyframes field-list-in { from { opacity: 0; transform: scaleY(0.96); } }
 @media (prefers-reduced-motion: reduce) { .field-list { animation: none; } }
+
+/* ---- ValueRow, TextRow (app (app)/form-rows.tsx) and the wide TextField/TextArea (ui/text-field.tsx) ----
+   <div class="group"><div class="value-row"><span>Label</span><span>value</span></div><label class="text-row"><span>Naam</span><input></label></div>
+   value-row: the label keeps its words, a long value is cut with an ellipsis (.is-wrap: wraps on the right instead).
+   text-row: the label, then what she types, right-aligned. .field.is-wide: a full-width field inside a card body. */
+.value-row, .text-row { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 44px; padding: 8px 12px; font-size: 1.0625rem; color: var(--ink); }
+.value-row + .value-row, .text-row + .text-row, .value-row + .text-row, .text-row + .value-row { border-top: 1px solid var(--sep); }
+.value-row > :first-child { flex: 1 0 auto; }
+.value-row > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--stone); }
+.value-row.is-wrap > :last-child { white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.text-row > :first-child { flex: none; }
+.text-row > input { flex: 1 1 0; min-width: 0; align-self: stretch; border: 0; background: none; outline: 0; font: inherit; color: var(--ink); text-align: right; }
+.text-row > input::placeholder { color: var(--stone); opacity: 0.7; }
+.field.is-wide { box-sizing: border-box; width: 100%; margin-bottom: var(--spacing-row-gap, 8px); }
 /* ---- Chat twins (verbatim from the app's globals.css; do not edit, change the app) ---- */
 :root { --color-stone-brand: var(--stone); --brick-text: var(--brick); --panel-shadow: 0 0 0 0.5px var(--sep), 0 6px 22px rgba(0, 0, 0, 0.09); }
 /* Chat bubble shape. .me sends brick and right, .them sits sunken and left. */

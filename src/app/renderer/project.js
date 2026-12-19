@@ -51,7 +51,8 @@ async function viewProject() {
         const mesh = f.endsWith(".3mf");
         const seen = mesh && (picked3mf ? picked3mf.n === v.n && picked3mf.file === f : v.n === newest3mf?.n && f === newest3mf.files.threemf[0]);
         // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
-        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${seen ? "in beeld" : mesh ? "klik voor 3D" : "klik voor Finder"}`);
+        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
+        if (seen) { const t = el("span", "badge badge-success", "In beeld"); row.append(t); }
         row.tabIndex = 0; row.setAttribute("role", "button");
         const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; filesOpen = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
         row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
@@ -122,10 +123,10 @@ async function viewProject() {
     const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
     exp.hidden = !latestV()?.files.f3d.length;
     exp.onclick = async () => ask(await window.cad.prompt.export(cwd));
-    const mat = el("input", "field wide"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
+    const mat = el("input", "field is-wide"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
     mat.oninput = () => { material = mat.value.trim(); };
     // Which file to print: every .3mf / .f3d of every version, newest first (deel 1, deel 2 ...).
-    const pick = el("select", "field wide"); pick.setAttribute("aria-label", "Bestand om te printen");
+    const pick = el("select", "field is-wide"); pick.setAttribute("aria-label", "Bestand om te printen");
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
     pick.hidden = pick.options.length < 2;
     const proef = el("button", "btn btn-ghost", "Proefprint klaarzetten (PLA)"); proef.type = "button";
@@ -146,7 +147,7 @@ async function viewProject() {
     const c = el("div", "page-section"); c.append(el("h2", "group-label", "Hoe ging de print?"));
     const body = el("div", "group set-body"); c.append(body); host.append(c);
     const v = latestV();
-    const t = el("textarea", "field wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
+    const t = el("textarea", "field is-wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
     t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
     t.onchange = async () => { const w = await ensureVersion(); proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value }); };
     const next = el("button", "btn btn-ghost", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";

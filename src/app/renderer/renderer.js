@@ -116,7 +116,7 @@ document.getElementById("attach-file").addEventListener("change", (e) => { const
   const av = document.createElement("span"); av.className = "row-avatar"; av.insertAdjacentHTML("afterbegin", window.brooksIcon("Plus", { size: 22 }));
   const body = document.createElement("span"); body.className = "row-body";
   const top = document.createElement("span"); top.className = "row-top"; const t = document.createElement("span"); t.className = "row-title"; t.textContent = "Nieuw project"; top.append(t); body.append(top); row.append(av, body);
-  const f = document.createElement("input"); f.className = "field wide"; f.placeholder = "Naam van het project"; f.hidden = true; f.setAttribute("aria-label", "Naam van een nieuw project");
+  const f = document.createElement("input"); f.className = "field is-wide"; f.placeholder = "Naam van het project"; f.hidden = true; f.setAttribute("aria-label", "Naam van een nieuw project");
   const msg = document.createElement("div"); msg.className = "notice"; msg.hidden = true;
   row.onclick = () => { row.hidden = true; f.hidden = false; f.focus(); };
   f.onblur = () => { if (!f.value.trim()) { f.hidden = true; row.hidden = false; msg.hidden = true; } };
@@ -250,6 +250,8 @@ function filePick(text, accept, aria, multiple = false) {
   l.append(t, i); l.input = i; return l;
 }
 const rowOf = (a, b) => { const r = el("div", "set-row is-plain"); const t = el("div", "set-text"); t.append(el("div", "set-title", a)); r.append(t, el("span", "set-value", b)); return r; };
+// Label and value on one line (kit ValueRow twin): the value is cut with an ellipsis, never over the label.
+const valueRow = (a, b) => { const r = el("div", "value-row"); r.append(el("span", "", a), el("span", "", b)); return r; };
 // Kees is on every page now: the question goes in his input right here, the page stays.
 function toChat(prompt) { input.value = prompt; fit(); input.focus(); }
 // The input grows with a long question (up to its max height) so Kees' text is readable before it is sent.
@@ -334,8 +336,8 @@ async function viewFilament() {
       const row = el("div", "spool");
       const b = el("button", "btn btn-ghost btn-sm", "Vraag Kees"); b.type = "button";
       b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
-      const now = el("input", "field wide"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
-      const used = el("input", "field wide"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
+      const now = el("input", "field is-wide"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
+      const used = el("input", "field is-wide"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
       const save = async (g, u, tag) => { const r = await window.cad.spoolSet(sp, g, u, tag); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
       now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
       used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
@@ -353,9 +355,9 @@ async function viewFilament() {
     for (const [i, f] of u.filamenten.entries()) {
       const row = el("div", "stack below");
       row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
-      const sel = el("select", "field wide"); sel.setAttribute("aria-label", "Van welke spoel");
+      const sel = el("select", "field is-wide"); sel.setAttribute("aria-label", "Van welke spoel");
       for (const sp of spools) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(spools.indexOf(sp)); sel.append(o); }
-      const extra = el("input", "field wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
+      const extra = el("input", "field is-wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
       const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button";
       go.onclick = async () => {
         const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
@@ -380,7 +382,7 @@ async function viewFoto() {
   const c = card("Foto vanaf telefoon");
   const r = await window.cad.phoneStart();
   if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
-  const img = el("img", "wide"); img.src = r.qr; img.alt = "QR";
+  const img = el("img", "qr"); img.src = r.qr; img.alt = "QR";
   c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "url", r.url));
   c.id = "photos";
   for (const f of phoneFotos) c.append(photoBtn(f));
@@ -446,7 +448,7 @@ async function viewVersies() {
   const redraw = async (p) => { proj = p ?? proj; panel.textContent = ""; await draw(); };
   const draw = async () => {
     const head = card("Project");
-    const name = el("input", "field wide"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
+    const name = el("input", "field is-wide"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
     name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); await loadSide(); setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === cwd) ?? null); };
     head.append(name);
     const list = card("Versies"); const vrow = el("div", "row2"); list.append(vrow);
@@ -462,14 +464,14 @@ async function viewVersies() {
     if (!v) return;
     curV = v.n;
     const text = (title, key) => {
-      const c = card(title); const t = el("textarea", "field wide"); t.rows = 3; t.value = v[key];
+      const c = card(title); const t = el("textarea", "field is-wide"); t.rows = 3; t.value = v[key];
       t.onchange = async () => { proj = await window.cad.proj.update(cwd, v.n, { [key]: t.value }); };
       c.append(t);
     };
     text(`v${v.n} · notities`, "notes");
     const files = card(`Bestanden van v${v.n}`);
     for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
-      files.append(rowOf(label, v.files[k].join(", ") || "-"));
+      files.append(valueRow(label, v.files[k].join(", ") || "-"));
     files.append(el("p", "hint", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
     const pickFp = filePick("Bestand of foto kiezen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const pick = pickFp.input;
     pick.onchange = async () => {
@@ -477,7 +479,7 @@ async function viewVersies() {
       redraw();
     };
     files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pickFp);
-    if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
+    if (v.files.photo.length) files.append(valueRow("Foto's", v.files.photo.join(", ")));
     for (const f of v.files.drawing ?? []) {
       const b = el("button", "btn btn-ghost", `Maattekening openen: ${f}`); b.type = "button";
       b.onclick = () => window.cad.proj.openDrawing(cwd, v.n, f);
