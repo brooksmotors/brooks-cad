@@ -66,6 +66,14 @@ const stateFile = (/** @type {string} */ f) => join(app.getPath("userData"), f);
 const loadJson = async (/** @type {string} */ f, /** @type {any} */ dflt) => { try { return JSON.parse(await readFile(stateFile(f), "utf8")); } catch { return dflt; } };
 const saveJson = async (/** @type {string} */ f, /** @type {any} */ v) => { const t = stateFile(f) + ".tmp"; await writeFile(t, JSON.stringify(v)); await (await import("node:fs/promises")).rename(t, stateFile(f)); };
 ipcMain.handle("printer:last", () => loadJson("printer-last.json", null));
+ipcMain.handle("slots:get", () => loadJson("spool-slots.json", {}));
+ipcMain.handle("slots:set", async (_e, slot, key) => {
+  const s = String(slot ?? "").slice(0, 40); if (!/^(ht|pro)-\d$/.test(s)) return null;
+  const all = await loadJson("spool-slots.json", {});
+  if (key) all[s] = String(key).slice(0, 80); else delete all[s];
+  await saveJson("spool-slots.json", all);
+  return all;
+});
 ipcMain.handle("spool:grams", () => loadJson("spool-grams.json", {}));
 ipcMain.handle("spool:set", async (_e, sp, grams, used, tag) => {
   const key = spoolKey(sp ?? {}); if (!key) return null;

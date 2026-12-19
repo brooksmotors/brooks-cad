@@ -158,12 +158,35 @@ async function viewPrinter() {
       }
     }
   };
-  // The two AMS units as they stand next to the printer
+  // The two AMS units as they stand next to the printer, with the spool in every slot and what is left of it (an estimate).
   const pics = await window.cad.amsImages();
+  const spools = await window.cad.filament();
+  const spoolKey = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
+  const spoolName = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
+  let slotMap = await window.cad.slotsGet();
+  const grams = await window.cad.spoolGrams();
   const pc = card("AMS"); pc.classList.add("ams-pics");
-  for (const [src, label] of [[pics.ht, "AMS HT"], [pics.pro, "AMS 2 Pro"]]) {
-    if (!src) continue;
-    const fig = el("figure"); const im = el("img"); im.src = src; im.alt = label; fig.append(im, el("figcaption", "", label)); pc.append(fig);
+  for (const [src, label, id, n] of [[pics.ht, "AMS HT", "ht", 1], [pics.pro, "AMS 2 Pro", "pro", 4]]) {
+    const fig = el("figure");
+    if (src) { const im = el("img"); im.src = src; im.alt = label; fig.append(im); }
+    fig.append(el("figcaption", "", label));
+    for (let i = 1; i <= n; i++) {
+      const slot = `${id}-${i}`;
+      const row = el("div", "slot-row");
+      const sel = el("select", "field"); sel.setAttribute("aria-label", `Spoel in ${label} vak ${i}`);
+      const none = el("option", "", `Vak ${i}: leeg`); none.value = ""; sel.append(none);
+      for (const sp of spools) { const o = el("option", "", `Vak ${i}: ${spoolName(sp)}`); o.value = spoolKey(sp); sel.append(o); }
+      sel.value = slotMap[slot] ?? "";
+      const left = el("span", "slot-left");
+      const paint = () => {
+        const sp = spools.find((x) => spoolKey(x) === sel.value);
+        const g = sp ? grams[spoolKey(sp)] : null;
+        left.textContent = !sp ? "" : g ? `ca. ${g.grams} g over` : "begingewicht nog niet ingevuld (Filament)";
+      };
+      sel.onchange = async () => { slotMap = (await window.cad.slotsSet(slot, sel.value)) ?? slotMap; paint(); };
+      paint(); row.append(sel, left); fig.append(row);
+    }
+    pc.append(fig);
   }
   const last = await window.cad.printerLast();
   if (last?.status) show(last.status, last.at);

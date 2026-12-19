@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("cad", {
   loadChat: (key) => ipcRenderer.invoke("chat:load", key),
   saveChat: (key, data) => ipcRenderer.invoke("chat:save", key, data),
   printerStatus: () => ipcRenderer.invoke("printer:status"),
+  slotsGet: () => ipcRenderer.invoke("slots:get"),
+  slotsSet: (slot, key) => ipcRenderer.invoke("slots:set", slot, key),
   amsImages: () => ipcRenderer.invoke("img:ams"),
   printerLast: () => ipcRenderer.invoke("printer:last"),
   spoolGrams: () => ipcRenderer.invoke("spool:grams"),
