@@ -7,6 +7,7 @@ import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { runTurn, askOnce } from "./agent.mjs";
 import { startPhoneServer } from "./phone.mjs";
 import { parseStatus, STATUS_PROMPT } from "./status.mjs";
+import { parseGrams, deduct, spoolKey } from "./spools.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
 import { isCadProject } from "./cad-folder.mjs";
@@ -55,8 +56,25 @@ ipcMain.handle("chat:save", async (_e, key, data) => {
 ipcMain.handle("printer:status", async () => {
   try {
     const o = parseStatus(await askOnce(STATUS_PROMPT));
+    if (o && (o.state != null || o.nozzle != null || (o.units ?? []).length)) await saveJson("printer-last.json", { status: o, at: new Date().toISOString() });
     return o ? { ok: true, status: o } : { ok: false, error: "Geen leesbaar antwoord van de printer." };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
+});
+
+// Small local state in the app's own folder (last printer status, grams per spool).
+const stateFile = (/** @type {string} */ f) => join(app.getPath("userData"), f);
+const loadJson = async (/** @type {string} */ f, /** @type {any} */ dflt) => { try { return JSON.parse(await readFile(stateFile(f), "utf8")); } catch { return dflt; } };
+const saveJson = async (/** @type {string} */ f, /** @type {any} */ v) => { const t = stateFile(f) + ".tmp"; await writeFile(t, JSON.stringify(v)); await (await import("node:fs/promises")).rename(t, stateFile(f)); };
+ipcMain.handle("printer:last", () => loadJson("printer-last.json", null));
+ipcMain.handle("spool:grams", () => loadJson("spool-grams.json", {}));
+ipcMain.handle("spool:set", async (_e, sp, grams, used) => {
+  const key = spoolKey(sp ?? {}); if (!key) return null;
+  const all = await loadJson("spool-grams.json", {});
+  const now = new Date().toISOString();
+  if (grams != null && grams !== "") { const g = parseGrams(grams); if (g == null) return { error: "Geef een gewicht tussen 0 en 10000 gram." }; all[key] = { grams: g, at: now }; }
+  else if (used != null && used !== "") { const r = deduct(all[key], used, now); if (!r) return { error: "Eerst het gewicht van de rol invullen, dan kun je verbruik aftrekken." }; all[key] = r; }
+  await saveJson("spool-grams.json", all);
+  return { all };
 });
 
 // Filament panel: the spool files next to the label generator (local, free).

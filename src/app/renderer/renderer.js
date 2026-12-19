@@ -142,34 +142,56 @@ async function viewPrinter() {
   const c = card("H2D");
   const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
   const out = el("div"); c.append(out, btn);
-  btn.onclick = async () => {
-    btn.disabled = true; out.textContent = "Even lezen…";
-    const r = await window.cad.printerStatus();
-    btn.disabled = false; out.textContent = "";
-    if (!r.ok) { out.append(el("div", "err", r.error)); return; }
-    const s = r.status;
-    if (s.state == null && s.nozzle == null && s.bed == null && !(s.units ?? []).length) { out.append(el("div", "err", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?).")); return; }
+  // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
+  const show = (s, stamp) => {
+    if (stamp) out.append(el("div", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`));
     out.append(rowOf("Status", s.state ?? "onbekend"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
       const uc = card(u.name);
       for (const sl of u.slots ?? []) {
         const left = el("span"); const d = el("i", "dot"); if (sl.color) d.style.background = sl.color;
-        left.append(d, `${sl.slot} ${sl.material ?? "?"}`);
+        left.append(d, `${sl.slot} ${sl.material ?? "leeg"}`);
         const row = el("div", "row"); row.append(left, el("span", "", sl.remain == null ? "?" : sl.remain + "%"));
         uc.append(row);
       }
     }
   };
+  const last = await window.cad.printerLast();
+  if (last?.status) show(last.status, last.at);
+  btn.onclick = async () => {
+    btn.disabled = true; out.textContent = "Even lezen…";
+    const r = await window.cad.printerStatus();
+    btn.disabled = false; out.textContent = "";
+    const s = r.ok ? r.status : null;
+    if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
+    const l = await window.cad.printerLast();
+    if (l?.status) show(l.status, l.at); else out.append(el("div", "err", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?)."));
+  };
 }
 async function viewFilament() {
   const c = card("Spoelen");
   const list = await window.cad.filament();
+  let grams = await window.cad.spoolGrams();
   if (!list.length) c.append(el("div", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
-  for (const sp of list) {
-    const b = el("button", "btn btn-accent", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
-    b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
-    c.append(b);
-  }
+  const key = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
+  const msg = el("div", "notice"); msg.hidden = true;
+  const rows = () => {
+    c.querySelectorAll(".spool").forEach((x) => x.remove());
+    for (const sp of list) {
+      const rec = grams[key(sp)];
+      const row = el("div", "spool");
+      const b = el("button", "btn btn-accent", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
+      b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
+      const now = el("input", "field"); now.inputMode = "decimal"; now.placeholder = "Gewicht nu (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
+      const used = el("input", "field"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
+      const save = async (g, u) => { const r = await window.cad.spoolSet(sp, g, u); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
+      now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
+      used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
+      const info = el("p", "draw-hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Wegen wint: typ het gewicht en druk Enter.` : "Nog geen gewicht. Weeg de rol, typ het gewicht en druk Enter.");
+      row.append(b, info, now, used); c.append(row);
+    }
+  };
+  rows(); c.append(msg);
 }
 function viewScan() {
   const c = card("Filamentlabel scannen");
