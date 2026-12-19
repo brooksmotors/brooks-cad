@@ -45,4 +45,4 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 
 # Index of docs/agents
 
-print-pipeline (3MF, Bambu Studio CLI, printer over LAN)
+print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat)

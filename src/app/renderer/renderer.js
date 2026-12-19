@@ -339,13 +339,18 @@ async function viewVersies() {
     for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
       files.append(rowOf(label, v.files[k].join(", ") || "-"));
     files.append(el("p", "hint", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
-    const pick = el("input", "field wide"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,image/*"; pick.multiple = true;
+    const pick = el("input", "field wide"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*"; pick.multiple = true;
     pick.onchange = async () => {
       for (const f of pick.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f))) ?? proj;
       redraw();
     };
     files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pick);
     if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
+    for (const f of v.files.drawing ?? []) {
+      const b = el("button", "btn btn-ghost", `Maattekening openen: ${f}`); b.type = "button";
+      b.onclick = () => window.cad.proj.openDrawing(cwd, v.n, f);
+      files.append(b);
+    }
     text("Reactie voor de volgende print", "feedback");
     const act = card("Acties"); const arow = el("div", "row2"); act.append(arow);
     const next = el("button", "btn btn-primary", `Kees maakt v${v.n + 1} met deze reactie`); next.type = "button";

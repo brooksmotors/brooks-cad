@@ -7,9 +7,9 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const META = ".brooks-cad";
 /** What a version keeps: source + exact print + photos. STL is never stored (exported from the .f3d on request). */
-const KINDS = { f3d: [".f3d", ".f3z"], threemf: [".3mf"], photo: [".jpg", ".jpeg", ".png", ".heic", ".webp"] };
+const KINDS = { f3d: [".f3d", ".f3z"], threemf: [".3mf"], photo: [".jpg", ".jpeg", ".png", ".heic", ".webp"], drawing: [".pdf", ".dxf", ".svg", ".dwg"] };
 
-/** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[] } }} Version */
+/** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[], drawing?: string[] } }} Version */
 /** @typedef {{ name: string, versions: Version[] }} Project */
 
 /** One write at a time per project: two quick edits (notes then feedback) each read-modify-write the same file. */
@@ -79,7 +79,8 @@ async function _addFile(/** @type {string} */ path, /** @type {number} */ n, /**
   await mkdir(vDir(path, n), { recursive: true });
   const name = basename(src);
   await copyFile(src, join(vDir(path, n), name));
-  if (!v.files[kind].includes(name)) v.files[kind].push(name);
+  const list = (v.files[kind] ??= []);
+  if (!list.includes(name)) list.push(name);
   return save(path, p);
 }
 
@@ -92,7 +93,8 @@ async function _rescanVersion(/** @type {string} */ path, /** @type {number} */ 
   for (const f of await readdir(vDir(path, n)).catch(() => /** @type {string[]} */ ([]))) {
     const ext = extname(f).toLowerCase();
     const kind = /** @type {keyof Version["files"] | undefined} */ (/** @type {(keyof typeof KINDS)[]} */ (Object.keys(KINDS)).find((k) => KINDS[k].includes(ext)));
-    if (kind && !v.files[kind].includes(f)) { v.files[kind].push(f); changed = true; }
+    const list = kind ? (v.files[kind] ??= []) : [];
+    if (kind && !list.includes(f)) { list.push(f); changed = true; }
   }
   return changed ? save(path, p) : p;
 }

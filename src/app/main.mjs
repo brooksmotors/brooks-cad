@@ -267,6 +267,14 @@ ipcMain.handle("fusion:open", async (_e, p) => {
   return err ? { ok: false, error: err } : { ok: true, file };
 });
 
+// Open a drawing (pdf/dxf/svg) kept in a version folder in the default app.
+ipcMain.handle("proj:open-drawing", async (_e, p, n, name) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const v = (await V.loadProject(p)).versions.find((x) => x.n === n);
+  if (!v || typeof name !== "string" || !(v.files.drawing ?? []).includes(name)) return { ok: false, error: "Onbekend bestand." };
+  const err = await shell.openPath(join(p, ".brooks-cad", `v${n}`, name));
+  return err ? { ok: false, error: err } : { ok: true };
+});
 ipcMain.handle("link:open-app", () => shell.openExternal(BROOKS_APP + "/shop"));
 ipcMain.handle("link:reveal", (_e, file) => (inRoot(file) ? (shell.showItemInFolder(file), true) : false));
 
