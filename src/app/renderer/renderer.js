@@ -184,7 +184,7 @@ form.addEventListener("submit", (e) => {
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
 // The ⋯ button in the top bar: a menu with the destructive "Chat wissen" (asks first, cannot be undone).
-async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: "Deze chat wissen?", message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
+async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: key === "general" ? "De algemene chat wissen?" : `De chat van ${key.split("/").pop()} wissen?`, message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
 {
   const btn = document.getElementById("new"); let menu = null;
   const close = () => { menu?.remove(); menu = null; btn.setAttribute("aria-expanded", "false"); };
@@ -405,7 +405,7 @@ async function show(view) {
   const chatView = chat || project || view === "versies";
   const name = cwd ? cwd.split("/").pop() : "Algemene chat";
   document.getElementById("title").textContent = chatView ? "Chat" : TITLES[view];
-  document.getElementById("title-phone").textContent = TITLES[view] ?? "Brooks CAD";
+  document.getElementById("title-phone").textContent = project && cwd ? cwd.split("/").pop() : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
   const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
