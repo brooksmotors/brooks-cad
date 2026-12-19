@@ -54,6 +54,10 @@ async function viewProject() {
         li.append(dot, bd); ol.append(li);
       });
       body.append(ol);
+      const go = el("button", "btn btn-primary", cur < 0 ? "Alle stappen klaar" : "Klopt, ga door"); go.type = "button";
+      go.disabled = cur < 0;
+      go.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
+      body.append(go);
       const undo = el("button", "btn btn-sm btn-ghost", "Stap terug"); undo.type = "button";
       undo.disabled = !steps.some((s) => s.done);
       undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
@@ -155,7 +159,7 @@ async function viewProject() {
     }
     body.append(seg);
     if (show3d) { preview3d(body); return; }
-    body.append(el("p", "draw-hint", "Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
+    body.append(el("p", "draw-hint", "Maten uit het model staan aan de rand: sleep elk bolletje naar zijn maatlijn. Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
     const wrap = el("div", "draw"); body.append(wrap);
     const tools = el("div", "draw-tools"); wrap.append(tools);
     for (const [id, icon, label] of [["meet", "FilePenLine", "Maten"], ["notitie", "Pencil", "Notitie"], ["cirkel", "PenTool", "Cirkel"]]) {
