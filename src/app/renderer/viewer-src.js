@@ -40,7 +40,8 @@ window.brooksViewer = {
       const v = (camera.fov * Math.PI) / 360, hh = Math.atan(Math.tan(v) * camera.aspect);
       return (sphere * 1.15) / Math.sin(Math.min(v, hh));
     };
-    camera.position.copy(mid).addScaledVector(new Vector3(1.4, -1.8, 1.2).normalize(), fit());
+    const home = new Vector3(1.4, -1.8, 1.2).normalize();
+    camera.position.copy(mid).addScaledVector(home, fit());
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(mid); controls.enableDamping = true; controls.update();
     let stopped = false;
@@ -48,8 +49,13 @@ window.brooksViewer = {
     loop();
     const ro = new ResizeObserver(() => { const nw = container.clientWidth, nh = container.clientHeight; if (nw && nh) { renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix(); } });
     ro.observe(container);
-    live = { size: size.toArray(), dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
+    // Fit = the first view again; zoom(k) moves the camera k times as far from the part (k < 1 = closer)
+    const toFit = () => { camera.position.copy(mid).addScaledVector(home, fit()); controls.target.copy(mid); controls.update(); };
+    const zoom = (k) => { camera.position.copy(controls.target).addScaledVector(camera.position.clone().sub(controls.target), k); controls.update(); };
+    live = { size: size.toArray(), fit: toFit, zoom, dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
     return live.size;
   },
+  fit() { live?.fit(); },
+  zoom(k) { live?.zoom(k); },
   dispose() { live?.dispose(); live = null; },
 };

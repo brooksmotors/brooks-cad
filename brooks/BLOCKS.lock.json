@@ -20,7 +20,7 @@
     ".claude/skills/emil-choreograph/SKILL.md": "698e1b976d487cef2a67429e947d875be62e0679033da63b7a0d6f6e99dccc1e",
     ".claude/skills/emil-review-animations/SKILL.md": "dd400f9ce00a6dfd94dd43d2fa2a3bc38605c80af6911a266495df89b17ac954",
     "scripts/check-blocks.mjs": "1f572f46cb371a4ef35514cc0faf9a477a472444bab9230a01911915b5c50d26",
-    "src/app/renderer/brooks-icons.js": "af9bdadd86c34eb49efbcd6cd3249a6a0060ddf9b1e63a1b2cc7b2424c9de020",
+    "src/app/renderer/brooks-icons.js": "3f1eb34305050e91f0075ab9b4fcfb54f2c0f7d538bb187e8ff88c7b7f2c740d",
     "scripts/check-colours.mjs": "e450ab04deee02e3ecfbd94b193d41d5a333e958cefbe9700761e8ce0dbffb99",
     "src/app/renderer/brooks-kees.js": "e47f0a8cbe8a7dbc49a198850364130f97c8f170f80ee43b63270cadb789865f",
     "src/app/renderer/brooks-ui.js": "b326b3beda6e80fbcd83af32724ebe27b76c46f33d25518529a898891f1e5d56",
