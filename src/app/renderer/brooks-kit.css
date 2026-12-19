@@ -1,5 +1,5 @@
 /* Brooks pieces, plain CSS. Made by bouwblokken/scripts/make-plain.sh from brooks-motors-app
-   packages/design-system/src (tokens.css + components.css) at app commit 93b224ef43fc033e0c47f24952123db9ecd007e2.
+   packages/design-system/src (tokens.css + components.css) at app commit 70021f21b47562265b2ef791b9b3cf27d83fc562.
    Do not edit by hand: change the Brooks app, then sync. Link it BEFORE the project's own CSS.
    Classes: .btn .btn-primary|accent|ghost|danger|sm  .field  .notice[-success|-warning|-danger]
    .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active)
@@ -20,6 +20,9 @@
    and the build fails if they disagree. */
 
 :root {
+  /* Motion: same values as the app's ui/tokens.css. */
+  --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 200ms;
   /* Measures from src/app/ui/tokens.css, for the standalone kit. */
   --spacing-btn-text: 2.25rem;
   --spacing-btn-text-small: 1.875rem;
@@ -134,7 +137,7 @@ textarea {
   line-height: 1.15;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s var(--ease-move);
   border: 1px solid transparent;
   /* ButtonLink renders `.btn` on an <a>, and anchors carry a UA-default
      underline. The real app never shows one because Tailwind's preflight
@@ -244,7 +247,7 @@ input[type="radio"] {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 1px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform var(--dur-fast) var(--ease-move);
 }
 .switch-btn.is-on {
   background: var(--success);
@@ -404,7 +407,7 @@ input[type="radio"] {
   font-weight: 500;
   color: var(--ink);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
   border: none;
   background: transparent;
 }
@@ -611,7 +614,7 @@ input[type="radio"] {
 .hand-bar { --hand-tab: var(--ink); --hand-ink: var(--bar-picked); --hand-ink-text: var(--brick); position: relative; display: flex; align-items: center; width: 100%; max-width: 420px; height: 62px; margin: 0 auto; padding: 0 4px; border-radius: 22px; background: var(--material-glass-bg); -webkit-backdrop-filter: var(--material-glass-blur); backdrop-filter: var(--material-glass-blur); box-shadow: var(--material-glass-shadow-small); }
 .hand-tab { position: relative; box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 54px; padding: 0 2px; border: 0; border-radius: 18px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--hand-tab); font: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: color 0.2s ease; }
 .hand-tab-on { background: var(--hand-ink); color: var(--hand-ink-text); }
-.hand-tab-sign { display: grid; place-items: center; transition: transform 0.12s cubic-bezier(0.32, 0.72, 0, 1); }
+.hand-tab-sign { display: grid; place-items: center; transition: transform 0.12s var(--ease-move, cubic-bezier(0.32, 0.72, 0, 1)); }
 .hand-tab:active .hand-tab-sign { transform: scale(0.88); }
 .hand-tab-sign svg { width: 25px; height: 25px; }
 .hand-tab-word { font-size: 9px; font-weight: 500; line-height: 1; }
@@ -623,7 +626,7 @@ input[type="radio"] {
   .app-shell { --sidebar-w: 184px; display: flex; gap: 8px; min-height: 100vh; padding: 8px; box-sizing: border-box; }
   .app-shell[data-rail="1"] { --sidebar-w: 60px; }
   .app-main { flex: 1 1 0; min-width: 0; }
-  .gside { display: block; flex: none; align-self: flex-start; position: sticky; top: 8px; box-sizing: border-box; width: var(--sidebar-w); padding: 8px; border-radius: var(--radius-tile, 18px); background: color-mix(in srgb, var(--card) 72%, transparent); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), 0 0 0 0.5px color-mix(in srgb, var(--ink) 10%, transparent), 0 6px 20px -8px rgb(0 0 0 / 0.16); transition: width 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
+  .gside { display: block; flex: none; align-self: flex-start; position: sticky; top: 8px; box-sizing: border-box; width: var(--sidebar-w); padding: 8px; border-radius: var(--radius-tile, 18px); background: color-mix(in srgb, var(--card) 72%, transparent); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), 0 0 0 0.5px color-mix(in srgb, var(--ink) 10%, transparent), 0 6px 20px -8px rgb(0 0 0 / 0.16); transition: width 0.38s var(--ease-move, cubic-bezier(0.32, 0.72, 0, 1)); }
   .gside-row { position: relative; display: flex; align-items: center; gap: 7px; width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-lg, 8px); background: none; font: inherit; font-size: 13px; line-height: 1; color: var(--ink); white-space: nowrap; text-decoration: none; cursor: pointer; }
   .gside-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
   .gside-row[aria-current="page"] { background: color-mix(in srgb, var(--ink) 8%, transparent); font-weight: 500; }
@@ -716,6 +719,132 @@ input[type="radio"] {
 /* ---- FormError (app ui/form-error.tsx): what went wrong, once, under the thing that went wrong. Put role="alert" on it. .form-error-box = soft red card. ---- */
 .form-error { margin: 0; font-size: 0.9375rem; line-height: 1.25rem; color: var(--danger); }
 .form-error-box { padding: 8px 12px; border-radius: 12px; background: var(--danger-soft); }
+
+/* ---- FilePick (app ui/file-pick.tsx): a file to pick as one dashed box, the file name after a pick. Markup:
+   <label class="file-pick"><svg class="file-pick-icon">..</svg><span>Choose a photo</span><input type="file"></label>
+   The real input stays inside (visually hidden). Put .is-picked on the label (or the span's text) once a file is chosen. ---- */
+.file-pick { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 12px 16px; border: 1.5px dashed var(--line); border-radius: var(--radius-card, 14px); background: var(--card); color: var(--brick); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.file-pick > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-pick.is-picked > span { color: var(--ink); }
+.file-pick-icon { width: 20px; height: 20px; flex: none; }
+.file-pick > input[type="file"] { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.file-pick:focus-within { outline: 2px solid color-mix(in srgb, var(--brick) 40%, transparent); outline-offset: 2px; }
+
+/* ---- Mac window frame (app (app)/place-strip.tsx + globals.css .app-shell[data-strip], .strip-*, .app-toolbar, .glass-btn) ----
+   What the live app renders on a Mac: a 64 wide STRIP of hand-drawn place signs on a grey FRAME, a 56 high top row (back,
+   forward, title, actions) and the page as a white CARD (18 corner) inset in the frame. Where you are = a soft blue disc
+   (--picked) with blue ink; deeper inside a place = grey disc (data-path). Resting in the strip widens it to 204 with names.
+   Markup: <div class="app-shell" data-strip>
+             <aside class="gside gside-strip"><div class="strip-col"><nav class="strip-places"><a class="strip-row" data-on><span class="strip-sign"><svg class="place-icon"/></span><span class="strip-label">Chat</span></a>..</nav><div class="strip-foot">..</div></div></aside>
+             <div class="app-toolbar"><button class="glass-btn">..</button><h1 class="toolbar-title">Chat</h1><div class="toolbar-end">..</div></div>
+             <main class="app-main"> .split / .split-list / .split-main / .split-side  or  .set-page </main></div>
+   Phone (below 48rem or 500 high) keeps .phone-top + .hand-bar; the frame, strip and toolbar only exist on a Mac. ---- */
+:root { --frame: #e8e8ea; --frame-row: 56px; --picked: #e8f0fe; --picked-ink: #005bb8; --path: #e0e0e2; }
+@media (prefers-color-scheme: dark) { :root:not(.force-light) { --frame: var(--paper); --picked: #10233d; --picked-ink: #409cff; --path: rgb(255 255 255 / 0.07); } }
+.app-toolbar, .strip-col, .gside-strip { display: none; }
+@media (width >= 48rem) and (height >= 500px) {
+  .app-shell[data-strip] { --sidebar-w: 70px; display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: var(--frame-row) minmax(0, 1fr); gap: 0; height: 100vh; min-height: 0; padding: 0 14px 14px 0; box-sizing: border-box; background: var(--frame); position: relative; overflow: hidden; }
+  .app-shell[data-strip] .mac-bar, .app-shell[data-strip] .phone-top { display: none; }
+  .app-shell[data-strip] .gside-strip { display: block; grid-column: 1; grid-row: 1 / span 2; position: relative; top: auto; width: var(--sidebar-w); height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 20; align-self: stretch; }
+  .strip-col { position: absolute; top: var(--frame-row); bottom: 0; left: 14px; z-index: 3; display: flex; flex-direction: column; box-sizing: border-box; width: 56px; padding: 10px 8px; border-radius: 0 var(--radius-tile, 18px) var(--radius-tile, 18px) 0; background: var(--frame); overflow: hidden; transition: width 0.25s var(--ease-move, ease), box-shadow 0.25s; }
+  .strip-col[data-peek] { width: 204px; box-shadow: var(--material-glass-shadow-small), 0 18px 40px -12px rgb(0 0 0 / 0.22); }
+  .strip-dock-toggle { position: absolute; z-index: 4; top: calc((var(--frame-row) - 30px) / 2); left: 26px; display: grid; place-items: center; width: 40px; height: 30px; padding: 0; border: 0; border-radius: var(--radius-lg, 8px); background: none; color: var(--stone); cursor: pointer; }
+  .strip-dock-toggle:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+  .strip-places { display: flex; flex-direction: column; gap: 2px; min-height: 0; flex: 1; }
+  .strip-gap { flex: none; height: 14px; }
+  .strip-row { position: relative; display: flex; align-items: center; gap: 12px; flex: none; box-sizing: border-box; width: 100%; height: 44px; padding: 0 10px 0 0; border: 0; border-radius: var(--radius-panel, 14px); background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .strip-sign { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 999px; transition: background-color 0.15s, transform 0.1s; }
+  .strip-sign svg { width: 22px; height: 22px; }
+  .strip-row:active .strip-sign { transform: scale(0.94); }
+  .strip-row[data-on] .strip-sign { background: var(--picked); color: var(--picked-ink); }
+  .strip-row[data-on][data-path] .strip-sign { background: var(--path); color: var(--ink); }
+  .strip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.18s; }
+  .strip-row[data-on] .strip-label { font-weight: 600; }
+  .strip-col[data-peek] .strip-label { opacity: 1; }
+  .strip-col[data-peek] .strip-row:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .strip-col:not([data-peek]) .strip-row:not([data-on]):hover .strip-sign { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .strip-badge { position: absolute; top: -2px; right: -6px; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+  .strip-foot { display: flex; flex-direction: column; gap: 2px; flex: none; }
+
+  /* Top row on the frame: round glass buttons of 36, the title, the actions at the right end. */
+  .app-toolbar { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 0 0 0; }
+  .toolbar-title { flex: 0 1 auto; min-width: 0; margin: 0 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+  .toolbar-end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .glass-btn { display: grid; flex: none; place-items: center; box-sizing: border-box; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: var(--bar-btn, rgb(255 255 255 / 0.44)); -webkit-backdrop-filter: var(--material-glass-blur); backdrop-filter: var(--material-glass-blur); box-shadow: var(--material-glass-shadow-small); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .glass-btn.is-text { width: auto; padding: 0 14px; }
+  .glass-btn svg { width: 18px; height: 18px; }
+  .glass-btn:disabled { opacity: 0.4; cursor: default; }
+  .glass-btn:active:not(:disabled) { transform: scale(0.96); }
+  .toolbar-nav { color: color-mix(in srgb, var(--ink) 55%, transparent); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .search-pill { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 280px; height: 36px; padding: 0 8px 0 12px; border-radius: 999px; background: var(--bar-btn, rgb(255 255 255 / 0.44)); -webkit-backdrop-filter: var(--material-glass-blur); backdrop-filter: var(--material-glass-blur); box-shadow: var(--material-glass-shadow-small); color: var(--stone); font-size: 13px; }
+  .search-pill input { flex: 1 1 0; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; }
+
+  /* The page: a card with an 18 corner, inset in the frame. */
+  .app-shell[data-strip] .app-main { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; min-height: 0; margin: 6px 0 0 0; padding: 0; overflow: hidden; border-radius: var(--radius-tile, 18px); background: var(--paper); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 1px 3px rgb(0 0 0 / 0.04); }
+
+  /* Panes in the card: list (388, settings 236) | main | side (298). Each scrolls on its own; hairline between. */
+  .split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+  .split-list { flex: none; box-sizing: border-box; width: var(--list-w, 388px); overflow: auto; padding: 8px 12px; border-right: 1px solid var(--sep); scrollbar-width: thin; }
+  .split-list.is-narrow { --list-w: 236px; padding: 8px; }
+  .split-main { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
+  .split-side { flex: none; box-sizing: border-box; width: 298px; overflow: auto; padding: 16px; border-left: 1px solid var(--sep); }
+  .split-list .list-row { border-radius: var(--radius-card, 14px); text-align: left; width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; cursor: pointer; }
+  .split-list .list-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .split-list .list-row.is-open { background: var(--picked); }
+  .split-list .list-row.is-open + .list-row::before, .split-list .list-row + .list-row.is-open::before { display: none; }
+}
+
+/* Conversation head: picture of 36, name + line, text actions in blue at the right. */
+.thread-head { display: flex; align-items: center; gap: 10px; flex: none; min-height: 56px; box-sizing: border-box; padding: 0 16px; border-bottom: 1px solid var(--sep); background: color-mix(in srgb, var(--picked) 55%, var(--paper)); }
+.thread-head .row-avatar { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--sunken); font-size: 0.9375rem; font-weight: 600; }
+.thread-head .head-text { min-width: 0; flex: 1 1 0; line-height: 1.25; }
+.thread-head .head-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.thread-head .head-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--stone); }
+.thread-head .head-act { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 6px; color: var(--brick); font: inherit; font-size: 13px; cursor: pointer; }
+.thread-head .head-act:hover { text-decoration: underline; }
+
+/* Settings page (app settings/*): pane list of places with coloured tiles, then white groups of rows on a grey ground.
+   <div class="split-list is-narrow"><button class="nav-item" aria-current="page"><span class="nav-tile">..</span><span>Printer</span></button>..</div>
+   <div class="split-main set-ground"><div class="set-page"><h2 class="group-label">Printer</h2><div class="group"><div class="set-row"><span class="set-tile" style="--tile: var(--brick)">..</span><div class="set-text"><div class="set-title">..</div><div class="set-sub">..</div></div><span class="set-value">..</span></div>..</div></div></div> */
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; height: 34px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; white-space: nowrap; }
+.nav-item:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.nav-item[aria-current="page"] { background: var(--picked); color: var(--picked-ink); font-weight: 600; }
+.nav-item .nav-count { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--stone); }
+.nav-tile, .set-tile { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--tile, var(--system-gray)); color: #fff; }
+.nav-tile svg { width: 14px; height: 14px; }
+.nav-sep { height: 1px; margin: 8px; background: var(--sep); }
+.nav-head { margin: 10px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--stone); }
+.set-ground { overflow: auto; background: var(--sunken-ground, color-mix(in srgb, var(--ink) 3%, var(--paper))); }
+.set-page { box-sizing: border-box; width: 100%; max-width: 768px; margin: 0 auto; padding: 20px 28px 32px; }
+.group-label { margin: 20px 12px 6px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--stone); }
+.group-label:first-child { margin-top: 0; }
+.group { overflow: hidden; border-radius: 18px; background: var(--card); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.04); }
+.set-row { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 52px; padding: 8px 12px; }
+.set-row + .set-row::before { content: ""; position: absolute; top: 0; right: 0; left: 56px; border-top: 1px solid var(--sep); }
+.set-row.is-plain + .set-row::before, .set-row.is-plain::before { left: 12px; }
+.set-tile { width: 32px; height: 32px; border-radius: 8px; }
+.set-tile svg { width: 18px; height: 18px; }
+.set-text { flex: 1 1 0; min-width: 0; }
+.set-title { font-size: 15px; line-height: 1.3; }
+.set-sub { font-size: 13px; line-height: 1.3; color: var(--stone); }
+.set-value { flex: none; font-size: 14px; color: var(--stone); }
+.set-body { padding: 4px 12px 12px; }
+.set-row > .btn, .set-row > select, .set-row > .field { flex: none; }
+
+/* Mac panes: names and lines at 15 (the app's list), the head's two lines stack. */
+@media (width >= 48rem) and (height >= 500px) {
+  .split-list .list-row .row-title, .split-list .list-row .row-line { font-size: 15px; }
+  .split-list .list-row .row-avatar svg { width: 22px; height: 22px; }
+}
+.thread-head .head-text > * { display: block; }
+/* Dark: the frame stays black, the page card is a step lighter so it reads as a card. */
+@media (prefers-color-scheme: dark) and (width >= 48rem) and (height >= 500px) {
+  :root:not(.force-light) { --frame: #000; }
+  :root:not(.force-light) .app-shell[data-strip] .app-main { background: var(--card); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08); }
+}
+
+/* Select as a field: no OS arrow, our chevron. */
+select.field { appearance: none; -webkit-appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 /* ---- Chat twins (verbatim from the app's globals.css; do not edit, change the app) ---- */
 :root { --color-stone-brand: var(--stone); --brick-text: var(--brick); --panel-shadow: 0 0 0 0.5px var(--sep), 0 6px 22px rgba(0, 0, 0, 0.09); }
 /* Chat bubble shape. .me sends brick and right, .them sits sunken and left. */
@@ -819,10 +948,6 @@ input[type="radio"] {
 .chat-bar[data-guido] {
   animation: guido-glow 1.8s ease-in-out infinite;
 }
-@keyframes guido-glow {
-  0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--success-fill) 70%, transparent), 0 0 0 0 color-mix(in srgb, var(--success-fill) 30%, transparent), 0 6px 22px rgba(0, 0, 0, 0.09); }
-  50% { box-shadow: 0 0 0 1.5px var(--success-fill), 0 0 0 7px color-mix(in srgb, var(--success-fill) 14%, transparent), 0 6px 22px rgba(0, 0, 0, 0.09); }
-}
 /* What the plus opens: a black list that rises out of the plus. Black in light and dark, so it stands out. */
 .plus-menu {
   display: flex;
@@ -834,7 +959,7 @@ input[type="radio"] {
   color: #fff;
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.28);
   transform-origin: 22px 100%;
-  animation: plus-rise 260ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  animation: plus-rise 260ms var(--ease-spring) both;
 }
 .plus-menu-row {
   display: flex;
@@ -850,7 +975,6 @@ input[type="radio"] {
 }
 .plus-menu-row:active:not(:disabled), .plus-menu-row:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
 .plus-menu-row:disabled { opacity: 0.4; }
-@keyframes plus-rise { from { opacity: 0; transform: translateY(10px) scale(0.6); } to { opacity: 1; transform: none; } }
 /* Chat kit: a round button in the bar. */
 .chat-bar-btn {
   display: grid;
@@ -875,7 +999,7 @@ input[type="radio"] {
 .kees-line-0 { stroke: color-mix(in oklab, var(--ink) 88%, var(--color-stone-brand)); }
 .kees-line-1 { stroke: color-mix(in oklab, var(--ink) 74%, var(--color-stone-brand)); }
 /* Kees lies down a quarter turn as he listens; with reduced motion he is simply turned. */
-.kees-turn { transition: transform 520ms cubic-bezier(0.32, 0.72, 0, 1); }
+.kees-turn { transition: transform 520ms var(--ease-move); }
 @media (prefers-reduced-motion: reduce) { .kees-turn { transition: none; } }
 .chat-bar-btn[data-tone="lit"] { background: var(--brick); color: #fff; }
 .chat-bar-btn[data-tone="danger"] { background: var(--danger); color: #fff; }

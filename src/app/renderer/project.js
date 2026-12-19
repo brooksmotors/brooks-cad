@@ -36,8 +36,8 @@ async function viewProject() {
 
   // ---- Steps ----
   function stepsCard(host) {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", "Stappen"));
-    const body = el("div", "panel-body"); c.append(body);
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Stappen"));
+    const body = el("div", "group set-body"); c.append(body);
     if (!steps.length) {
       const b = el("button", "btn btn-primary", "Start de deurbak-route"); b.type = "button";
       b.onclick = async () => { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); };
@@ -68,17 +68,17 @@ async function viewProject() {
 
   // ---- Print: Fusion copy, proef, echt ----
   function printCard(host) {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", "Bewerken en printen"));
-    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Bewerken en printen"));
+    const body = el("div", "group set-body"); c.append(body); host.append(c);
     const note = el("div", "notice stack"); note.hidden = true;
     const fusion = el("button", "btn btn-ghost", "Open in Fusion"); fusion.type = "button";
     fusion.onclick = async () => {
       const r = await window.cad.fusionOpen(cwd);
       note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
       note.append(el("p", "", r.error + " Kies het .f3d-bestand: het wordt gekopieerd, het origineel blijft."));
-      const f = el("input", "field wide"); f.type = "file"; f.accept = ".f3d,.f3z";
+      const fp = filePick("Fusion-bestand kiezen", ".f3d,.f3z", "Fusion-bestand (.f3d)"); const f = fp.input;
       f.onchange = async () => { const v = await ensureVersion(); if (f.files[0]) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f.files[0]))) ?? proj; draw(); };
-      note.append(f);
+      note.append(fp);
     };
     const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
     exp.hidden = !latestV()?.files.f3d.length;
@@ -101,8 +101,8 @@ async function viewProject() {
 
   // ---- Reaction on the print, then the next version ----
   function feedbackCard(host) {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", "Hoe ging de print?"));
-    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Hoe ging de print?"));
+    const body = el("div", "group set-body"); c.append(body); host.append(c);
     const v = latestV();
     const t = el("textarea", "field wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
     t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
@@ -120,15 +120,15 @@ async function viewProject() {
 
   // ---- Afwerking, filament, kleur, afbakken ----
   function finishCard(host) {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", "Afwerking en materiaal"));
-    const body = el("div", "panel-body"); c.append(body); host.append(c);
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Afwerking en materiaal"));
+    const body = el("div", "group set-body"); c.append(body); host.append(c);
     const brow = el("div", "row2"); body.append(brow);
     const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); brow.append(b); };
     btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
     body.append(el("div", "section-label", "Kleur matchen"));
-    const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*"; f.setAttribute("aria-label", "Foto voor kleur");
+    const fp = filePick("Foto voor kleur kiezen", "image/*", "Foto voor kleur"); const f = fp.input;
     f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };
-    body.append(f);
+    body.append(fp);
   }
 
   // ---- 3D preview of the latest .3mf ----
@@ -144,14 +144,14 @@ async function viewProject() {
 
   // ---- Drawing ----
   function drawingCard() {
-    const c = el("section", "panel"); c.append(el("div", "panel-head", "Maattekening"));
-    const body = el("div", "panel-body"); c.append(body);
+    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Maattekening"));
+    const body = el("div", "group set-body"); c.append(body);
     panel.append(c);
     const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     if (!d.url) {
       body.append(el("p", "", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
-      const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*"; f.onchange = pickImage(f);
-      body.append(f);
+      const fp = filePick("Maattekening kiezen", "image/*", "Maattekening"); const f = fp.input; f.onchange = pickImage(f);
+      body.append(fp);
       return;
     }
     const seg = el("div", "segmented"); seg.setAttribute("role", "tablist");
@@ -293,7 +293,7 @@ async function viewProject() {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
       toChat(prompt);
     };
-    const swap = el("input", "field"); swap.type = "file"; swap.accept = "image/*"; swap.setAttribute("aria-label", "Andere tekening kiezen"); swap.onchange = pickImage(swap);
+    const swapFp = filePick("Andere tekening kiezen", "image/*", "Andere tekening kiezen"); const swap = swapFp.input; swap.onchange = pickImage(swap);
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;
     read.onclick = () => toChat(`Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`);
@@ -304,7 +304,7 @@ async function viewProject() {
       if (r.ok) { d = await window.cad.drawing.load(cwd); draw(); return; }
       msg.hidden = false; msg.textContent = r.error;
     };
-    act.append(ok, kees, model, read, swap, msg);
+    act.append(ok, kees, model, read, swapFp, msg);
   }
   draw();
 }

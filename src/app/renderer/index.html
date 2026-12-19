@@ -9,13 +9,28 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app-shell">
-<nav class="gside" aria-label="Primair"><button type="button" class="gside-row" data-view="chat" aria-current="page"><span data-icon="ChatFilled" aria-hidden="true"></span><span class="gside-label">Chat</span></button><button type="button" class="gside-row" data-view="printer"><span data-icon="Printer" aria-hidden="true"></span><span class="gside-label">Printer</span></button><button type="button" class="gside-row" data-view="filament"><span data-icon="Droplet" aria-hidden="true"></span><span class="gside-label">Filament</span></button><button type="button" class="gside-row" data-view="scan"><span data-icon="ScanBarcode" aria-hidden="true"></span><span class="gside-label">Scan</span></button><button type="button" class="gside-row" data-view="koppelen"><span data-icon="Cube" aria-hidden="true"></span><span class="gside-label">Koppelen</span></button><button type="button" class="gside-row" data-view="foto"><span data-icon="Camera" aria-hidden="true"></span><span class="gside-label">Foto's</span></button><button type="button" class="gside-row" id="general" aria-current="page"><span data-icon="File" aria-hidden="true"></span><span class="gside-label">Algemene chat</span></button><div class="section-label side-label">Projecten</div><div id="projects"></div><div class="section-label side-label">Prints klaar</div><div id="builds"></div></nav>
+<div class="app-shell" data-strip>
+<aside class="gside gside-strip"><div class="strip-col"><nav class="strip-places" aria-label="Primair">
+<button type="button" class="strip-row" data-view="chat" data-on><span class="strip-sign" data-icon="ChatFilled" aria-hidden="true"></span><span class="strip-label">Chat</span></button>
+<button type="button" class="strip-row" data-view="printer"><span class="strip-sign" data-icon="Printer" aria-hidden="true"></span><span class="strip-label">Printer</span></button>
+<button type="button" class="strip-row" data-view="filament"><span class="strip-sign" data-icon="Droplet" aria-hidden="true"></span><span class="strip-label">Filament</span></button>
+<button type="button" class="strip-row" data-view="scan"><span class="strip-sign" data-icon="ScanBarcode" aria-hidden="true"></span><span class="strip-label">Scan</span></button>
+<button type="button" class="strip-row" data-view="koppelen"><span class="strip-sign" data-icon="Cube" aria-hidden="true"></span><span class="strip-label">Koppelen</span></button>
+<button type="button" class="strip-row" data-view="foto"><span class="strip-sign" data-icon="Camera" aria-hidden="true"></span><span class="strip-label">Foto's</span></button>
+</nav></div></aside>
+<div class="app-toolbar" id="bar"><h1 class="toolbar-title" id="title">Chat</h1><div class="toolbar-end"><button id="versies" type="button" class="glass-btn is-text" hidden>Versies</button><button id="new" type="button" class="glass-btn is-text">Wis deze chat</button></div></div>
 <main class="app-main">
-<header class="phone-top"><h1>Brooks CAD</h1></header>
-<header class="mac-bar"><h1>Brooks CAD</h1><button id="versies" type="button" class="btn btn-sm btn-ghost" hidden>Versies</button><button id="new" type="button" class="btn btn-sm btn-ghost">Wis deze chat</button></header>
-<div class="page">
-<div class="cards" id="panel" hidden></div>
+<header class="phone-top"><h1 id="title-phone">Brooks CAD</h1></header>
+<div class="split">
+<div class="split-list" id="chats" aria-label="Chats">
+<button id="general" type="button" class="list-row is-open"><span class="row-avatar" data-icon="ChatFilled" aria-hidden="true"></span><span class="row-body"><span class="row-top"><span class="row-title">Algemene chat</span></span><span class="row-bottom"><span class="row-line">Vragen zonder project</span></span></span></button>
+<div class="nav-head">Projecten</div><div id="projects"></div>
+<div class="nav-head">Prints klaar</div><div id="builds"></div>
+</div>
+<div class="split-main">
+<div class="thread-head" id="thread-head"><span class="row-avatar" id="head-avatar" aria-hidden="true"></span><span class="head-text"><span class="head-name" id="head-name">Algemene chat</span><span class="head-line" id="head-line">Kees</span></span></div>
+<div class="stage-row">
+<div class="set-ground" id="stage" hidden><div class="set-page" id="panel"></div></div>
 <aside class="kees" aria-label="Kees">
 <div id="log" class="kees-log" aria-live="polite"></div>
 <div id="ask" class="notice stack" hidden>
@@ -24,6 +39,8 @@
 </div>
 <form id="form" class="chat-bar"><textarea id="input" class="chat-bar-field" rows="1" placeholder="Vraag Kees" aria-label="Vraag Kees" autofocus></textarea><button id="go" type="submit" class="send-capsule" data-round aria-label="Stuur">&uarr;</button><button id="stop" type="button" class="send-capsule" data-round aria-label="Stop" hidden>&#9632;</button></form>
 </aside>
+</div>
+</div>
 </div>
 </main>
 </div>
