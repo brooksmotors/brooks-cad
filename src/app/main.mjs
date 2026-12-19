@@ -2,8 +2,8 @@
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { homedir } from "node:os";
-import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
+import { homedir, userInfo } from "node:os";
+import { readdir, readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { runTurn, askOnce } from "./agent.mjs";
 import { startPhoneServer } from "./phone.mjs";
 import { parseStatus, STATUS_PROMPT } from "./status.mjs";
@@ -48,7 +48,7 @@ function createWindow() {
 const chatFile = (/** @type {string} */ key) =>
   join(app.getPath("userData"), "chats", Buffer.from(key).toString("base64url") + ".json");
 ipcMain.handle("chat:load", async (_e, key) => {
-  try { return JSON.parse(await readFile(chatFile(String(key)), "utf8")); } catch { return { sessionId: null, log: [] }; }
+  try { return { ...JSON.parse(await readFile(chatFile(String(key)), "utf8")), at: (await stat(chatFile(String(key)))).mtimeMs }; } catch { return { sessionId: null, log: [], at: null }; }
 });
 ipcMain.handle("chat:save", async (_e, key, data) => {
   await mkdir(join(app.getPath("userData"), "chats"), { recursive: true });
@@ -276,6 +276,8 @@ ipcMain.handle("proj:open-drawing", async (_e, p, n, name) => {
   const err = await shell.openPath(join(p, ".brooks-cad", `v${n}`, name));
   return err ? { ok: false, error: err } : { ok: true };
 });
+// The Mac account name, for the round initial in the strip (a real name, no login of ours).
+ipcMain.handle("me:name", () => userInfo().username);
 ipcMain.handle("link:open-app", () => shell.openExternal(BROOKS_APP + "/shop"));
 ipcMain.handle("link:reveal", (_e, file) => (inRoot(file) ? (shell.showItemInFolder(file), true) : false));
 
@@ -287,12 +289,16 @@ ipcMain.handle("projects:list", async () => {
   const keep = await Promise.all(all.map((e) => isCadProject(join(ROOT, e.name), e.name)));
   const projects = await Promise.all(all.filter((_, i) => keep[i]).map(async (e) => {
     const path = join(ROOT, e.name);
-    return { name: (await V.loadProject(path)).name || e.name, path, thumb: await D.imageUrl(path, await D.loadDrawing(path)) };
+    // "at" = the last time anything happened here: the chat file or the folder itself, whichever is newer (real file times, nothing made up)
+    const at = Math.max(...await Promise.all([stat(chatFile(path)).then((x) => x.mtimeMs, () => 0), stat(path).then((x) => x.mtimeMs, () => 0)]));
+    return { name: (await V.loadProject(path)).name || e.name, path, at, thumb: await D.imageUrl(path, await D.loadDrawing(path)) };
   }));
   const ready = join(ROOT, "bambu-tests", "ready");
   const files = (await readdir(ready, { withFileTypes: true }).catch(() => []))
-    .filter((e) => e.isFile() && /\.(3mf|stl)$/i.test(e.name)).map((e) => ({ name: e.name, path: join(ready, e.name) }));
-  return { root: ROOT, projects, builds: files };
+    .filter((e) => e.isFile() && /\.(3mf|stl)$/i.test(e.name));
+  const builds = await Promise.all(files.map(async (e) => ({ name: e.name, path: join(ready, e.name), at: await stat(join(ready, e.name)).then((x) => x.mtimeMs, () => 0) })));
+  projects.sort((a, b) => b.at - a.at); builds.sort((a, b) => b.at - a.at);
+  return { root: ROOT, projects, builds };
 });
 
 ipcMain.on("chat:send", async (_e, { prompt, sessionId, cwd }) => {

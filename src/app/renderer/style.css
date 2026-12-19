@@ -81,3 +81,5 @@ body[data-view="project"] #panel > .page-section:not(.col-left > *) { grid-colum
 .md p + p, .md p + ul, .md p + ol, .md ul + p, .md ol + p { margin-top: var(--sp-8); }
 .md ul, .md ol { margin: 0; padding-left: var(--sp-20); }
 .md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; } /* own-variant: code sits a touch smaller than its text */
+/* glue: the Mac account's initial as a round avatar at the foot of the strip */
+#me-sign { border-radius: 9999px; background: var(--sunken); color: var(--ink); font-size: var(--text-footnote); font-weight: 600; } /* own-variant: the account initial is not a place sign */
