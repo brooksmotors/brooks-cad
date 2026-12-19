@@ -1,4 +1,0 @@
-/* Brooks-CAD-brug voor brooks-kit.css (die blijft onaangeroerd): de kit-tokens lezen de eigen thema-tokens,
-   zodat licht/donker op een plek blijft (systeem) en de kit alleen vorm en gedrag levert.
-   html heeft class "force-light": de eigen donkere stand staat in style.css, niet in de kit. */
-:root{--paper:var(--bg);--sunken:var(--card);--ink:var(--fg);--stone:var(--mute);--brick:var(--acc)}

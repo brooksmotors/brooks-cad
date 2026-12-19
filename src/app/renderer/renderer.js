@@ -10,7 +10,11 @@ const askText = document.getElementById("ask-text");
 // Current row in the sidebar: aria-current, as the kit styles it.
 function setCurrent(list, target) { list.forEach((x) => (x === target ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"))); }
 // The drawn icons of the shared set (brooks-icons.js).
-document.querySelectorAll("[data-icon]").forEach((e) => e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size: 20 })));
+document.querySelectorAll("[data-icon]").forEach((e) => {
+  // the kit styles the sidebar icon as a direct child svg of the row; the tab bar keeps its sign wrapper
+  if (e.parentElement.classList.contains("gside-row")) e.outerHTML = window.brooksIcon(e.dataset.icon, { size: 16 });
+  else e.insertAdjacentHTML("afterbegin", window.brooksIcon(e.dataset.icon, { size: 20 }));
+});
 let sessionId;
 let bubble = null;
 let cwd = "";
@@ -52,7 +56,6 @@ async function loadSide() {
     const ul = document.getElementById(id);
     ul.textContent = "";
     for (const it of list) {
-      const li = document.createElement("li");
       const b = document.createElement("button");
       b.type = "button"; b.className = "gside-row"; b.title = it.path;
       if (!isBuild) b.append(thumbOf(it));
@@ -61,7 +64,7 @@ async function loadSide() {
         if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
         openChat(it.path, it.path, b, "project");
       };
-      li.append(b); ul.append(li);
+      ul.append(b);
     }
   }
 }
@@ -85,9 +88,14 @@ loadSide();
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
 function add(cls, text) { transcript.push({ cls, text }); return paint(cls, text); }
+// Messages are kit pieces: .bubble.me / .bubble.them (the earlier one of a run gets .more), tool lines .chat-time, errors .form-error.
 function paint(cls, text) {
-  const el = document.createElement("div");
-  el.className = "msg " + cls;
+  const el = document.createElement(cls === "tool" ? "span" : "div");
+  if (cls === "tool") el.className = "chat-time them";
+  else if (cls === "ai err") { el.className = "form-error form-error-box"; el.setAttribute("role", "alert"); }
+  else el.className = "bubble " + (cls === "me" ? "me" : "them");
+  const prev = log.lastElementChild;
+  if (prev && el.classList.contains("bubble") && prev.classList.contains("bubble") && prev.classList.contains("me") === el.classList.contains("me")) prev.classList.add("more");
   el.textContent = text;
   log.append(el);
   log.scrollTop = log.scrollHeight;
@@ -130,8 +138,9 @@ window.cad.onEvent((ev) => {
 const panel = document.getElementById("panel");
 const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const card = (title) => { const c = el("div", "card"); c.append(el("h3", "", title)); panel.append(c); return c; };
-const rowOf = (a, b) => { const r = el("div", "row"); r.append(el("span", "", a), el("span", "", b)); return r; };
+// A card is a kit .panel (head + body); card() returns the body to fill.
+const card = (title) => { const c = el("section", "panel"); c.append(el("div", "panel-head", title)); const b = el("div", "panel-body"); c.append(b); panel.append(c); return b; };
+const rowOf = (a, b) => { const r = el("div", "kv"); r.append(el("span", "", a), el("span", "", b)); return r; };
 // Kees is on every page now: the question goes in his input right here, the page stays.
 function toChat(prompt) { input.value = prompt; fit(); input.focus(); }
 // The input grows with a long question (up to its max height) so Kees' text is readable before it is sent.
@@ -141,19 +150,19 @@ input.addEventListener("input", fit);
 async function viewPrinter() {
   const c = card("H2D");
   const btn = el("button", "btn btn-primary", "Ververs"); btn.type = "button";
-  const out = el("div"); c.append(out, btn);
+  const out = el("div", "stack"); c.append(out, el("div", "below")); c.lastChild.append(btn);
   // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
   let unitCards = [];
   const show = (s, stamp) => {
     unitCards.forEach((x) => x.remove()); unitCards = [];
-    if (stamp) out.append(el("div", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`));
+    if (stamp) out.append(el("p", "notice", `Printer niet bereikbaar. Laatst gelezen: ${new Date(stamp).toLocaleString("nl-NL")}`));
     out.append(rowOf("Status", s.state ?? "onbekend"), rowOf("Nozzle / bed", `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
     for (const u of s.units ?? []) {
       const uc = card(u.name); unitCards.push(uc);
       for (const sl of u.slots ?? []) {
-        const left = el("span"); const d = el("i", "dot"); if (sl.color) d.style.background = sl.color;
+        const left = el("span"); const d = el("i", "swatch"); if (sl.color) d.style.background = sl.color;
         left.append(d, `${sl.slot} ${sl.material ?? "leeg"}`);
-        const row = el("div", "row"); row.append(left, el("span", "", sl.remain == null ? "?" : sl.remain + "%"));
+        const row = el("div", "kv"); row.append(left, el("span", "", sl.remain == null ? "?" : sl.remain + "%"));
         uc.append(row);
       }
     }
@@ -197,29 +206,29 @@ async function viewPrinter() {
     const s = r.ok ? r.status : null;
     if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
     const l = await window.cad.printerLast();
-    if (l?.status) show(l.status, l.at); else out.append(el("div", "err", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?)."));
+    if (l?.status) show(l.status, l.at); else out.append(el("p", "form-error", "Printer niet bereikbaar (staat hij aan, op dezelfde wifi?)."));
   };
 }
 async function viewFilament() {
   const c = card("Spoelen");
   const list = await window.cad.filament();
   let grams = await window.cad.spoolGrams();
-  if (!list.length) c.append(el("div", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
+  if (!list.length) c.append(el("p", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools."));
   const key = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
   const msg = el("div", "notice"); msg.hidden = true;
   const rows = () => {
     c.querySelectorAll(".spool").forEach((x) => x.remove());
     for (const sp of list) {
       const rec = grams[key(sp)];
-      const row = el("div", "spool");
-      const b = el("button", "btn btn-accent", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
+      const row = el("div", "spool stack below");
+      const b = el("button", "btn btn-ghost", sp.name ?? sp.material ?? sp.sku ?? "spoel"); b.type = "button";
       b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
-      const now = el("input", "field"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
-      const used = el("input", "field"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
+      const now = el("input", "field wide"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
+      const used = el("input", "field wide"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
       const save = async (g, u, tag) => { const r = await window.cad.spoolSet(sp, g, u, tag); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
       now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
       used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
-      const info = el("p", "draw-hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.");
+      const info = el("p", "hint", rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.");
       row.append(b, info, now, used); c.append(row);
     }
   };
@@ -230,11 +239,11 @@ async function viewFilament() {
   if (!usage.length) use.append(el("p", "", "Nog geen geslicete prints met verbruik."));
   for (const u of usage) {
     for (const [i, f] of u.filamenten.entries()) {
-      const row = el("div", "row");
+      const row = el("div", "stack below");
       row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
-      const sel = el("select", "field"); sel.setAttribute("aria-label", "Van welke spoel");
+      const sel = el("select", "field wide"); sel.setAttribute("aria-label", "Van welke spoel");
       for (const sp of list) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(list.indexOf(sp)); sel.append(o); }
-      const extra = el("input", "field"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
+      const extra = el("input", "field wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
       const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button";
       go.onclick = async () => {
         const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
@@ -251,7 +260,7 @@ async function viewFilament() {
 function viewScan() {
   const c = card("Filamentlabel scannen");
   c.append(el("p", "", "Kies een foto van het label of de QR."));
-  const f = el("input"); f.type = "file"; f.accept = "image/*";
+  const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*";
   f.onchange = () => { if (f.files[0]) toChat(`Lees dit filamentlabel en zeg wat het is: ${window.cad.pathOf(f.files[0])}`); };
   c.append(f);
 }
@@ -259,7 +268,7 @@ async function viewFoto() {
   const c = card("Foto vanaf telefoon");
   const r = await window.cad.phoneStart();
   if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
-  const img = el("img"); img.src = r.qr; img.alt = "QR";
+  const img = el("img", "wide"); img.src = r.qr; img.alt = "QR";
   c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "", r.url));
   c.id = "photos";
   for (const f of phoneFotos) c.append(photoBtn(f));
@@ -267,7 +276,7 @@ async function viewFoto() {
 // The photos that came in stay in the list when you switch tabs (until the app closes; the files are kept anyway).
 const phoneFotos = [];
 function photoBtn(f) {
-  const b = el("button", "btn btn-primary", "Gebruik in chat: " + f.split("/").pop()); b.type = "button";
+  const b = el("button", "btn btn-primary below", "Gebruik in chat: " + f.split("/").pop()); b.type = "button";
   b.onclick = () => toChat(`Kijk naar deze foto: ${f}`);
   return b;
 }
@@ -304,23 +313,23 @@ async function viewVersies() {
   const redraw = async (p) => { proj = p ?? proj; panel.textContent = ""; await draw(); };
   const draw = async () => {
     const head = card("Project");
-    const name = el("input"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
+    const name = el("input", "field wide"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
     name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); await loadSide(); setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === cwd) ?? null); };
     head.append(name);
-    const list = card("Versies");
+    const list = card("Versies"); const vrow = el("div", "row2"); list.append(vrow);
     for (const v of proj.versions) {
-      const b = el("button", v.n === curV ? "btn btn-primary" : "btn btn-accent", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
+      const b = el("button", v.n === curV ? "btn btn-primary" : "btn btn-ghost", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
       b.onclick = () => { curV = v.n; redraw(); };
-      list.append(b);
+      vrow.append(b);
     }
     const add = el("button", "btn btn-primary", "+ Nieuwe versie"); add.type = "button";
     add.onclick = async () => { const p = await window.cad.proj.add(cwd, ""); curV = Math.max(...p.versions.map((x) => x.n)); redraw(p); };
-    list.append(add);
+    vrow.append(add);
     const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
     if (!v) return;
     curV = v.n;
     const text = (title, key) => {
-      const c = card(title); const t = el("textarea"); t.rows = 3; t.value = v[key];
+      const c = card(title); const t = el("textarea", "field wide"); t.rows = 3; t.value = v[key];
       t.onchange = async () => { proj = await window.cad.proj.update(cwd, v.n, { [key]: t.value }); };
       c.append(t);
     };
@@ -328,8 +337,8 @@ async function viewVersies() {
     const files = card(`Bestanden van v${v.n}`);
     for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
       files.append(rowOf(label, v.files[k].join(", ") || "-"));
-    files.append(el("p", "", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
-    const pick = el("input"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,image/*"; pick.multiple = true;
+    files.append(el("p", "hint", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
+    const pick = el("input", "field wide"); pick.type = "file"; pick.accept = ".f3d,.f3z,.3mf,image/*"; pick.multiple = true;
     pick.onchange = async () => {
       for (const f of pick.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f))) ?? proj;
       redraw();
@@ -337,7 +346,7 @@ async function viewVersies() {
     files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pick);
     if (v.files.photo.length) files.append(rowOf("Foto's", v.files.photo.join(", ")));
     text("Reactie voor de volgende print", "feedback");
-    const act = card("Acties");
+    const act = card("Acties"); const arow = el("div", "row2"); act.append(arow);
     const next = el("button", "btn btn-primary", `Kees maakt v${v.n + 1} met deze reactie`); next.type = "button";
     next.onclick = async () => {
       const prompt = await window.cad.proj.prompt(cwd, v.n);
@@ -345,11 +354,11 @@ async function viewVersies() {
       curV = Math.max(...p.versions.map((x) => x.n));
       toChat(prompt);
     };
-    const pack = el("button", "btn btn-accent", "Inpakken (zip)"); pack.type = "button";
+    const pack = el("button", "btn btn-ghost", "Inpakken (zip)"); pack.type = "button";
     pack.onclick = async () => { if (confirm(`v${v.n} inpakken? De map gaat naar de prullenbak, de zip blijft.`)) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
-    const del = el("button", "btn btn-accent", "Naar prullenbak"); del.type = "button";
+    const del = el("button", "btn btn-danger", "Naar prullenbak"); del.type = "button";
     del.onclick = async () => { if (confirm(`v${v.n} naar de prullenbak?`)) redraw(await window.cad.proj.trash(cwd, v.n)); };
-    act.append(next, pack, del);
+    arow.append(next, pack, del);
   };
   await draw();
 }
@@ -361,19 +370,20 @@ async function viewKoppelen() {
   c.append(el("p", "", "Het koppelen doe je in de Brooks-app zelf (zelfde schermen, zelfde regels): kies het product of de set, en op het onderdeel zet je de print."));
   const open = el("button", "btn btn-primary", "Open de shop in de Brooks-app"); open.type = "button";
   open.onclick = () => window.cad.openApp();
-  c.append(open);
+  const orow = el("div", "row2"); orow.append(open); c.append(orow);
   if (!cwd) { c.append(el("p", "", "Kies links een project om de bestanden van je versie hier te zien.")); return; }
   const proj = await window.cad.proj.load(cwd);
   const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
   const f = card(v ? `Bestanden van ${proj.name} v${v.n}` : "Nog geen versie");
+  f.classList.add("stack");
   if (!v) return;
   const dir = `${cwd}/.brooks-cad/v${v.n}`;
   for (const name of [...v.files.threemf, ...v.files.f3d]) {
-    const b = el("button", "btn btn-accent", "Toon in Finder: " + name); b.type = "button";
+    const b = el("button", "btn btn-ghost", "Toon in Finder: " + name); b.type = "button";
     b.onclick = () => window.cad.reveal(`${dir}/${name}`);
     f.append(b);
   }
-  f.append(el("p", "", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
+  f.append(el("p", "hint", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app."));
 }
 
 // Last: openChat calls show(), which needs the consts above (calling it earlier threw and left the saved chat empty).

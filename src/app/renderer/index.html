@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="nl" class="force-light">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; script-src 'self'">
 <title>Brooks CAD</title>
 <link rel="stylesheet" href="brooks-measures.css">
 <link rel="stylesheet" href="brooks-kit.css">
-<link rel="stylesheet" href="kit-bridge.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,17 +14,17 @@
 <main class="app-main">
 <header class="phone-top"><h1>Brooks CAD</h1></header>
 <header class="mac-bar"><h1>Brooks CAD</h1><button id="versies" type="button" class="btn btn-sm btn-ghost" hidden>Versies</button><button id="new" type="button" class="btn btn-sm btn-ghost">Wis deze chat</button></header>
-<div class="page-body"><div id="log" aria-live="polite"></div><section id="panel" hidden></section>
-<div id="ask" hidden>
+<div class="page">
+<div class="cards" id="panel" hidden></div>
+<aside class="kees" aria-label="Kees">
+<div id="log" class="kees-log" aria-live="polite"></div>
+<div id="ask" class="notice stack" hidden>
   <p id="ask-text"></p>
-  <button id="ask-no" type="button" class="btn btn-accent">Nee</button>
-  <button id="ask-yes" type="button" class="btn btn-primary">Ja</button>
+  <div class="row2"><button id="ask-no" type="button" class="btn btn-ghost">Nee</button><button id="ask-yes" type="button" class="btn btn-primary">Ja</button></div>
 </div>
-<form id="form">
-  <textarea id="input" rows="1" placeholder="Vraag Kees" autofocus></textarea>
-  <button id="go" type="submit" class="btn btn-primary">Stuur</button>
-  <button id="stop" type="button" class="btn btn-accent" hidden>Stop</button>
-</form></div>
+<form id="form" class="chat-bar"><textarea id="input" class="chat-bar-field" rows="1" placeholder="Vraag Kees" aria-label="Vraag Kees" autofocus></textarea><button id="go" type="submit" class="send-capsule" data-round aria-label="Stuur">&uarr;</button><button id="stop" type="button" class="send-capsule" data-round aria-label="Stop" hidden>&#9632;</button></form>
+</aside>
+</div>
 </main>
 </div>
 <div class="dock"><nav class="hand-bar" aria-label="Primair"><a class="hand-tab hand-tab-on" href="#" data-view="chat"><span class="hand-tab-sign" data-icon="ChatFilled" aria-hidden="true"></span><span class="hand-tab-word">Chat</span></a><a class="hand-tab" href="#" data-view="printer"><span class="hand-tab-sign" data-icon="Printer" aria-hidden="true"></span><span class="hand-tab-word">Printer</span></a><a class="hand-tab" href="#" data-view="filament"><span class="hand-tab-sign" data-icon="Droplet" aria-hidden="true"></span><span class="hand-tab-word">Filament</span></a><a class="hand-tab" href="#" data-view="scan"><span class="hand-tab-sign" data-icon="ScanBarcode" aria-hidden="true"></span><span class="hand-tab-word">Scan</span></a><a class="hand-tab" href="#" data-view="foto"><span class="hand-tab-sign" data-icon="Camera" aria-hidden="true"></span><span class="hand-tab-word">Foto's</span></a></nav></div>

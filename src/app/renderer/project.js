@@ -41,7 +41,7 @@ async function viewProject() {
     if (!steps.length) {
       const b = el("button", "btn btn-primary", "Start de deurbak-route"); b.type = "button";
       b.onclick = async () => { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); };
-      body.append(el("p", "", "Nog geen stappen in dit project."), b);
+      body.append(el("p", "hint", "Nog geen stappen in dit project."), b);
     } else {
       const ol = el("ol", "steps-list");
       const cur = now();
@@ -57,11 +57,11 @@ async function viewProject() {
       const go = el("button", "btn btn-primary", cur < 0 ? "Alle stappen klaar" : "Klopt, ga door"); go.type = "button";
       go.disabled = cur < 0;
       go.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
-      body.append(go);
+      const srow = el("div", "row2 below"); srow.append(go); body.append(srow);
       const undo = el("button", "btn btn-sm btn-ghost", "Stap terug"); undo.type = "button";
       undo.disabled = !steps.some((s) => s.done);
       undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
-      body.append(undo);
+      srow.append(undo);
     }
     host.append(c);
   }
@@ -70,31 +70,33 @@ async function viewProject() {
   function printCard(host) {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Bewerken en printen"));
     const body = el("div", "panel-body"); c.append(body); host.append(c);
-    const note = el("div", "notice"); note.hidden = true;
+    const note = el("div", "notice stack"); note.hidden = true;
     const fusion = el("button", "btn btn-ghost", "Open in Fusion"); fusion.type = "button";
     fusion.onclick = async () => {
       const r = await window.cad.fusionOpen(cwd);
       note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
       note.append(el("p", "", r.error + " Kies het .f3d-bestand: het wordt gekopieerd, het origineel blijft."));
-      const f = el("input"); f.type = "file"; f.accept = ".f3d,.f3z";
+      const f = el("input", "field wide"); f.type = "file"; f.accept = ".f3d,.f3z";
       f.onchange = async () => { const v = await ensureVersion(); if (f.files[0]) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f.files[0]))) ?? proj; draw(); };
       note.append(f);
     };
     const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
     exp.hidden = !latestV()?.files.f3d.length;
     exp.onclick = async () => ask(await window.cad.prompt.export(cwd));
-    const mat = el("input", "field"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
+    const mat = el("input", "field wide"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
     mat.oninput = () => { material = mat.value.trim(); };
     // Which file to print: every .3mf / .f3d of every version, newest first (deel 1, deel 2 ...).
-    const pick = el("select", "field"); pick.setAttribute("aria-label", "Bestand om te printen");
+    const pick = el("select", "field wide"); pick.setAttribute("aria-label", "Bestand om te printen");
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
     pick.hidden = pick.options.length < 2;
     const proef = el("button", "btn btn-primary", "Proefprint klaarzetten (PLA)"); proef.type = "button";
     proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef", undefined, pick.value || undefined));
     const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
     echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim(), pick.value || undefined));
-    body.append(fusion, exp, note, el("div", "section-label", "Printen"), pick, proef, echt, mat,
-      el("p", "draw-hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
+    const erow = el("div", "row2"); erow.append(fusion, exp);
+    const prow = el("div", "row2"); prow.append(proef, echt);
+    body.append(erow, note, el("div", "section-label", "Printen"), pick, prow, mat,
+      el("p", "hint", "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print."));
   }
 
   // ---- Reaction on the print, then the next version ----
@@ -102,7 +104,7 @@ async function viewProject() {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Hoe ging de print?"));
     const body = el("div", "panel-body"); c.append(body); host.append(c);
     const v = latestV();
-    const t = el("textarea", "field"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
+    const t = el("textarea", "field wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
     t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
     t.onchange = async () => { const w = await ensureVersion(); proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value }); };
     const next = el("button", "btn btn-primary", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";
@@ -120,10 +122,11 @@ async function viewProject() {
   function finishCard(host) {
     const c = el("section", "panel"); c.append(el("div", "panel-head", "Afwerking en materiaal"));
     const body = el("div", "panel-body"); c.append(body); host.append(c);
-    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); body.append(b); };
+    const brow = el("div", "row2"); body.append(brow);
+    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); brow.append(b); };
     btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
     body.append(el("div", "section-label", "Kleur matchen"));
-    const f = el("input"); f.type = "file"; f.accept = "image/*"; f.setAttribute("aria-label", "Foto voor kleur");
+    const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*"; f.setAttribute("aria-label", "Foto voor kleur");
     f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };
     body.append(f);
   }
@@ -132,11 +135,11 @@ async function viewProject() {
   async function preview3d(body) {
     window.brooksViewer?.dispose();
     const box = el("div", "viewer"); body.append(box);
-    const msg = el("div", "notice"); msg.hidden = true; body.append(msg);
+    const msg = el("p", "notice"); msg.hidden = true; body.append(msg);
     const r = await window.cad.mesh.load(cwd);
     if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
     const size = window.brooksViewer.show(box, r.positions);
-    body.append(el("p", "draw-hint", `Voorbeeld van v${r.version}: ${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
+    body.append(el("p", "hint below", `Voorbeeld van v${r.version}: ${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
   }
 
   // ---- Drawing ----
@@ -147,7 +150,7 @@ async function viewProject() {
     const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     if (!d.url) {
       body.append(el("p", "", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
-      const f = el("input"); f.type = "file"; f.accept = "image/*"; f.onchange = pickImage(f);
+      const f = el("input", "field wide"); f.type = "file"; f.accept = "image/*"; f.onchange = pickImage(f);
       body.append(f);
       return;
     }
@@ -159,13 +162,11 @@ async function viewProject() {
     }
     body.append(seg);
     if (show3d) { preview3d(body); return; }
-    body.append(el("p", "draw-hint", "Maten uit het model staan aan de rand: sleep elk bolletje naar zijn maatlijn. Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
+    body.append(el("p", "hint below", "Maten uit het model staan aan de rand: sleep elk bolletje naar zijn maatlijn. Dubbelklik een maat = aanpassen. Klik of rechtermuis = notitie, meteen typen. Sleep een maat naar de goede plek. Cirkel = omcirkelen. Lege plek = nieuwe maat."));
     const wrap = el("div", "draw"); body.append(wrap);
-    const tools = el("div", "draw-tools"); wrap.append(tools);
-    for (const [id, icon, label] of [["meet", "FilePenLine", "Maten"], ["notitie", "Pencil", "Notitie"], ["cirkel", "PenTool", "Cirkel"]]) {
-      const b = el("button", "round-btn", ""); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
-      if (tool === id) b.setAttribute("aria-pressed", "true");
-      b.innerHTML = window.brooksIcon(icon, { size: 18 });
+    const tools = el("div", "segmented below"); tools.setAttribute("role", "tablist"); tools.setAttribute("aria-label", "Gereedschap"); body.insertBefore(tools, wrap);
+    for (const [id, , label] of [["meet", "", "Maten"], ["notitie", "", "Notitie"], ["cirkel", "", "Cirkel"]]) {
+      const b = el("button", tool === id ? "is-active" : "", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tool === id));
       b.onclick = () => { tool = id; draw(); };
       tools.append(b);
     }
@@ -238,9 +239,9 @@ async function viewProject() {
       closeBox();
       const b = popover(m.x, m.y, `Maat: ${m.label}`);
       const row = el("div", "draw-edit");
-      const minus = el("button", "round-btn", "−"); minus.type = "button"; minus.setAttribute("aria-label", "Min 0,1");
-      const plus = el("button", "round-btn", "+"); plus.type = "button"; plus.setAttribute("aria-label", "Plus 0,1");
-      const v = el("input", "draw-value"); v.type = "number"; v.step = "0.1"; v.value = m.history.at(-1).value; v.setAttribute("aria-label", "Maat in mm");
+      const minus = el("button", "btn btn-sm btn-ghost", "−"); minus.type = "button"; minus.setAttribute("aria-label", "Min 0,1");
+      const plus = el("button", "btn btn-sm btn-ghost", "+"); plus.type = "button"; plus.setAttribute("aria-label", "Plus 0,1");
+      const v = el("input", "field draw-value"); v.type = "number"; v.step = "0.1"; v.value = m.history.at(-1).value; v.setAttribute("aria-label", "Maat in mm");
       row.append(minus, v, el("span", "", m.unit), plus); b.append(row);
       const step = (dx) => { v.value = (Math.round((Number(v.value) + dx) * 10) / 10).toString(); };
       minus.onclick = () => step(-0.1); plus.onclick = () => step(0.1);
@@ -274,9 +275,9 @@ async function viewProject() {
       b.append(name, val, ok); name.focus();
     }
     function popover(x, y, title) {
-      const b = el("div", "panel draw-pop"); b.id = "draw-pop";
-      b.style.left = Math.min(x, 55) + "%"; b.style.top = Math.min(y + 4, 65) + "%";
-      b.append(el("div", "section-label", title)); stage.append(b); return b;
+      const pop = el("div", "panel draw-pop"); pop.id = "draw-pop";
+      pop.style.left = Math.min(x, 55) + "%"; pop.style.top = Math.min(y + 4, 65) + "%";
+      const b = el("div", "panel-body draw-pop-body"); b.append(el("div", "section-label", title)); pop.append(b); stage.append(pop); return b;
     }
     function closeBox() { document.getElementById("draw-pop")?.remove(); }
 
@@ -292,12 +293,12 @@ async function viewProject() {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
       toChat(prompt);
     };
-    const swap = el("input"); swap.type = "file"; swap.accept = "image/*"; swap.setAttribute("aria-label", "Andere tekening kiezen"); swap.onchange = pickImage(swap);
+    const swap = el("input", "field"); swap.type = "file"; swap.accept = "image/*"; swap.setAttribute("aria-label", "Andere tekening kiezen"); swap.onchange = pickImage(swap);
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;
     read.onclick = () => toChat(`Lees de maten die op de maattekening staan en zet ze als lijst in de chat (alleen wat je echt leest, niets verzinnen). Ik zet ze zelf op de tekening: ${cwd}/.brooks-cad/maattekening.png`);
     const model = el("button", "btn btn-ghost", "Maten uit het model"); model.type = "button";
-    const msg = el("div", "notice"); msg.hidden = true;
+    const msg = el("p", "notice"); msg.hidden = true;
     model.onclick = async () => {
       const r = await window.cad.drawing.fromModel(cwd);
       if (r.ok) { d = await window.cad.drawing.load(cwd); draw(); return; }
