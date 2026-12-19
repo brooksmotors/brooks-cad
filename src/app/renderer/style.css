@@ -31,6 +31,9 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 @media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
   #sections:not([hidden]) { display: flex; margin: var(--sp-8) var(--sp-16); }
   body[data-view="project"] #stage { order: 0; width: auto; border-left: 0; flex: 1 1 0; }
+  /* the page runs to the bottom of the screen; the floating tab bar sits on top, so the content keeps room under it */
+  body[data-view="project"] .app-main { height: 100vh; padding-bottom: 0; }
+  body[data-view="project"] #panel, body[data-view="project"] .kees { padding-bottom: calc(var(--sp-96) + var(--sp-8)); }
   body[data-view="project"][data-sec="chat"] #stage, body[data-view="project"]:not([data-sec="chat"]) .kees { display: none; }
   body[data-view="project"][data-sec="3d"] #panel > :not([data-sec="3d"]), body[data-view="project"][data-sec="bestanden"] #panel > :not([data-sec="bestanden"]), body[data-view="project"][data-sec="stappen"] #panel > :not([data-sec="stappen"]) { display: none; }
 }
