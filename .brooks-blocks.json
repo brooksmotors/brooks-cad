@@ -22,7 +22,6 @@
   "icons": {
     "file": "src/app/renderer/brooks-icons.js",
     "names": [
-      "ChatFilled",
       "Printer",
       "Droplet",
       "ScanBarcode",
@@ -38,7 +37,8 @@
       "Plus",
       "ChevronLeft",
       "Search",
-      "Paperclip"
+      "Paperclip",
+      "MessageCircle"
     ]
   },
   "format": {
