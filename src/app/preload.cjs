@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("cad", {
   spoolSet: (sp, grams, used, tag) => ipcRenderer.invoke("spool:set", sp, grams, used, tag),
   usageList: () => ipcRenderer.invoke("usage:list"),
   filament: () => ipcRenderer.invoke("filament:list"),
+  meName: () => ipcRenderer.invoke("me:name"),
   phoneStart: () => ipcRenderer.invoke("phone:start"),
   pathOf: (file) => webUtils.getPathForFile(file),
   proj: {

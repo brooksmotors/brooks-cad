@@ -50,6 +50,16 @@ function thumbOf(it) {
   return t;
 }
 
+// The time of a row, as the app writes it: the clock today, "Gisteren", the weekday this week, else the date. Real file times only.
+function whenLabel(ms) {
+  if (!ms) return "";
+  const d = new Date(ms), now = new Date(), day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const gap = Math.round((day(now) - day(d)) / 864e5);
+  if (gap <= 0) return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  if (gap === 1) return "Gisteren";
+  if (gap < 7) return d.toLocaleDateString("nl-NL", { weekday: "short" }).replace(".", "");
+  return d.toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", "");
+}
 // Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
 async function loadSide() {
   const { projects, builds } = await window.cad.projects();
@@ -63,8 +73,10 @@ async function loadSide() {
       const body = document.createElement("span"); body.className = "row-body";
       const top = document.createElement("span"); top.className = "row-top";
       const nm = document.createElement("span"); nm.className = "row-title"; nm.textContent = it.name; top.append(nm);
+      const tm = document.createElement("span"); tm.className = "row-time"; tm.textContent = whenLabel(it.at); top.append(tm);
       const bottom = document.createElement("span"); bottom.className = "row-bottom";
       const line = document.createElement("span"); line.className = "row-line"; line.textContent = isBuild ? "Klaar om te printen" : "Project"; bottom.append(line);
+      if (isBuild) { const bd = document.createElement("span"); bd.className = "badge badge-success"; bd.textContent = "Klaar"; bottom.append(bd); }
       body.append(top, bottom); b.append(body);
       b.onclick = () => {
         if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
@@ -76,6 +88,11 @@ async function loadSide() {
   window.syncChatSearch?.();
 }
 loadSide();
+// The general chat's time and the round initial of the Mac account in the strip: both real.
+async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); }
+stampGeneral();
+window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"); if (me && n) me.textContent = n.slice(0, 1).toUpperCase(); });
+window.addEventListener("cad-done", stampGeneral);
 // Search chats: the kit search field shows from 6 chats up, like the app's lists.
 {
   const wrap = document.getElementById("chat-search"), filter = document.getElementById("chat-filter");
