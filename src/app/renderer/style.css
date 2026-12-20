@@ -119,7 +119,10 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
 .ams-lab-ht { flex: none; width: 22%; }
 .ams-lab-pro { display: flex; flex: 1 1 0; }
-.ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: var(--text-caption); line-height: 1.25; }
+.ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font: inherit; font-size: var(--text-caption); line-height: 1.25; color: inherit; background: none; border: 0; padding: var(--sp-4); border-radius: var(--radius-sm); cursor: pointer; } /* own-variant: a slot label is a quiet tap target under its spool */
+.ams-lab:hover { background: var(--sunken); }
+.slot-menu { width: 17.5rem; } /* own-variant: popover width */
+.slot-menu-body { padding: var(--sp-8) var(--sp-12) var(--sp-12); }
 .ams-lab b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-actions { margin: var(--sp-12) 0 0; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-12); } /* own-variant: tiles, two in a row in a narrow window */
