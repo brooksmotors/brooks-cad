@@ -110,17 +110,18 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 @media (width < 48rem) { .pill-text { display: none; } }
 /* glue: Home. The AMS photos with a coloured spool in each slot (spool height = what is left), the library as tiles */
 .ams-wrap { display: flex; align-items: flex-end; gap: var(--sp-8); max-width: 36rem; margin: 0 auto; } /* own-variant: the AMS photos stay a calm size */
-.ams-box { position: relative; flex: 1 1 0; }
-.ams-box-ht { flex: none; width: 22%; }
+.ams-box { position: relative; flex: 1000 1 0; min-width: 0; }
+.ams-box-ht { flex: 331 1 0; transform: translateY(1.1%); } /* own-variant: true size next to the 2 Pro (245 vs 226 mm high); the HT photo has a little air under it */
 .ams-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ams-cover, .ams-reel { position: absolute; }
-.ams-reel { display: flex; align-items: flex-end; box-sizing: border-box; border-inline: var(--sp-4) solid color-mix(in srgb, white 70%, transparent); border-radius: var(--sp-4); } /* own-variant: the reel's flanges are glass-white on the photo */
-.ams-wound { position: relative; width: 100%; border-radius: var(--sp-2); background-color: var(--wound); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); background-image: linear-gradient(90deg, color-mix(in srgb, black 30%, transparent), color-mix(in srgb, white 18%, transparent) 30%, transparent 55%, color-mix(in srgb, black 32%, transparent)), repeating-linear-gradient(0deg, color-mix(in srgb, black 14%, transparent) 0 1px, transparent 1px 3px); } /* own-variant: cylinder shading, a light rim and winding lines make a black or white filament still read as a wound spool */
-.ams-wound::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--sp-4) * -1); height: var(--sp-8); border-radius: 50%; background-color: var(--wound); background-image: linear-gradient(color-mix(in srgb, white 38%, transparent), color-mix(in srgb, white 38%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); } /* own-variant: the top of the wound filament is a lit ellipse */
+.ams-reel { display: flex; align-items: flex-end; box-sizing: border-box; border-inline: var(--sp-4) solid color-mix(in srgb, white 16%, transparent); box-shadow: inset 1px 0 color-mix(in srgb, black 12%, transparent), inset -1px 0 color-mix(in srgb, black 12%, transparent); border-radius: var(--sp-4); } /* own-variant: the reel's flanges are clear, the lid shows through */
+.ams-wound { position: relative; opacity: 0.86; width: 100%; border-radius: var(--sp-4); background-color: color-mix(in srgb, var(--wound) 86%, gray); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); background-image: linear-gradient(90deg, color-mix(in srgb, black 30%, transparent), color-mix(in srgb, white 18%, transparent) 30%, transparent 55%, color-mix(in srgb, black 32%, transparent)), repeating-linear-gradient(0deg, color-mix(in srgb, black 14%, transparent) 0 1px, transparent 1px 3px); } /* own-variant: cylinder shading, a light rim and winding lines make a black or white filament still read as a wound spool */
+.ams-wound::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--sp-4) * -1); height: var(--sp-8); border-radius: 50%; background-color: color-mix(in srgb, var(--wound) 86%, gray); background-image: linear-gradient(color-mix(in srgb, white 38%, transparent), color-mix(in srgb, white 38%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); } /* own-variant: the top of the wound filament is a lit ellipse */
+.ams-box-ht .ams-wound { opacity: 0.96; } /* own-variant: the HT photo has a round hole behind the spool that would show through */
 .ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
-.ams-lab-ht { flex: none; width: 22%; }
-.ams-lab-pro { display: flex; flex: 1 1 0; }
+.ams-lab-ht { flex: 331 1 0; min-width: 0; }
+.ams-lab-pro { display: flex; flex: 1000 1 0; }
 .ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font: inherit; font-size: var(--text-footnote); line-height: 1.25; color: inherit; background: none; border: 0; padding: var(--sp-4); border-radius: var(--radius-sm); cursor: pointer; } /* own-variant: a slot label is a quiet tap target under its spool */
 .ams-lab:hover { background: var(--sunken); }
 .slot-menu { width: 17.5rem; } /* own-variant: popover width */
