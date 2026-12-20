@@ -22,11 +22,11 @@ body:is([data-view="home"], [data-view="printer"], [data-view="filament"], [data
 @media (width < 48rem) { .stage-row { flex-direction: column; } .kees { width: auto; border-left: 0; flex: 1 1 0; } }
 /* glue: project page = one page: list | chat | inspector (preview, files, steps); on a phone the same parts are sections */
 body[data-view="project"] .kees { flex: 1 1 0; width: auto; border-left: 0; }
-body[data-view="project"] #stage { flex: none; order: 2; width: 24rem; overflow: auto; border-left: 1px solid var(--sep); } /* own-variant: inspector column width */
+body[data-view="project"] #stage { flex: none; order: 2; width: var(--side-w, 24rem); overflow: auto; border-left: 1px solid var(--sep); } /* own-variant: inspector column width */
 body[data-view="project"] #panel { max-width: none; padding: var(--sp-16); }
 /* glue: in the inspector the 3D surface is smaller so files and steps stay in view */
 body[data-view="project"] #panel .viewer { height: var(--container-popover); }
-@media (width < 64rem) { body[data-view="project"] #stage { width: 20rem; } body[data-view="project"] #chats { display: none; } } /* own-variant: narrower inspector */
+@media (width < 64rem) { body[data-view="project"] #stage { width: var(--side-w, 20rem); } body[data-view="project"] #chats { display: none; } } /* own-variant: narrower inspector */
 #sections { display: none; }
 @media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
   #sections:not([hidden]) { display: flex; margin: var(--sp-8) var(--sp-16); }
@@ -152,3 +152,13 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 body[data-view="project"] #panel .viewer.is-big, .viewer.is-big { position: fixed; inset: var(--sp-8); z-index: var(--z-sheet, 70); width: auto; height: auto; box-shadow: 0 0 0 1px var(--line), 0 12px 40px color-mix(in srgb, var(--ink) 30%, transparent); } /* own-variant: the full-window picture floats over the page like a sheet */
 /* a round logo that shows the project's 3D model instead of a letter */
 [data-shot][data-shot] { background-size: cover; background-position: center; background-repeat: no-repeat; }
+/* Column grips (Brooks 20 Dec): drag the edge of the list or the inspector to the width you like; remembered; double-click = back to the first width */
+.col-grip { position: relative; flex: none; width: var(--sp-8); margin-inline: calc(var(--sp-4) * -1); z-index: 2; cursor: col-resize; touch-action: none; background: none; border: 0; padding: 0; } /* own-variant: a thin invisible drag edge over the border */
+.col-grip::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 2px; translate: -50% 0; border-radius: 1px; background: var(--accent, var(--ink)); opacity: 0; transition: opacity 120ms; } /* own-variant: a hairline shown while hovering or dragging */
+.col-grip:hover::after, .col-grip:focus-visible::after, .col-grip[data-drag]::after { opacity: 0.5; }
+.col-grip-side { order: 1; display: none; }
+body[data-view="project"] .col-grip-side { display: block; }
+@media (width < 64rem), (height < 500px) { .col-grip { display: none !important; } }
+/* the project name in the chat head turns into a field when tapped (rename in place) */
+#head-name { cursor: text; }
+.head-rename { width: 100%; min-width: var(--sp-96); min-height: 0; box-sizing: border-box; padding: var(--sp-2) var(--sp-8); font: inherit; }
