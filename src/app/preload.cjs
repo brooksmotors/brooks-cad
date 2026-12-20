@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("cad", {
   send: (prompt, sessionId, cwd) => ipcRenderer.send("chat:send", { prompt, sessionId, cwd }),
   loadChat: (key) => ipcRenderer.invoke("chat:load", key),
+  summarizeChat: (key) => ipcRenderer.invoke("chat:summarize", key),
   saveChat: (key, data) => ipcRenderer.invoke("chat:save", key, data),
   printerStatus: () => ipcRenderer.invoke("printer:status"),
   slotsGet: () => ipcRenderer.invoke("slots:get"),
