@@ -1,6 +1,6 @@
 // @ts-nocheck (browser code, checked by running the app)
-// Home (Brooks 20 Dec): the page the app opens on. Filament as the real AMS photos, one way to start something new,
-// and the print library as tiles with a picture of the latest 3D model. The printer pill in the top bar lives here too.
+// Home (Brooks 20 Dec): the page the app opens on. Filament as the real AMS photos (tap a slot to change its spool) and the print
+// library as tiles with a picture of the latest 3D model. Starting a project is not here: that is the "Nieuw project" row in Chat and Kees. The printer pill in the top bar lives here too.
 // Loaded after project.js: it uses el(), card(), openChat(), toChat() and show() from renderer.js.
 // shortcut: no background polling while the printer is idle (every read is a Kees call); a direct printer link can poll for free later.
 (() => {
@@ -45,13 +45,51 @@
   const PRO = { w: 1691, h: 1024, centres: [272, 650, 1030, 1410], top: 70, bottom: 440, width: 330 };
   const HT = { w: 480, h: 967, left: 135, right: 364, top: 90, bottom: 458, display: { x: 100, y: 556, w: 285, h: 66 } };
   const abs = (e, l, t, w, h) => { e.style.setProperty("left", l + "%"); e.style.setProperty("top", t + "%"); e.style.setProperty("width", w + "%"); e.style.setProperty("height", h + "%"); return e; };
+  // A spool in its bay: two flanges (the reel) with the filament wound between them; the wound part is as high as what is left.
+  // An empty slot shows nothing: the product photo is the empty AMS.
   function fill(box, W, H, x, w, top, bottom, slot) {
     if (!slot || !(slot.material || slot.color)) return;
-    const f = slot.remain == null ? 1 : Math.max(0, Math.min(1, slot.remain / 100)), h = (bottom - top) * f;
-    const d = el("div", "ams-fill"); abs(d, (x / W) * 100, ((bottom - h) / H) * 100, (w / W) * 100, (h / H) * 100);
-    d.style.setProperty("background", slot.color || "var(--system-gray)"); box.append(d);
+    const f = slot.remain == null ? 1 : Math.max(0, Math.min(1, slot.remain / 100));
+    const reel = el("div", "ams-reel"); abs(reel, (x / W) * 100, (top / H) * 100, (w / W) * 100, ((bottom - top) / H) * 100);
+    const wound = el("div", "ams-wound"); wound.style.setProperty("height", f * 100 + "%"); wound.style.setProperty("background-color", slot.color || "var(--system-gray)");
+    reel.append(wound); box.append(reel);
   }
-  async function amsPicture(units) {
+  // Tap a slot: pick a spool, type its number, or have Kees read the label photo. The choice is stored per slot (same store as the Printer page).
+  let menu = null;
+  const closeMenu = () => { menu?.remove(); menu = null; };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  document.addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target) && !e.target.closest?.(".ams-lab")) closeMenu(); });
+  const spoolKey = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
+  const spoolName = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
+  async function slotMenu(anchor, title, slotId, spools, slotMap) {
+    closeMenu();
+    menu = el("div", "menu-pop slot-menu"); menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", title);
+    menu.append(el("div", "menu-head", title));
+    const sel = el("select", "field"); sel.setAttribute("aria-label", `Spoel in ${title}`);
+    const none = el("option", "", "Leeg"); none.value = ""; sel.append(none);
+    for (const sp of spools) { const o = el("option", "", spoolName(sp)); o.value = spoolKey(sp); sel.append(o); }
+    sel.value = slotMap[slotId] ?? "";
+    const msg = el("p", "hint", ""); msg.hidden = true;
+    const apply = async (key) => { await window.cad.slotsSet(slotId, key); closeMenu(); show("home"); };
+    sel.onchange = () => apply(sel.value);
+    const num = el("input", "field"); num.placeholder = "Spoelnummer"; num.setAttribute("aria-label", "Spoelnummer"); num.inputMode = "text";
+    num.onkeydown = (e) => {
+      if (e.key !== "Enter" || !num.value.trim()) return;
+      const q = num.value.trim().toLowerCase();
+      const hit = spools.find((sp) => [sp.number, sp.nummer, sp.sku, sp.name].some((v) => v != null && String(v).toLowerCase() === q));
+      if (hit) apply(spoolKey(hit)); else { msg.hidden = false; msg.textContent = "Geen spoel met dit nummer. Kies hierboven uit de lijst of scan het label."; }
+    };
+    const fp = filePick("Label fotograferen", "image/*", `Foto van het label van ${title}`);
+    fp.input.onchange = () => { const f = fp.input.files[0]; if (!f) return; closeMenu(); toChat(`Lees dit filamentlabel en zeg wat het is (merk, materiaal, kleur, nummer): ${window.cad.pathOf(f)}. Het gaat in ${title}.`); };
+    const body = el("div", "stack slot-menu-body"); body.append(sel, num, msg, fp);
+    menu.append(body);
+    const r = anchor.getBoundingClientRect();
+    menu.style.setProperty("left", Math.max(8, Math.min(r.left, innerWidth - 300)) + "px"); menu.style.setProperty("top", r.bottom + 8 + "px");
+    document.body.append(menu);
+    sel.focus();
+  }
+
+  async function amsPicture(units, spools, slotMap) {
     const pics = await window.cad.amsImages();
     const ht = units.find((u) => /HT/i.test(u.name ?? "")), pro = units.find((u) => /pro/i.test(u.name ?? ""));
     const wrap = el("div", "ams-wrap"), labs = el("div", "ams-wrap ams-labels");
@@ -62,25 +100,17 @@
     const cover = el("div", "ams-cover"); abs(cover, (HT.display.x / HT.w) * 100, (HT.display.y / HT.h) * 100, (HT.display.w / HT.w) * 100, (HT.display.h / HT.h) * 100); htBox.append(cover); // the sample display reading is hidden: the real one is unknown until the printer is read
     PRO.centres.forEach((c, i) => fill(proBox, PRO.w, PRO.h, c - PRO.width / 2, PRO.width, PRO.top, PRO.bottom, pro?.slots?.[i]));
     wrap.append(htBox, proBox);
-    const lab = (slot) => { const d = el("div", "ams-lab"); d.append(el("b", "", slot?.material || slot?.color ? (slot.material ?? "Spoel") : "Leeg"), el("span", "set-sub", slot?.remain != null ? slot.remain + "%" : "")); return d; };
-    const l1 = el("div", "ams-lab-ht"); l1.append(lab(ht?.slots?.[0])); const l2 = el("div", "ams-lab-pro"); for (let i = 0; i < 4; i++) l2.append(lab(pro?.slots?.[i]));
+    const lab = (slot, id, i, unit) => {
+      const d = el("button", "ams-lab"); d.type = "button"; const title = `${unit} vak ${i}`; d.setAttribute("aria-label", `${title}: spoel wijzigen`);
+      const chosen = spools.find((sp) => spoolKey(sp) === slotMap[`${id}-${i}`]);
+      d.append(el("b", "", chosen ? spoolName(chosen) : slot?.material || slot?.color ? (slot.material ?? "Spoel") : "Leeg"), el("span", "set-sub", slot?.remain != null ? slot.remain + "%" : ""));
+      d.onclick = () => slotMenu(d, title, `${id}-${i}`, spools, slotMap);
+      return d;
+    };
+    const l1 = el("div", "ams-lab-ht"); l1.append(lab(ht?.slots?.[0], "ht", 1, "AMS HT")); const l2 = el("div", "ams-lab-pro"); for (let i = 0; i < 4; i++) l2.append(lab(pro?.slots?.[i], "pro", i + 1, "AMS 2 Pro"));
     labs.append(l1, l2);
     const has = (s) => !!(s && (s.material || s.color));
     return { wrap, labs, empty: [has(ht?.slots?.[0]) ? null : "AMS HT vak 1", ...[0, 1, 2, 3].map((i) => (has(pro?.slots?.[i]) ? null : `AMS 2 Pro vak ${i + 1}`))].filter(Boolean) };
-  }
-
-  // ---- start something new: one name, then Kees designs it or Fusion
-  async function startProject(name, how) {
-    const r = await window.cad.createProject(name);
-    if (!r.ok) return r;
-    await loadSide();
-    const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === r.path);
-    if (b) b.click();
-    await new Promise((res) => setTimeout(res, 300));
-    toChat(how === "fusion"
-      ? `Nieuw project ${name}. Ik ontwerp dit zelf in Fusion. Open Fusion met een nieuw ontwerp via de Fusion-koppeling en zet de export (.3mf) in de map van versie 1 van dit project. Verzin geen maten.`
-      : `Nieuw project ${name}. Ik wil dit door jou laten ontwerpen. Vraag mij eerst om een foto, schets of maten. Verzin geen maten: alleen uit het model, een meting van mij of een genoemde bron.`);
-    return r;
   }
 
   // ---- the print library: a tile per project, a picture of its latest 3D model
@@ -135,26 +165,13 @@
       fil.append(el("p", "hint", "De AMS is nog niet gelezen."));
       const read = el("button", "btn btn-ghost btn-sm", "Lees de printer"); read.type = "button"; read.onclick = async () => { read.disabled = true; await readPrinter(); show("home"); }; fil.append(read);
     } else {
-      const a = await amsPicture(units);
+      const a = await amsPicture(units, await window.cad.filament(), await window.cad.slotsGet());
       fil.append(a.wrap, a.labs);
       const row = el("div", "row2 lib-actions");
       if (a.empty.length) { const load = el("button", "btn btn-primary btn-sm", `Laad filament (${a.empty[0].replace(/^AMS (HT|2 Pro) /, "")} leeg)`); load.type = "button"; load.title = "Kies welke spoel in dit vak zit"; load.onclick = () => show("printer"); row.append(load); }
       const scan = el("button", "btn btn-ghost btn-sm", "Scan een spoel"); scan.type = "button"; scan.onclick = () => show("scan"); row.append(scan);
       fil.append(row);
     }
-    // Start something new: one name, then Kees or Fusion
-    const nw = card("Begin iets nieuws");
-    nw.append(el("p", "hint", "Eén vraag: wat ga je maken?"));
-    const name = el("input", "field is-wide"); name.placeholder = "Naam, bijv. Deurbak steunbeugel"; name.setAttribute("aria-label", "Naam van een nieuw project");
-    const msg = el("div", "notice", ""); msg.hidden = true;
-    const kees = el("button", "btn btn-primary", "Laat Kees het ontwerpen"), fusion = el("button", "btn btn-ghost", "Ontwerp zelf in Fusion");
-    for (const b of [kees, fusion]) { b.type = "button"; b.disabled = true; }
-    const hint = el("p", "hint", "Vul eerst een naam in.");
-    name.oninput = () => { const ok = !!name.value.trim(); kees.disabled = fusion.disabled = !ok; hint.hidden = ok; msg.hidden = true; };
-    const go2 = (how) => async () => { const r = await startProject(name.value.trim(), how); if (r && !r.ok) { msg.hidden = false; msg.textContent = r.error; } };
-    kees.onclick = go2("kees"); fusion.onclick = go2("fusion");
-    const brow = el("div", "row2"); brow.append(kees, fusion);
-    nw.append(name, msg, brow, hint);
     // Print library
     const lib = el("div", "page-section"); lib.append(el("h2", "group-label", "Printbibliotheek")); const lb = el("div", "lib-body"); lib.append(lb); panel.append(lib);
     await library(lb);
