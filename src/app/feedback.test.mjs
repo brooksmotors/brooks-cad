@@ -32,7 +32,7 @@ test("saved first, then one issue with the feedback label", async () => {
   const run = async (/** @type {string[]} */ a) => { calls.push(a.join(" ")); return a[0] === "issue" ? "https://github.com/brooksmotors/brooks-cad/issues/9\n" : ""; };
   const r = await sendFeedback({ body: "knop werkt niet", shot: JPG, view: "Home" }, { dir, run });
   assert.equal(r.ok, true);
-  assert.ok(calls.some((c) => c.startsWith("issue create") && c.includes("-l feedback")));
+  assert.ok(calls.some((c) => c.startsWith("issue create") && c.includes("-l feedback -l cad")));
   assert.equal((await readdir(dir)).length, 2);
 });
 
