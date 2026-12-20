@@ -109,7 +109,7 @@ window.addEventListener("cad-done", () => {
   row.querySelector(".row-time").textContent = whenLabel(Date.now());
 });
 // Attach: a file or photo goes to Kees by path (the original stays where it is).
-document.getElementById("attach-file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { input.value = `Kijk naar dit bestand: ${window.cad.pathOf(f)}`; fit(); input.focus(); } e.target.value = ""; });
+document.getElementById("attach-file").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { input.value = `Kijk naar dit bestand: ${await window.cad.readablePhoto(window.cad.pathOf(f))}`; fit(); input.focus(); } });
 // New project: one quiet row; a click turns it into the name field, Enter makes the folder under ~/projecten and opens its chat.
 {
   const row = document.createElement("button"); row.type = "button"; row.className = "list-row"; row.id = "new-project-row";
