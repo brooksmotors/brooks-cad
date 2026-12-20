@@ -1,10 +1,10 @@
 {
-  "appCommit": "70021f21b47562265b2ef791b9b3cf27d83fc562",
-  "generatedAt": "2026-12-19T14:39:21Z",
+  "appCommit": "ffaa7c2ad0c9801a04787554653f07fe328aaa56",
+  "generatedAt": "2026-12-19T23:35:25Z",
   "files": {
-    "src/app/renderer/brooks-measures.css": "82e29ab447ac12b33c04f7619b580a2289abc4698efbb004131477a3d5876dbc",
-    "src/app/renderer/brooks-kit.css": "570e368e845619dd3c1563dbee9987f234cfc264e382afc202ec6bbc3dff30e9",
-    "docs/bouwblokken/design-system.md": "b8019250a42499f450ea755868967374be31317658dca834a8571fe20d155f64",
+    "src/app/renderer/brooks-measures.css": "eaea2da128f1db18c5e322cdbf65e915b1c2fcea4b09b22685691ce45917df54",
+    "src/app/renderer/brooks-kit.css": "728ead7bc42412f4ca158554701a581fc05bbacc5a6bff4b20df0b8f6ac8d9ce",
+    "docs/bouwblokken/design-system.md": "3abd14dd9223723c81d7fb94af262f0578c87dcd2c228559bac5f7fc93624f97",
     "docs/bouwblokken/apple-way.md": "f67ee300c843ab3874ffd6614b6b4ef26f266e6c74572448ded687a079546b5a",
     "docs/bouwblokken/house-rules.md": "93b07019df746d1f8099f1a17608e3ad8914649c53d8527582938e174032d43a",
     "docs/bouwblokken/definition-of-10.md": "31d71216117d5fa6c4f1f367f5ca791facb6c9605f10a2de6e313b6c09d4c684",
@@ -31,6 +31,8 @@
     "scripts/check-shell.mjs": "2e229014fae3fca5c14c62bba5af4a408b2165ba47a78e04948f576b681ad882",
     "scripts/check-nav.mjs": "d06c90f505a38d9cd1db426fe7d10d58d1179238be042f58e8556eb599fa1f07",
     "scripts/check-kit-use.mjs": "60f21f7e1dc8f031d6e364bc5e8f89cdf9512bce4411ee44d5d1bf548572c845",
+    "scripts/check-handover.mjs": "58545cbcefbd8035577d6532fdbb7043dc35cba12f1e070086068c6ba06bc1ff",
+    "scripts/poka-yoke-walk.mjs": "e72444acee9d72d3becd55ba600f8976170ba20d2832c338de15b66328beb4f4",
     "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
 }

@@ -75,5 +75,7 @@
   },
   "ui": {
     "file": "src/app/renderer/brooks-ui.js"
-  }
+  },
+  "handover": true,
+  "starter": "docs/bouwblokken/brooks-kit-starter.html"
 }
