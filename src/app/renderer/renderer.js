@@ -36,7 +36,7 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
 function thumbOf(it) {
   const t = document.createElement("span"); t.className = "row-avatar";
-  if (!it.thumb) { t.textContent = (it.name || "?").slice(0, 1).toUpperCase(); return t; }
+  if (!it.thumb) { t.textContent = (it.name || "?").slice(0, 1).toUpperCase(); (window.brooksModelThumb ?? ((p, n) => (window.thumbWait ??= []).push([p, n])))(it.path, t); return t; } // a project without a drawing shows its 3D model
   t.style.backgroundImage = `url("${it.thumb}")`;
   let pop;
   const out = () => { pop?.remove(); pop = null; };
@@ -415,7 +415,7 @@ async function show(view) {
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
-  const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
+  const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
   document.getElementById("new").hidden = !chatView;

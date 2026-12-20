@@ -150,3 +150,5 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .fb-line { width: 100%; box-sizing: border-box; resize: vertical; }
 /* 3D picture at full window size (the "Groot scherm" button): the viewer's own box grows over the page */
 body[data-view="project"] #panel .viewer.is-big, .viewer.is-big { position: fixed; inset: var(--sp-8); z-index: var(--z-sheet, 70); width: auto; height: auto; box-shadow: 0 0 0 1px var(--line), 0 12px 40px color-mix(in srgb, var(--ink) 30%, transparent); } /* own-variant: the full-window picture floats over the page like a sheet */
+/* a round logo that shows the project's 3D model instead of a letter */
+[data-shot][data-shot] { background-size: cover; background-position: center; background-repeat: no-repeat; }
