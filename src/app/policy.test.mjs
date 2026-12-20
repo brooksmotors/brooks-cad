@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { decide } from "./policy.mjs";
 
-test("reads run, writes and shell ask", () => {
+test("reads run, writes and unsafe shell ask; a harmless shell runs (safe-shell.test.mjs)", () => {
   assert.equal(decide("Read").decision, "allow");
   assert.equal(decide("Edit").decision, "ask");
-  assert.equal(decide("Bash", { command: "ls" }).decision, "ask");
+  assert.equal(decide("Bash", { command: "ls" }).decision, "allow");
+  assert.equal(decide("Bash", { command: "mv a b" }).decision, "ask");
 });
 test("print start is always denied", () => {
   assert.equal(decide("mcp__bambu-printer__start_print_job").decision, "deny");

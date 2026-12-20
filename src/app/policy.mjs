@@ -3,6 +3,7 @@
  * What the chat may do on its own, what it must ask, and what it never does (AGENTS.md locks).
  * Pure, so it is tested without Electron or a login.
  */
+import { safeShell } from "./safe-shell.mjs";
 
 /** Tools that only read: no question. */
 const READ_ONLY = new Set(["Read", "Glob", "Grep", "WebSearch", "WebFetch", "TodoWrite"]);
@@ -24,7 +25,7 @@ export function decide(tool, input = {}) {
   if (tool === "Bash") {
     const cmd = String(input.command ?? "");
     if (BAD_SHELL.test(cmd)) return { decision: "deny", reason: "Dit commando raakt originelen of merget met de hand." };
-    return { decision: "ask" };
+    return safeShell(cmd) ? { decision: "allow" } : { decision: "ask" };
   }
   // Fusion/Bambu read tools are named *read*/*status*/*list*: allowed; everything else asks.
   if (tool.startsWith("mcp__") && /__(?:\w*_)?(?:read|status|list|get|info)\w*$/i.test(tool)) return { decision: "allow" };

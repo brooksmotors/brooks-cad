@@ -182,10 +182,24 @@ form.addEventListener("submit", (e) => {
   input.value = ""; fit();
   bubble = null;
   busy(true);
-  window.cad.send(prompt, sessionId, cwd ? cwd : undefined);
+  // after a summary there is no Claude session: the written summary goes in front of the first message, once
+  const lead = !sessionId && transcript[0]?.cls === "summary" ? `Samenvatting van het eerdere gesprek:\n${transcript[0].text}\n\nNieuw bericht: ` : "";
+  window.cad.send(lead + prompt, sessionId, cwd ? cwd : undefined);
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
+// Summarise: Kees writes it, the long chat is replaced by it (asks first, names the chat; a failure changes nothing).
+async function summarizeChat() {
+  if (transcript.length < 6) return;
+  const who = key === "general" ? "de algemene chat" : `de chat van ${nameOfProject(key)}`;
+  if (!(await brooksConfirm({ title: `${who[0].toUpperCase() + who.slice(1)} samenvatten?`, message: "Kees schrijft een samenvatting. Het lange gesprek wordt daarmee vervangen.", ok: "Samenvatten" }))) return;
+  busy(true); const note = add("tool", "Kees vat het gesprek samen…");
+  const r = await window.cad.summarizeChat(key);
+  busy(false);
+  if (!r?.ok) { note.remove(); transcript.pop(); add("ai err", r?.error || "Samenvatten lukte niet. Het gesprek is niet veranderd."); return; }
+  transcript = r.log; sessionId = undefined; log.textContent = ""; bubble = null;
+  for (const m of transcript) paint(m.cls, m.text);
+}
 // The ⋯ button in the top bar: a menu with the destructive "Chat wissen" (asks first, cannot be undone).
 async function clearChat() { if (transcript.length && !(await brooksConfirm({ title: key === "general" ? "De algemene chat wissen?" : `De chat van ${nameOfProject(key)} wissen?`, message: "Dit kan niet terug.", ok: "Wis", danger: true }))) return; sessionId = undefined; transcript = []; log.textContent = ""; save(); }
 {
@@ -198,7 +212,11 @@ async function clearChat() { if (transcript.length && !(await brooksConfirm({ ti
     row.insertAdjacentHTML("afterbegin", window.brooksIcon("Trash", { size: 18 })); const t = document.createElement("span"); t.textContent = "Chat wissen"; row.append(t);
     row.disabled = !transcript.length; // nothing to wipe: the item waits
     row.onclick = () => { close(); clearChat(); };
-    menu.append(row); const rc = btn.getBoundingClientRect(); menu.style.top = rc.bottom + 8 + "px"; menu.style.right = window.innerWidth - rc.right + "px";
+    const sum = document.createElement("button"); sum.type = "button"; sum.className = "menu-row"; sum.setAttribute("role", "menuitem"); sum.id = "sum-row";
+    sum.insertAdjacentHTML("afterbegin", window.brooksIcon("Sparkles", { size: 18 })); const st = document.createElement("span"); st.textContent = "Chat samenvatten"; sum.append(st);
+    sum.disabled = transcript.length < 6; sum.title = sum.disabled ? "Te kort om samen te vatten" : "Kees schrijft een samenvatting; het lange gesprek verdwijnt";
+    sum.onclick = () => { close(); summarizeChat(); };
+    menu.append(sum, row); const rc = btn.getBoundingClientRect(); menu.style.top = rc.bottom + 8 + "px"; menu.style.right = window.innerWidth - rc.right + "px";
     document.body.append(menu); btn.setAttribute("aria-expanded", "true");
   });
   document.addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target) && !btn.contains(e.target)) close(); });

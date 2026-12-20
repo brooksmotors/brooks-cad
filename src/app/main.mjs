@@ -11,6 +11,7 @@ import { parseStatus, STATUS_PROMPT } from "./status.mjs";
 import { parseGrams, deduct, spoolKey } from "./spools.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
+import { summaryPrompt, summaryLog } from "./summarize.mjs";
 import { isCadProject } from "./cad-folder.mjs";
 import * as V from "./versions.mjs";
 import * as D from "./drawing.mjs";
@@ -57,6 +58,18 @@ ipcMain.handle("chat:load", async (_e, key) => {
 ipcMain.handle("chat:save", async (_e, key, data) => {
   await mkdir(join(app.getPath("userData"), "chats"), { recursive: true });
   await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: data.sessionId ?? null, log: compactLog(data.log ?? []) }));
+});
+
+// "Chat samenvatten": Kees writes a good summary, the long chat (and its Claude session) is replaced by it. The summary goes along with the next message.
+ipcMain.handle("chat:summarize", async (_e, key) => {
+  try {
+    const chat = JSON.parse(await readFile(chatFile(String(key)), "utf8"));
+    const text = (await askOnce(summaryPrompt(chat.log ?? []), "sonnet")).trim();
+    if (text.length < 40) return { ok: false, error: "Geen bruikbare samenvatting. Het gesprek is niet veranderd." };
+    const log = summaryLog(text);
+    await writeFile(chatFile(String(key)), JSON.stringify({ sessionId: null, log }));
+    return { ok: true, log };
+  } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
 
 // Printer panel: one read-only question to Claude, only when Brooks presses "Ververs" (no polling, no tokens otherwise).
@@ -139,7 +152,7 @@ const runGh = (args, stdin) => new Promise((resolve, reject) => {
   c.stdin.end(stdin ?? "");
 });
 ipcMain.handle("feedback:send", async (_e, { body, shot, view }) => {
-  try { return await sendFeedback({ body, shot, view }, { dir: join(ROOT, "brooks-cad-feedback"), run: runGh }); }
+  try { return await sendFeedback({ body, shot, view }, { dir: join(app.getPath("userData"), "feedback"), run: runGh }); }
   catch (err) { return { ok: false, issue: null, saved: "", error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
 

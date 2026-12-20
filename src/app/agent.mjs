@@ -70,15 +70,16 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
 /**
  * One read-only question (printer status): no resume, no writes. Anything that is not a read is refused.
  * @param {string} prompt
+ * @param {"haiku" | "sonnet" | "opus"} [model]
  * @returns {Promise<string>}
  */
-export async function askOnce(prompt) {
+export async function askOnce(prompt, model) {
   let out = "";
   const q = query({
     prompt,
     options: {
       cwd: join(homedir(), "projecten"),
-      model: pickModel("status"),
+      model: model ?? pickModel("status"),
       pathToClaudeCodeExecutable: claudeBinary(),
       settingSources: ["user"],
       permissionMode: "default",
