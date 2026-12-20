@@ -45,11 +45,14 @@
   const PRO = { w: 1691, h: 1024, centres: [272, 650, 1030, 1410], top: 70, bottom: 440, width: 330 };
   const HT = { w: 480, h: 967, left: 135, right: 364, top: 90, bottom: 458, display: { x: 100, y: 556, w: 285, h: 66 } };
   const abs = (e, l, t, w, h) => { e.style.setProperty("left", l + "%"); e.style.setProperty("top", t + "%"); e.style.setProperty("width", w + "%"); e.style.setProperty("height", h + "%"); return e; };
+  // A spool in its bay: two flanges (the reel) with the filament wound between them; the wound part is as high as what is left.
+  // An empty slot shows nothing: the product photo is the empty AMS.
   function fill(box, W, H, x, w, top, bottom, slot) {
     if (!slot || !(slot.material || slot.color)) return;
-    const f = slot.remain == null ? 1 : Math.max(0, Math.min(1, slot.remain / 100)), h = (bottom - top) * f;
-    const d = el("div", "ams-fill"); abs(d, (x / W) * 100, ((bottom - h) / H) * 100, (w / W) * 100, (h / H) * 100);
-    d.style.setProperty("background", slot.color || "var(--system-gray)"); box.append(d);
+    const f = slot.remain == null ? 1 : Math.max(0, Math.min(1, slot.remain / 100));
+    const reel = el("div", "ams-reel"); abs(reel, (x / W) * 100, (top / H) * 100, (w / W) * 100, ((bottom - top) / H) * 100);
+    const wound = el("div", "ams-wound"); wound.style.setProperty("height", f * 100 + "%"); wound.style.setProperty("background-color", slot.color || "var(--system-gray)");
+    reel.append(wound); box.append(reel);
   }
   // Tap a slot: pick a spool, type its number, or have Kees read the label photo. The choice is stored per slot (same store as the Printer page).
   let menu = null;

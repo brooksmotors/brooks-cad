@@ -109,12 +109,13 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .pill-printer[data-tone="off"] .pill-text { color: var(--stone); } /* own-variant: not read yet = quiet */
 @media (width < 48rem) { .pill-text { display: none; } }
 /* glue: Home. The AMS photos with a coloured spool in each slot (spool height = what is left), the library as tiles */
-.ams-wrap { display: flex; align-items: flex-end; gap: var(--sp-8); max-width: 28rem; margin: 0 auto; } /* own-variant: the AMS photos stay a calm size */
+.ams-wrap { display: flex; align-items: flex-end; gap: var(--sp-8); max-width: 36rem; margin: 0 auto; } /* own-variant: the AMS photos stay a calm size */
 .ams-box { position: relative; flex: 1 1 0; }
 .ams-box-ht { flex: none; width: 22%; }
 .ams-img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ams-fill, .ams-cover { position: absolute; }
-.ams-fill { opacity: 0.84; border-radius: var(--radius-sm); }
+.ams-cover, .ams-reel { position: absolute; }
+.ams-reel { display: flex; align-items: flex-end; box-sizing: border-box; border-inline: var(--sp-4) solid color-mix(in srgb, white 70%, transparent); border-radius: var(--sp-4); } /* own-variant: the reel's flanges are glass-white on the photo */
+.ams-wound { width: 100%; border-radius: var(--sp-2); background-image: linear-gradient(90deg, color-mix(in srgb, black 32%, transparent), transparent 24%, transparent 76%, color-mix(in srgb, black 32%, transparent)), repeating-linear-gradient(0deg, color-mix(in srgb, black 14%, transparent) 0 1px, transparent 1px 3px); } /* own-variant: cylinder shading and winding lines make the filament read as a wound spool */
 .ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
 .ams-lab-ht { flex: none; width: 22%; }
