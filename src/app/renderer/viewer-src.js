@@ -45,9 +45,16 @@ window.brooksViewer = {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(mid); controls.enableDamping = true; controls.update();
     let stopped = false;
-    const loop = () => { if (stopped) return; if (!container.isConnected) { window.brooksViewer.dispose(); return; } controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
+    // The surface follows its box every frame (cheap): a ResizeObserver alone missed the jump to the full-window view on the real Mac, so the picture stayed left of centre.
+    let lw = w, lh = h;
+    const resize = () => {
+      const nw = container.clientWidth, nh = container.clientHeight;
+      if (!nw || !nh || (nw === lw && nh === lh)) return;
+      lw = nw; lh = nh; renderer.setPixelRatio(window.devicePixelRatio || 1); renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix();
+    };
+    const loop = () => { if (stopped) return; if (!container.isConnected) { window.brooksViewer.dispose(); return; } resize(); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
     loop();
-    const ro = new ResizeObserver(() => { const nw = container.clientWidth, nh = container.clientHeight; if (nw && nh) { renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix(); } });
+    const ro = new ResizeObserver(resize);
     ro.observe(container);
     // Fit = the first view again; zoom(k) moves the camera k times as far from the part (k < 1 = closer)
     const toFit = () => { camera.position.copy(mid).addScaledVector(home, fit()); controls.target.copy(mid); controls.update(); };
