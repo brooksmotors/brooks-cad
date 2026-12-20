@@ -6,6 +6,7 @@ import { homedir, userInfo } from "node:os";
 import { readdir, readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { runTurn, askOnce } from "./agent.mjs";
 import { startPhoneServer } from "./phone.mjs";
+import { readablePhoto } from "./photo.mjs";
 import { parseStatus, STATUS_PROMPT } from "./status.mjs";
 import { parseGrams, deduct, spoolKey } from "./spools.mjs";
 import QRCode from "qrcode";
@@ -138,8 +139,10 @@ ipcMain.handle("filament:list", async () => {
 // Phone photos: a small server on the home wifi, started when the Foto tab asks, shown as a QR.
 /** @type {{ url: string | null, close: () => void } | null} */
 let phone = null;
+const photoDir = () => join(app.getPath("userData"), "foto");
+ipcMain.handle("photo:readable", (_e, file) => readablePhoto(String(file), photoDir()));
 ipcMain.handle("phone:start", async () => {
-  const p = (phone ??= await startPhoneServer((file) => win?.webContents.send("chat:event", { type: "photo", file })));
+  const p = (phone ??= await startPhoneServer(async (file) => { const f = await readablePhoto(file, photoDir()); win?.webContents.send("chat:event", { type: "photo", file: f }); }));
   return { url: p.url, qr: p.url ? await QRCode.toDataURL(p.url, { margin: 1, width: 220 }) : null };
 });
 app.on("before-quit", () => phone?.close());

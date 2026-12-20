@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("cad", {
   meName: () => ipcRenderer.invoke("me:name"),
   phoneStart: () => ipcRenderer.invoke("phone:start"),
   pathOf: (file) => webUtils.getPathForFile(file),
+  readablePhoto: (path) => ipcRenderer.invoke("photo:readable", path),
   proj: {
     load: (p) => ipcRenderer.invoke("proj:load", p),
     rename: (p, name) => ipcRenderer.invoke("proj:rename", p, name),
