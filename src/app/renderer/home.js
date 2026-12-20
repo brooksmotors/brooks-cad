@@ -51,7 +51,7 @@
     if (!slot || !(slot.material || slot.color)) return;
     const f = slot.remain == null ? 1 : Math.max(0, Math.min(1, slot.remain / 100));
     const reel = el("div", "ams-reel"); abs(reel, (x / W) * 100, (top / H) * 100, (w / W) * 100, ((bottom - top) / H) * 100);
-    const wound = el("div", "ams-wound"); wound.style.setProperty("height", f * 100 + "%"); wound.style.setProperty("background-color", slot.color || "var(--system-gray)");
+    const wound = el("div", "ams-wound"); wound.style.setProperty("height", f * 100 + "%"); wound.style.setProperty("--wound", slot.color || "var(--system-gray)");
     reel.append(wound); box.append(reel);
   }
   // Tap a slot: pick a spool, type its number, or have Kees read the label photo. The choice is stored per slot (same store as the Printer page).
