@@ -26,8 +26,8 @@ async function viewProject() {
     keesTo(null); // the chat leaves the panel first, or clearing the panel would throw it away
     panel.textContent = "";
     const grid = el("div", "pj"); const main = el("div", "pj-main"); const side = el("div", "pj-side"); grid.append(main, side); panel.append(grid);
-    statusCard(main); drawingCard(main); stepsRow(main); moreCard(main); filesCard(main);
-    eisenCard(side); checkCard(side); if (view.step >= 4) feedbackCard(side);
+    statusCard(main); drawingCard(main); stepsRow(main); if (view.step >= 4) feedbackCard(main); moreCard(main); filesCard(main);
+    eisenCard(side); checkCard(side);
     const wide = matchMedia(WIDE).matches;
     if (wide) keesTo(side); else keesTo(null);
     [...main.children].forEach((c, i) => { c.dataset.sec = c.classList.contains("pj-files") ? "bestanden" : i === 0 || c.classList.contains("pj-view") ? "3d" : "stappen"; });
@@ -387,7 +387,13 @@ async function viewProject() {
 // After a Kees turn ends on the project page: new files in the version folder (an export) show up without a restart.
 window.addEventListener("cad-done", async () => {
   if (document.body.dataset.view !== "project" || !cwd) return;
-  if (window.__pjAfter) { const f = window.__pjAfter; window.__pjAfter = null; await f(); show("project"); }
+  if (window.__pjAfter) {
+    const f = window.__pjAfter; window.__pjAfter = null;
+    // Kees ended with a question: the work is not done, the step stays where it is
+    const last = [...transcript].reverse().find((t) => t.cls === "ai");
+    if (!(last && /\?\s*$/.test(String(last.text).trim()))) await f();
+    show("project");
+  }
   const before = JSON.stringify(window.__projFiles ?? null);
   const p = await window.cad.proj.rescan(cwd);
   const now = JSON.stringify(p.versions.at(-1)?.files ?? null);

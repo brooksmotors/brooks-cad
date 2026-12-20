@@ -52,6 +52,8 @@ export function safeShell(cmd, home = homedir()) {
   for (const seg of plain.split(/&&|\|\||;|\||\n/)) {
     const w = words(seg.trim());
     while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift(); // leading VAR=value
+    if (w[0] === "rtk" && w.length > 1) w.shift(); // rtk only shortens a command's output: judge the command behind it
+    while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift();
     if (!w.length) continue;
     const prog = w[0].split("/").pop() ?? "";
     if (!SAFE_PROGRAMS.has(prog)) return false;
