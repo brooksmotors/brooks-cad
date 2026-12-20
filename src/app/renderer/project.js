@@ -168,7 +168,7 @@ async function viewProject() {
     const body = el("div", "group set-body"); c.append(body); host.append(c);
     const brow = el("div", "row2"); body.append(brow);
     const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); brow.append(b); };
-    btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
+    btn("Maattekening 1:1 (A4)", "maat"); btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
     body.append(el("div", "section-label", "Kleur matchen"));
     const fp = filePick("Foto voor kleur kiezen", "image/*", "Foto voor kleur"); const f = fp.input;
     f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };

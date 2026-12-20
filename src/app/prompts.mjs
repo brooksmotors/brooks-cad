@@ -50,10 +50,10 @@ export function printPrompt({ name, project, version, mode, material }) {
 
 /**
  * Afwerking, filament, kleur, afbakken: one question each, with the source rules inside.
- * @param {"leder" | "afbakken" | "filament" | "kleur" | "geschikt"} kind
- * @param {{ name: string, material?: string, photo?: string, leather?: Record<string, string> }} ctx
+ * @param {"leder" | "afbakken" | "filament" | "kleur" | "geschikt" | "maat"} kind
+ * @param {{ name: string, material?: string, photo?: string, leather?: Record<string, string>, file?: string | null }} ctx
  */
-export function finishPrompt(kind, { name, material, photo, leather }) {
+export function finishPrompt(kind, { name, material, photo, leather, file }) {
   const mat = material ? ` (${material})` : "";
   switch (kind) {
     case "leder":
@@ -64,6 +64,14 @@ export function finishPrompt(kind, { name, material, photo, leather }) {
           : "1) Fuzzy skin als startpunt uit print-quality/finishes.json (\"leather\"): dat bestand is hier niet beschikbaar, vraag mij of gebruik de filament-guide in de Brooks-app (bron noemen). Dit is niet door ons bewezen: eerst een proefplaatje.",
         "2) Lederstructuur uit een foto: foto recht van boven met liniaal, daarna in Fusion Mesh > Extrude Texture (bron: Autodesk-blog over Extrude Texture), eerst een PLA-proefstrook. Diepte en nerfgrootte zijn schattingen tot we een proef hebben.",
         photo ? `Foto: ${photo}` : "Er is nog geen foto: vraag mij om een foto met liniaal.",
+        LOCKS,
+      ].join("\n");
+    case "maat":
+      return [
+        `Maak een maattekening 1:1 van ${name} om op papier te printen (A4 liggend, print op 100%, "Werkelijke grootte").`,
+        file ? `Model: ${file} (lees het, wijzig het niet).` : "Er is nog geen .3mf of .stl: zeg dat en vraag mij het bestand te exporteren.",
+        "Teken de omtrek van het onderdeel van boven (en van opzij als dat helpt) op schaal 1:1 in mm, met de buitenmaten uit het model erbij. Past het niet op één A4: zeg dat en deel het over meerdere bladen met overlap en kruisjes. Zet een liniaal van 100 mm op het blad, zodat ik na het printen kan controleren of de schaal klopt.",
+        "Bouw het met scripts/maattekening_hoek.py als voorbeeld van de stijl (svg + pdf, A4 liggend), op een KOPIE in de versiemap, naam <project>-maattekening.pdf. Open de pdf in Voorvertoning. Print zelf niets: ik druk op Print.",
         LOCKS,
       ].join("\n");
     case "afbakken":

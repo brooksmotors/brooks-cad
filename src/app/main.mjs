@@ -262,12 +262,14 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
 });
 ipcMain.handle("prompt:finish", async (_e, p, kind, photo, material) => {
   if (!inRoot(p)) return "";
-  const kinds = ["leder", "afbakken", "filament", "kleur", "geschikt"];
+  const kinds = ["leder", "afbakken", "filament", "kleur", "geschikt", "maat"];
   if (!kinds.includes(kind)) return "";
   /** @type {Record<string, string> | undefined} */
   let leather;
   try { leather = JSON.parse(await readFile(join(here, "..", "..", "print-quality", "finishes.json"), "utf8")).leather?.keys; } catch { /* not packaged: the prompt says so */ }
-  return P.finishPrompt(/** @type {any} */ (kind), { leather, material: typeof material === "string" && material.trim() ? material.trim().slice(0, 40) : undefined, name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
+  const proj = await V.loadProject(p);
+  const latest = [...proj.versions].reverse().find((x) => x.files.threemf.length);
+  return P.finishPrompt(/** @type {any} */ (kind), { file: P.printFile(p, latest), leather, material: typeof material === "string" && material.trim() ? material.trim().slice(0, 40) : undefined, name: (await V.loadProject(p)).name, photo: typeof photo === "string" && photo.startsWith("/") && !/[\n\r]/.test(photo) ? photo : undefined });
 });
 ipcMain.handle("prompt:export", async (_e, p) => {
   if (!inRoot(p)) return "";
