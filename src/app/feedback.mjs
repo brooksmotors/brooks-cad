@@ -5,7 +5,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const REPO = "brooksmotors/brooks-cad";
+// The PRIVATE app repo: brooks-cad is public, and a screenshot of projects and chats must not be (RC found this 20 Dec).
+export const REPO = "brooksmotors/brooks-motors-app";
 const SHOT_BRANCH = "feedback-shots";
 const MAX_SHOT_BYTES = 1_500_000;
 
@@ -35,7 +36,7 @@ export const ghSafe = (s) => s.replace(/@/g, "@\u200b").replace(/#(\d)/g, "#\u20
 /** @param {{ id: string, body: string, view: string, shot: string | null }} f */
 export function issueText(f) {
   const first = f.body.split("\n")[0].trim();
-  const title = `Feedback: ${ghSafe(first).slice(0, 70)}${first.length > 70 ? "…" : ""}`;
+  const title = `[CAD] Feedback: ${ghSafe(first).slice(0, 70)}${first.length > 70 ? "…" : ""}`;
   const lines = [ghSafe(f.body), "", `Scherm: ${ghSafe(f.view)}`, `Feedback-id: ${f.id}`];
   if (f.shot) lines.push("", `![screenshot](${f.shot})`);
   return { title, body: lines.join("\n") };
@@ -60,8 +61,8 @@ export async function sendFeedback(input, env) {
     let link = null;
     if (shot) link = await uploadShot(id, shot, env.run).catch(() => null);
     const t = issueText({ id, body, view, shot: link });
-    await env.run(["label", "create", "feedback", "-R", REPO, "--color", "0E8A16", "--force"]).catch(() => "");
-    const out = await env.run(["issue", "create", "-R", REPO, "-t", t.title, "-b", t.body, "-l", "feedback"]);
+    await env.run(["label", "create", "cad", "-R", REPO, "--color", "5319E7", "--force"]).catch(() => "");
+    const out = await env.run(["issue", "create", "-R", REPO, "-t", t.title, "-b", t.body, "-l", "feedback", "-l", "cad"]);
     const url = out.trim().split("\n").pop() ?? "";
     return { ok: /^https:\/\/github\.com\//.test(url), issue: url || null, saved };
   } catch {
