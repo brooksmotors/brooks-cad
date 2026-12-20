@@ -18,7 +18,10 @@ import * as F from "./flow.mjs";
 import * as P from "./prompts.mjs";
 import * as M from "./mesh.mjs";
 import { access } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { extname } from "node:path";
+import { spawn } from "node:child_process";
+import { sendFeedback } from "./feedback.mjs";
 
 const ROOT = join(homedir(), "projecten");
 // Dutch native controls ("Bestand kiezen", not "Choose file") and dates, whatever the Mac's language.
@@ -117,6 +120,27 @@ ipcMain.handle("usage:list", async () => {
     } catch { /* skip a broken file */ }
   }
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
+});
+
+// Feedback tab: a picture of exactly what is in the window (before the panel opens), then saved + GitHub issue via the Mac's own `gh` login.
+ipcMain.handle("feedback:shot", async () => {
+  if (!win) return null;
+  const img = await win.webContents.capturePage();
+  return "data:image/jpeg;base64," + img.toJPEG(70).toString("base64");
+});
+const ghBinary = () => ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"].find((p) => existsSync(p)) ?? "gh";
+/** @param {string[]} args @param {string} [stdin] @returns {Promise<string>} */
+const runGh = (args, stdin) => new Promise((resolve, reject) => {
+  const c = spawn(ghBinary(), args, { stdio: ["pipe", "pipe", "pipe"] });
+  let out = "";
+  c.stdout.on("data", (d) => { out += d; });
+  c.on("error", reject);
+  c.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`gh ${args[0]} gave ${code}`))));
+  c.stdin.end(stdin ?? "");
+});
+ipcMain.handle("feedback:send", async (_e, { body, shot, view }) => {
+  try { return await sendFeedback({ body, shot, view }, { dir: join(ROOT, "brooks-cad-feedback"), run: runGh }); }
+  catch (err) { return { ok: false, issue: null, saved: "", error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
 
 // The two AMS pictures for the Printer page (CSP only allows data: images, so they go over as data URLs).

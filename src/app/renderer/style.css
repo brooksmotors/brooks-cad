@@ -143,3 +143,8 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
   body[data-view="home"] .app-main { height: 100vh; padding-bottom: 0; }
   body[data-view="home"] #panel { padding-bottom: calc(var(--sp-96) + var(--sp-8)); }
 }
+/* Feedback tab (twin of the Brooks app's tab): a glass tab on the right edge, half way down, and the sheet's picture + line */
+.fb-tab { position: fixed; right: 0; top: 50%; z-index: var(--z-feedback, 90); translate: 0 -50%; border-radius: var(--radius-card) 0 0 var(--radius-card); } /* own-variant: edge tab, flat on the window's edge */
+.fb-wrap { display: flex; flex-direction: column; gap: var(--sp-12); align-items: stretch; }
+.fb-canvas { width: 100%; height: auto; border-radius: var(--radius-sm); touch-action: none; cursor: crosshair; background: var(--sunken); }
+.fb-line { width: 100%; box-sizing: border-box; resize: vertical; }

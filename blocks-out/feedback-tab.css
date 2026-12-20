@@ -1,0 +1,5 @@
+/* Feedback tab (Brooks CAD 20 Dec, twin of the Brooks app's feedback tab): a glass edge tab, and the sheet with the screenshot to circle + one line. Tokens only. Behaviour: renderer/feedback.js (tab -> picture -> circle -> line -> GitHub issue labelled feedback). */
+.fb-tab { position: fixed; right: 0; top: 50%; z-index: var(--z-feedback, 90); translate: 0 -50%; border-radius: var(--radius-card) 0 0 var(--radius-card); }
+.fb-wrap { display: flex; flex-direction: column; gap: var(--sp-12); align-items: stretch; }
+.fb-canvas { width: 100%; height: auto; border-radius: var(--radius-sm); touch-action: none; cursor: crosshair; background: var(--sunken); }
+.fb-line { width: 100%; box-sizing: border-box; resize: vertical; }
