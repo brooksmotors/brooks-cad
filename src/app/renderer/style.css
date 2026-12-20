@@ -187,3 +187,5 @@ body[data-view="project"] .pj-view .viewer { height: max(22rem, 52vh); } /* own-
 .pj-val { color: var(--stone); }
 .pj-hint { color: var(--stone); font-size: var(--text-xs, 0.75rem); margin: var(--sp-8) 0 0; }
 body[data-view="project"] .pj-side .kees { width: 100%; border: 0; padding: var(--sp-12) var(--sp-16); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); height: 18rem; flex: none; } /* own-variant: the chat is small under the checks */
+.pj-lbl-wide { flex: 1 1 100%; margin: 0; }
+.pj-steps li { cursor: default; }

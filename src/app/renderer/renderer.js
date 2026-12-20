@@ -248,7 +248,7 @@ window.cad.onEvent((ev) => {
     document.getElementById("ask-no").onclick = () => answer(false);
   }
   else if (ev.type === "photo") window.dispatchEvent(new CustomEvent("cad-photo", { detail: ev.file }));
-  else if (ev.type === "error") { add("ai err", ev.message); busy(false); save(); }
+  else if (ev.type === "error") { add("ai err", ev.message); busy(false); save(); window.dispatchEvent(new Event("cad-fail")); }
   else if (ev.type === "done") { busy(false); save(); window.dispatchEvent(new Event("cad-done")); }
 });
 

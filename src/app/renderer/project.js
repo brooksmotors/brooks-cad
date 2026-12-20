@@ -23,6 +23,7 @@ async function viewProject() {
   // version label: 0.n while building, 1.0 at the first good print (same as versionLabel in stage.mjs)
   const lab = (n) => (!view.stage.released || n < view.stage.released ? `0.${n}` : `1.${n - view.stage.released}`);
   const draw = () => {
+    keesTo(null); // the chat leaves the panel first, or clearing the panel would throw it away
     panel.textContent = "";
     const grid = el("div", "pj"); const main = el("div", "pj-main"); const side = el("div", "pj-side"); grid.append(main, side); panel.append(grid);
     statusCard(main); drawingCard(main); stepsRow(main); moreCard(main); filesCard(main);
@@ -43,7 +44,8 @@ async function viewProject() {
   const addFiles = async (files) => { const v = await ensureVersion(); for (const x of files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; await reload(); draw(); };
   const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
   // a button that starts a real action: Kees runs it and the result shows in the chat and on the page
-  const kees = (text, make, shown, after) => btn(text, "btn btn-primary", async () => { const prompt = await make(); if (prompt && askKees(prompt, shown ?? text)) { await after?.(); draw(); } });
+  // `after` runs when Kees has finished (not when the question is sent), so a step never jumps ahead of the work
+  const kees = (text, make, shown, after) => btn(text, "btn btn-primary", async () => { const prompt = await make(); if (prompt && askKees(prompt, shown ?? text)) { window.__pjAfter = after ? async () => { await after(); } : null; draw(); } });
 
   // ---- Status line + the one next action ----
   function statusCard(host) {
@@ -60,7 +62,7 @@ async function viewProject() {
       const n = view.step;
       if (n === 0) { const fp = filePick("Foto of maat erbij", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Foto of maat erbij", true); fp.input.onchange = () => addFiles(fp.input.files); act.append(fp); }
       else if (n === 1) act.append(kees("Kees maakt het model", () => window.cad.stage.prompt(cwd, "model"), "Maak een model uit mijn foto en maten"));
-      else if (n === 2) act.append(kees("Kees verwerkt dit", () => window.cad.stage.prompt(cwd, "eisen"), "Verwerk mijn eisen in het model", () => saveStage({ eisenDone: true })));
+      else if (n === 2) act.append(kees("Kees verwerkt dit", () => window.cad.stage.prompt(cwd, "eisen"), "Verwerk mijn eisen in het model", async () => { const cur = await window.cad.stage.load(cwd); await window.cad.stage.save(cwd, { ...cur, eisenDone: true }); }));
       else if (n === 3) act.append(btn("Klopt", "btn btn-primary", async () => { await saveStage({ checkDone: true }); draw(); }));
       else if (n === 4) act.append(kees("Print klaarzetten", async () => window.cad.prompt.print(cwd, "echt", material(), undefined), "Zet de print klaar"));
     };
@@ -94,7 +96,7 @@ async function viewProject() {
       const fp = filePick("Fusion-bestand kiezen", ".f3d,.f3z", "Fusion-bestand (.f3d)"); fp.input.onchange = () => fp.input.files[0] && addFiles(fp.input.files);
       note.append(fp);
     });
-    c.append(fusion);
+    c.append(el("div", "pj-lbl pj-lbl-wide", "Ook handig"), fusion);
     if (latestV()?.files.f3d.length) c.append(btn("Exporteer .3mf uit Fusion", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.export(cwd), "Exporteer het model naar .3mf")));
     if (view.hasModel) {
       c.append(btn("Maattekening 1:1 (A4)", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.finish(cwd, "maat", undefined, material()), "Maak een maattekening 1:1")));
@@ -149,7 +151,7 @@ async function viewProject() {
       const sel = el("select", "pj-select"); sel.setAttribute("aria-label", e.label);
       for (const o of e.options) { const op = el("option", "", o); op.value = o; sel.append(op); }
       sel.value = view.stage.eisen[e.key] ?? e.options[0];
-      sel.onchange = async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: sel.value }, eisenDone: false }); draw(); };
+      sel.onchange = async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: sel.value }, eisenDone: false, checkDone: false }); draw(); };
       row.append(sel); c.append(row);
       if (e.key === "sterkte" && sel.value === "Draagt gewicht") {
         const kg = el("label", "pj-row"); kg.append(el("span", "", "Belasting (kg)"));
@@ -385,6 +387,7 @@ async function viewProject() {
 // After a Kees turn ends on the project page: new files in the version folder (an export) show up without a restart.
 window.addEventListener("cad-done", async () => {
   if (document.body.dataset.view !== "project" || !cwd) return;
+  if (window.__pjAfter) { const f = window.__pjAfter; window.__pjAfter = null; await f(); show("project"); }
   const before = JSON.stringify(window.__projFiles ?? null);
   const p = await window.cad.proj.rescan(cwd);
   const now = JSON.stringify(p.versions.at(-1)?.files ?? null);
@@ -409,3 +412,6 @@ function fileCard(name, sub, open) {
 
 // Kees starts or stops: the status line shows who is on turn
 window.addEventListener("cad-busy", () => window.__pjStatus?.());
+window.addEventListener("cad-fail", () => { window.__pjAfter = null; });
+// a window that crosses the phone breakpoint draws the page again (the chat moves between the two layouts)
+matchMedia(WIDE).addEventListener("change", () => { if (document.body.dataset.view === "project" && cwd) show("project"); });
