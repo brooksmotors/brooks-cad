@@ -1,5 +1,5 @@
 /* Brooks pieces, plain CSS. Made by bouwblokken/scripts/make-plain.sh from brooks-motors-app
-   packages/design-system/src (tokens.css + components.css) at app commit 70021f21b47562265b2ef791b9b3cf27d83fc562.
+   packages/design-system/src (tokens.css + components.css) at app commit ffaa7c2ad0c9801a04787554653f07fe328aaa56.
    Do not edit by hand: change the Brooks app, then sync. Link it BEFORE the project's own CSS.
    Classes: .btn .btn-primary|accent|ghost|danger|sm  .field  .notice[-success|-warning|-danger]
    .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active)
@@ -608,7 +608,7 @@ input[type="radio"] {
 .round-plain { width: 36px; height: 36px; background: var(--sunken); }
 .round-accent { width: 36px; height: 36px; background: var(--brick); color: #fff; }
 
-/* Phone: top bar (back, title, buttons) and the bottom HandBar. */
+/* Phone: top bar (back, title, buttons) and the bottom HandBar. Tabs switch views of one page: the app marks them replace (nav rule 7a), so in plain pages use location.replace, no CSS change. */
 .phone-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 8px; padding: var(--bar-top) 12px 8px; }
 .phone-top h1 { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.375rem; line-height: 2.75rem; font-weight: 700; letter-spacing: -0.01em; }
 .hand-bar { --hand-tab: var(--ink); --hand-ink: var(--bar-picked); --hand-ink-text: var(--brick); position: relative; display: flex; align-items: center; width: 100%; max-width: 420px; height: 62px; margin: 0 auto; padding: 0 4px; border-radius: 22px; background: var(--material-glass-bg); -webkit-backdrop-filter: var(--material-glass-blur); backdrop-filter: var(--material-glass-blur); box-shadow: var(--material-glass-shadow-small); }
