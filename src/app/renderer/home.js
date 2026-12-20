@@ -125,11 +125,24 @@
         if (!m?.ok) continue;
         const url = window.brooksViewer.snapshot(job.tile, m.positions, 320, 240);
         try { localStorage.setItem(snapKey(job.path, m.version, m.file), url); } catch { /* storage full: the picture is made again next time */ }
-        job.tile.style.setProperty("background-image", `url("${url}")`); job.tile.dataset.shot = "";
+        job.tile.style.setProperty("background-image", `url("${url}")`); job.tile.dataset.shot = ""; job.after?.();
       } catch { /* no picture: the cube stays */ }
     }
     running = false;
   }
+  /** A small 3D picture of a project's latest model on any round or square node (the chat list's logo, the chat head). Same cache and queue as the tiles. */
+  window.brooksModelThumb = async function (path, node) {
+    try {
+      const pr = await window.cad.proj.load(path);
+      const v = [...(pr?.versions ?? [])].reverse().find((x) => x.status !== "ingepakt" && x.files.threemf.length);
+      if (!v) return;
+      const cached = localStorage.getItem(snapKey(path, v.n, v.files.threemf[0]));
+      if (cached) { node.textContent = ""; node.style.setProperty("background-image", `url("${cached}")`); node.dataset.shot = ""; return; }
+      queue.push({ path, tile: node, after: () => { node.textContent = ""; } }); drain();
+    } catch { /* no picture: the letter stays */ }
+  };
+  for (const [p, n] of window.thumbWait ?? []) window.brooksModelThumb(p, n); // rows drawn before this script ran
+  window.thumbWait = [];
   async function library(body) {
     const { projects } = await window.cad.projects();
     if (!projects.length) { body.append(el("p", "hint", "Nog geen projecten. Begin hierboven iets nieuws.")); return; }

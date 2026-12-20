@@ -168,7 +168,7 @@ async function viewProject() {
     const body = el("div", "group set-body"); c.append(body); host.append(c);
     const brow = el("div", "row2"); body.append(brow);
     const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); brow.append(b); };
-    btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
+    btn("Maattekening 1:1 (A4)", "maat"); btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
     body.append(el("div", "section-label", "Kleur matchen"));
     const fp = filePick("Foto voor kleur kiezen", "image/*", "Foto voor kleur"); const f = fp.input;
     f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };
@@ -185,8 +185,13 @@ async function viewProject() {
     const size = window.brooksViewer.show(box, r.positions);
     // Canvas block: round glass controls in the corner (Fit, zoom in, zoom out; + and - show on hover) and a legend strip
     const ctl = el("div", "canvas-controls");
-    for (const [icon, label, go, cls] of [["Maximize", "Passend", () => window.brooksViewer.fit(), ""], ["Plus", "Inzoomen", () => window.brooksViewer.zoom(0.8), ""], ["Minus", "Uitzoomen", () => window.brooksViewer.zoom(1.25), ""]]) {
-      const b = el("button", `glass-btn ${cls}`.trim()); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
+    // Groot = the picture fills the window (Esc or the same button goes back); Passend = the first view again; + and - zoom.
+    const big = (on) => { box.classList.toggle("is-big", on); bigBtn.innerHTML = window.brooksIcon(on ? "Minimize" : "Maximize", { size: 18 }); bigBtn.title = on ? "Terug" : "Groot scherm"; bigBtn.setAttribute("aria-label", bigBtn.title); };
+    const bigBtn = el("button", "glass-btn"); bigBtn.type = "button"; bigBtn.onclick = () => big(!box.classList.contains("is-big")); big(false); ctl.append(bigBtn);
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape" && box.classList.contains("is-big")) { e.stopPropagation(); big(false); } });
+    box.tabIndex = -1;
+    for (const [icon, label, go] of [["Target", "Passend", () => window.brooksViewer.fit()], ["Plus", "Inzoomen", () => window.brooksViewer.zoom(0.8)], ["Minus", "Uitzoomen", () => window.brooksViewer.zoom(1.25)]]) {
+      const b = el("button", "glass-btn"); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
       b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
     }
     box.append(ctl, el("div", "canvas-legend", `v${r.version} · ${r.file}`));

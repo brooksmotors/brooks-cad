@@ -51,7 +51,9 @@
       "Ellipsis",
       "Trash",
       "Home",
-      "Feedback"
+      "Feedback",
+      "Minimize",
+      "Target"
     ]
   },
   "format": {

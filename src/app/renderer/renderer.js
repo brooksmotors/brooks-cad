@@ -36,7 +36,7 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
 function thumbOf(it) {
   const t = document.createElement("span"); t.className = "row-avatar";
-  if (!it.thumb) { t.textContent = (it.name || "?").slice(0, 1).toUpperCase(); return t; }
+  if (!it.thumb) { t.textContent = (it.name || "?").slice(0, 1).toUpperCase(); (window.brooksModelThumb ?? ((p, n) => (window.thumbWait ??= []).push([p, n])))(it.path, t); return t; } // a project without a drawing shows its 3D model
   t.style.backgroundImage = `url("${it.thumb}")`;
   let pop;
   const out = () => { pop?.remove(); pop = null; };
@@ -415,7 +415,7 @@ async function show(view) {
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
-  const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
+  const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
   document.getElementById("new").hidden = !chatView;
@@ -443,6 +443,27 @@ document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e
 
 // ---- Versies (per project): name, versions, notes, files, photos, feedback --------------------------------------
 document.getElementById("versies").onclick = () => show("versies");
+// Rename a project right where its name stands: tap the name in the chat head, type, Enter (Escape = cancel). The map keeps its name; only the project's name changes.
+{
+  const head = document.getElementById("head-name");
+  head.addEventListener("click", () => {
+    if (!cwd || head.querySelector("input")) return;
+    const old = head.textContent; const path = cwd;
+    const f = document.createElement("input"); f.className = "field head-rename"; f.value = old; f.maxLength = 80; f.setAttribute("aria-label", "Projectnaam");
+    head.textContent = ""; head.append(f); f.focus(); f.select();
+    let done = false;
+    const end = async (ok) => {
+      if (done) return; done = true;
+      const name = f.value.trim();
+      if (ok && name && name !== old) { await window.cad.proj.rename(path, name); await loadSide(); }
+      head.textContent = ok && name ? name : old;
+      if (cwd === path) setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === path) ?? null);
+    };
+    f.onkeydown = (e) => { if (e.key === "Enter") end(true); else if (e.key === "Escape") { e.stopPropagation(); end(false); } };
+    f.onblur = () => end(true);
+  });
+  head.title = "Tik om de naam te veranderen";
+}
 let curV = 0;
 async function viewVersies() {
   if (!cwd) return;

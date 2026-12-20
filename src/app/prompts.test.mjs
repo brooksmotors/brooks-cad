@@ -71,3 +71,12 @@ test("lederlook: a bare CAD .3mf goes through prepare_print first, not apply_fin
   assert.match(l, /Gebruik apply_finish\.py niet/);
   assert.match(finishPrompt("afbakken", { name: "D", material: "PPS-GF20" }), /\(PPS-GF20\)/);
 });
+
+test("maattekening 1:1: named file, ruler, no printing by itself", () => {
+  const t = finishPrompt("maat", { name: "Deurbak", file: "/p/.brooks-cad/v3/a.3mf" });
+  assert.match(t, /1:1/);
+  assert.match(t, /\/p\/\.brooks-cad\/v3\/a\.3mf/);
+  assert.match(t, /100 mm/);
+  assert.match(t, /Print zelf niets/);
+  assert.match(finishPrompt("maat", { name: "X" }), /nog geen \.3mf/);
+});
