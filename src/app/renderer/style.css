@@ -16,8 +16,8 @@ body { margin: 0; height: 100vh; font: 17px/1.3 -apple-system, BlinkMacSystemFon
 .kees-log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 0 6px; }
 body[data-view="chat"] .kees { flex: 1 1 0; width: auto; border-left: 0; }
 body:is([data-view="chat"], [data-view="project"]) .kees > * { width: 100%; max-width: 48rem; margin-inline: auto; box-sizing: border-box; }
-body:is([data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #chats,
-body:is([data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #thread-head { display: none; }
+body:is([data-view="home"], [data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #chats,
+body:is([data-view="home"], [data-view="printer"], [data-view="filament"], [data-view="scan"], [data-view="foto"]) #thread-head { display: none; }
 @media (width < 64rem) { .kees { width: 20rem; } }
 @media (width < 48rem) { .stage-row { flex-direction: column; } .kees { width: auto; border-left: 0; flex: 1 1 0; } }
 /* glue: project page = one page: list | chat | inspector (preview, files, steps); on a phone the same parts are sections */
@@ -98,3 +98,41 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 #clear-row, #clear-row svg { color: var(--danger); }
 /* glue: a long file name wraps inside the inspector instead of leaving the card */
 #panel .set-text { min-width: 0; overflow-wrap: anywhere; } /* own-variant: long file names wrap */
+
+/* glue: the printer pill in the top bar: state in words, a thin progress line under it while a print runs */
+.pill-printer { position: relative; overflow: hidden; }
+.pill-face { display: inline-flex; align-items: center; gap: var(--sp-8); }
+.pill-sign { display: inline-flex; }
+.pill-text { font-size: var(--text-footnote); font-weight: 600; white-space: nowrap; }
+.pill-bar { position: absolute; left: 0; bottom: 0; height: var(--sp-2); background: var(--brick); }
+.pill-printer[data-tone="danger"] { color: var(--danger); } /* own-variant: a failed print turns the pill red */
+.pill-printer[data-tone="off"] .pill-text { color: var(--stone); } /* own-variant: not read yet = quiet */
+@media (width < 48rem) { .pill-text { display: none; } }
+/* glue: Home. The AMS photos with a coloured spool in each slot (spool height = what is left), the library as tiles */
+.ams-wrap { display: flex; align-items: flex-end; gap: var(--sp-8); max-width: 28rem; margin: 0 auto; } /* own-variant: the AMS photos stay a calm size */
+.ams-box { position: relative; flex: 1 1 0; }
+.ams-box-ht { flex: none; width: 22%; }
+.ams-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ams-fill, .ams-cover { position: absolute; }
+.ams-fill { opacity: 0.84; border-radius: var(--radius-sm); }
+.ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
+.ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
+.ams-lab-ht { flex: none; width: 22%; }
+.ams-lab-pro { display: flex; flex: 1 1 0; }
+.ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: var(--text-caption); line-height: 1.25; }
+.ams-lab b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-actions { margin: var(--sp-12) 0 0; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-12); } /* own-variant: tiles, two in a row in a narrow window */
+@media (width >= 64rem) { .lib-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } } /* own-variant: three in a row on a wide Mac window */
+.lib-tile { display: flex; flex-direction: column; gap: var(--sp-8); padding: var(--sp-8); }
+.lib-thumb { height: auto; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; cursor: pointer; background-size: cover; background-position: center; color: var(--stone); }
+.lib-thumb[data-shot] .lib-cube { display: none; }
+.lib-text { min-width: 0; padding: 0 var(--sp-4); }
+.lib-all { margin-top: var(--sp-12); }
+/* glue: Home on a phone is one full page (Kees is the Chat tab there); the floating tab bar keeps room at the bottom */
+@media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
+  body[data-view="home"] .kees { display: none; }
+  body[data-view="home"] #stage { flex: 1 1 0; }
+  body[data-view="home"] .app-main { height: 100vh; padding-bottom: 0; }
+  body[data-view="home"] #panel { padding-bottom: calc(var(--sp-96) + var(--sp-8)); }
+}

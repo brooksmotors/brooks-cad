@@ -120,8 +120,8 @@ ipcMain.handle("usage:list", async () => {
 
 // The two AMS pictures for the Printer page (CSP only allows data: images, so they go over as data URLs).
 ipcMain.handle("img:ams", async () => {
-  const one = async (/** @type {string} */ n) => { try { return `data:image/${n.split(".").pop()};base64,` + (await readFile(join(here, "renderer", "img", n))).toString("base64"); } catch { return null; } };
-  return { ht: await one("ams-ht.png"), pro: await one("ams-2-pro.webp") };
+  const one = async (/** @type {string} */ n) => { try { return "data:image/png;base64," + (await readFile(join(here, "renderer", "img", n))).toString("base64"); } catch { return null; } };
+  return { ht: await one("ams-ht.png"), pro: await one("ams-2-pro.png") };
 });
 
 // Filament panel: the spool files next to the label generator (local, free).
