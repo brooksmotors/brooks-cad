@@ -119,6 +119,7 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .ams-wound::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--sp-4) * -1); height: var(--sp-8); border-radius: 50%; background-color: color-mix(in srgb, var(--wound) 86%, gray); background-image: linear-gradient(color-mix(in srgb, white 38%, transparent), color-mix(in srgb, white 38%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); } /* own-variant: the top of the wound filament is a lit ellipse */
 .ams-box-ht .ams-wound { opacity: 0.96; } /* own-variant: the HT photo has a round hole behind the spool that would show through */
 .ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
+.ams-actions { justify-content: center; } /* own-variant: the buttons sit centred under the centred AMS picture */
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
 .ams-lab-ht { flex: 331 1 0; min-width: 0; }
 .ams-lab-pro { display: flex; flex: 1000 1 0; }
