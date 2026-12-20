@@ -122,7 +122,7 @@
       tile.append(thumb, text, again); grid.append(tile);
     }
     drain();
-    if (projects.length > 6) { const all = el("button", "btn btn-ghost btn-sm", "Alle projecten"); all.type = "button"; all.onclick = () => show("chat"); body.append(all); }
+    if (projects.length > 6) { const all = el("button", "btn btn-ghost btn-sm lib-all", "Alle projecten"); all.type = "button"; all.onclick = () => show("chat"); body.append(all); }
   }
 
   window.viewHome = async function viewHome() {

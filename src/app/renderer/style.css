@@ -127,7 +127,7 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .lib-thumb { height: auto; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; cursor: pointer; background-size: cover; background-position: center; color: var(--stone); }
 .lib-thumb[data-shot] .lib-cube { display: none; }
 .lib-text { min-width: 0; padding: 0 var(--sp-4); }
-.lib-body > .btn { margin-top: var(--sp-12); }
+.lib-all { margin-top: var(--sp-12); }
 /* glue: Home on a phone is one full page (Kees is the Chat tab there); the floating tab bar keeps room at the bottom */
 @media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
   body[data-view="home"] .kees { display: none; }
