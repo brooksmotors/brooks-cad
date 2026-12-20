@@ -46,7 +46,7 @@ window.brooksViewer = {
     const step = Math.max(1, Math.floor(positions.length / 3 / 20000)), pt = new Vector3(), right = new Vector3(), up = new Vector3(), dirv = new Vector3();
     const frame = (dir, target) => {
       let dist = fit();
-      for (let it = 0; it < 5; it++) {
+      for (let it = 0; it < 8; it++) {
         camera.position.copy(target).addScaledVector(dir, dist); camera.lookAt(target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
         let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
         for (let i = 0; i < positions.length; i += 3 * step) { pt.set(positions[i], positions[i + 1], positions[i + 2]).project(camera); if (pt.x < x0) x0 = pt.x; if (pt.x > x1) x1 = pt.x; if (pt.y < y0) y0 = pt.y; if (pt.y > y1) y1 = pt.y; }
@@ -63,11 +63,12 @@ window.brooksViewer = {
     controls.enableDamping = true; const tgt0 = mid.clone(); frame(home, tgt0); controls.target.copy(tgt0); controls.update();
     let stopped = false;
     // The surface follows its box every frame (cheap): a ResizeObserver alone missed the jump to the full-window view on the real Mac, so the picture stayed left of centre.
-    let lw = w, lh = h;
+    let lw = w, lh = h, refit = null;
     const resize = () => {
       const nw = container.clientWidth, nh = container.clientHeight;
       if (!nw || !nh || (nw === lw && nh === lh)) return;
       lw = nw; lh = nh; renderer.setPixelRatio(window.devicePixelRatio || 1); renderer.setSize(nw, nh); camera.aspect = nw / nh; camera.updateProjectionMatrix();
+      refit?.(); // a new box size (full window and back) frames the part again; the first view, not where it was dragged to
     };
     const loop = () => { if (stopped) return; if (!container.isConnected) { window.brooksViewer.dispose(); return; } resize(); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); };
     loop();
@@ -76,6 +77,7 @@ window.brooksViewer = {
     // Fit = the first view again; zoom(k) moves the camera k times as far from the part (k < 1 = closer)
     const toFit = () => { const t = mid.clone(); frame(home, t); controls.target.copy(t); controls.update(); };
     const zoom = (k) => { const off = camera.position.clone().sub(controls.target).multiplyScalar(k); camera.position.copy(controls.target).add(off); controls.update(); };
+    refit = toFit;
     live = { size: size.toArray(), fit: toFit, zoom, dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
     return live.size;
   },
