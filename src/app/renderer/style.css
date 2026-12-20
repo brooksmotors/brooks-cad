@@ -122,7 +122,8 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: var(--text-caption); line-height: 1.25; }
 .ams-lab b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-actions { margin: var(--sp-12) 0 0; }
-.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--sp-12); } /* own-variant: tiles, three in a row on a Mac window */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-12); } /* own-variant: tiles, two in a row in a narrow window */
+@media (width >= 64rem) { .lib-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } } /* own-variant: three in a row on a wide Mac window */
 .lib-tile { display: flex; flex-direction: column; gap: var(--sp-8); padding: var(--sp-8); }
 .lib-thumb { height: auto; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; cursor: pointer; background-size: cover; background-position: center; color: var(--stone); }
 .lib-thumb[data-shot] .lib-cube { display: none; }

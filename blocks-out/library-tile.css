@@ -1,6 +1,6 @@
 /* Library tile (Brooks CAD Home, 20 Dec): a project as a tile, picture of its latest 3D model, name, one line, one button.
    Used inside a kit .group. Tokens only. */
-.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--container-tile, 11rem), 1fr)); gap: var(--sp-12); }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--container-tile, 8.5rem), 1fr)); gap: var(--sp-12); }
 .lib-tile { display: flex; flex-direction: column; gap: var(--sp-8); padding: var(--sp-8); }
 .lib-thumb { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: var(--radius-sm); background-color: var(--paper); background-size: cover; background-position: center; color: var(--stone); cursor: pointer; }
 .lib-text { min-width: 0; padding: 0 var(--sp-4); }

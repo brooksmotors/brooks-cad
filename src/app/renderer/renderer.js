@@ -416,7 +416,7 @@ async function show(view) {
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
   const av = document.getElementById("head-avatar"); if (cwd) av.textContent = name.slice(0, 1).toUpperCase(); else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
-  stage.hidden = chat; panel.textContent = "";
+  stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
   document.getElementById("new").hidden = !chatView;
   document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";
