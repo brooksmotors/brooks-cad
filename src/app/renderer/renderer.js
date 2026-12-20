@@ -207,6 +207,7 @@ async function clearChat() { if (transcript.length && !(await brooksConfirm({ ti
 
 window.cad.onEvent((ev) => {
   if (ev.type === "session") sessionId = ev.id;
+  else if (ev.type === "model") add("tool", `Model: ${ev.label}`);
   else if (ev.type === "text") { bubble ??= add("ai", ""); transcript[transcript.length - 1].text += ev.text; markdown(bubble, transcript[transcript.length - 1].text); log.scrollTop = log.scrollHeight; }
   else if (ev.type === "tool") { add("tool", ev.name); bubble = null; }
   else if (ev.type === "ask") {

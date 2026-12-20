@@ -2,6 +2,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { pickModel, modelLabel } from "./models.mjs";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { decide, SYSTEM_PROMPT } from "./policy.mjs";
 
@@ -28,7 +29,7 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
     options: {
       cwd: cwd ?? join(homedir(), "projecten"),
       resume: sessionId,
-      model: "opus", // Kees designs on Opus (Brooks 20 Dec), whatever the Mac's own Claude setting is
+      model: pickModel("chat", prompt),
       pathToClaudeCodeExecutable: claudeBinary(),
       abortController,
       settingSources: ["user", "project"],
@@ -57,7 +58,7 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
     },
   });
   for await (const m of q) {
-    if (m.type === "system" && m.subtype === "init") onEvent({ type: "session", id: m.session_id });
+    if (m.type === "system" && m.subtype === "init") { onEvent({ type: "session", id: m.session_id }); onEvent({ type: "model", label: modelLabel(String(m.model ?? "")) }); }
     else if (m.type === "stream_event" && m.event.type === "content_block_delta" && m.event.delta.type === "text_delta")
       onEvent({ type: "text", text: m.event.delta.text });
     else if (m.type === "assistant") {
@@ -77,6 +78,7 @@ export async function askOnce(prompt) {
     prompt,
     options: {
       cwd: join(homedir(), "projecten"),
+      model: pickModel("status"),
       pathToClaudeCodeExecutable: claudeBinary(),
       settingSources: ["user"],
       permissionMode: "default",
