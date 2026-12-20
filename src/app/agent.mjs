@@ -28,6 +28,7 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
     options: {
       cwd: cwd ?? join(homedir(), "projecten"),
       resume: sessionId,
+      model: "opus", // Kees designs on Opus (Brooks 20 Dec), whatever the Mac's own Claude setting is
       pathToClaudeCodeExecutable: claudeBinary(),
       abortController,
       settingSources: ["user", "project"],
