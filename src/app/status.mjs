@@ -10,5 +10,5 @@ export function parseStatus(/** @type {string} */ text) {
 }
 
 export const STATUS_PROMPT = `Lees ALLEEN (geen wijzigingen) via de Bambu-koppeling de status van de H2D en de AMS-units. Antwoord uitsluitend met JSON:
-{"state":"...","nozzle":getal|null,"bed":getal|null,"units":[{"name":"AMS HT"|"AMS 2 Pro","slots":[{"slot":"A1","material":"...","color":"#rrggbb"|null,"remain":getal|null}]}]}
+{"state":"...","nozzle":getal|null,"bed":getal|null,"job":{"name":"..."|null,"percent":getal|null,"remaining_min":getal|null,"error":"..."|null},"units":[{"name":"AMS HT"|"AMS 2 Pro","slots":[{"slot":"A1","material":"...","color":"#rrggbb"|null,"remain":getal|null}]}]}
 Onbekend = null. Verzin niets.`;

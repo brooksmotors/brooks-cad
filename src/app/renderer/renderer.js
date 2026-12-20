@@ -225,7 +225,7 @@ window.cad.onEvent((ev) => {
 // ---- Views: Chat / Printer / Filament / Scan / Foto's -----------------------------------------------------------
 const panel = document.getElementById("panel");
 const stage = document.getElementById("stage");
-const TITLES = { chat: "Chat", printer: "Printer", filament: "Filament", scan: "Scan", koppelen: "Koppelen", foto: "Foto's", versies: "Versies", project: "Project" };
+const TITLES = { home: "Home", chat: "Chat", printer: "Printer", filament: "Filament", scan: "Scan", koppelen: "Koppelen", foto: "Foto's", versies: "Versies", project: "Project" };
 const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // A card is a kit .group under a .group-label (settings look); card() returns the body to fill.
@@ -420,9 +420,10 @@ async function show(view) {
   document.getElementById("new").hidden = !chatView;
   document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";
-  document.getElementById("versies").hidden = !cwd;
+  document.getElementById("versies").hidden = !cwd || view === "home";
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
-  if (view === "printer") await viewPrinter();
+  if (view === "home") await viewHome();
+  else if (view === "printer") await viewPrinter();
   else if (view === "filament") await viewFilament();
   else if (view === "scan") viewScan();
   else if (view === "foto") await viewFoto();

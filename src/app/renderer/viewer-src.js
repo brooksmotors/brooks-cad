@@ -55,6 +55,24 @@ window.brooksViewer = {
     live = { size: size.toArray(), fit: toFit, zoom, dispose() { stopped = true; ro.disconnect(); controls.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove(); } };
     return live.size;
   },
+  /** A still picture (data URL) of a part from the same first view, for tiles. Own offscreen renderer, nothing stays running. */
+  snapshot(container, positions, w = 320, h = 220) {
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(w, h); renderer.setPixelRatio(2);
+    const scene = new Scene(), geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(positions, 3)); geo.computeVertexNormals();
+    const part = new Mesh(geo, new MeshStandardMaterial({ color: cssColor(container, "--stone", "gray"), roughness: 0.7, metalness: 0.05 }));
+    scene.add(part, new LineSegments(new EdgesGeometry(geo, 30), new LineBasicMaterial({ color: cssColor(container, "--ink", "black"), transparent: true, opacity: 0.35 })), new HemisphereLight("white", cssColor(container, "--stone", "gray"), 1.2));
+    const sun = new DirectionalLight("white", 1.6); sun.position.set(1, -1.5, 2); scene.add(sun);
+    const box = new Box3().setFromObject(part), mid = box.getCenter(new Vector3()), sphere = box.getSize(new Vector3()).length() / 2 || 1;
+    const camera = new PerspectiveCamera(35, w / h, sphere / 100, sphere * 200); camera.up.set(0, 0, 1);
+    const v = (camera.fov * Math.PI) / 360, hh = Math.atan(Math.tan(v) * camera.aspect);
+    camera.position.copy(mid).addScaledVector(new Vector3(1.4, -1.8, 1.2).normalize(), (sphere * 1.15) / Math.sin(Math.min(v, hh))); camera.lookAt(mid);
+    renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL("image/png");
+    geo.dispose(); renderer.dispose();
+    return url;
+  },
   fit() { live?.fit(); },
   zoom(k) { live?.zoom(k); },
   dispose() { live?.dispose(); live = null; },

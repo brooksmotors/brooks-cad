@@ -9,7 +9,7 @@
   lamp.innerHTML = window.brooksKees({ size: 20 });
 
   // ---- History: every page you opened, newest last; the app keeps its own stack the same way
-  let stack = [{ view: "chat", key: "general", cwd: "" }], going = false, menu = null; // the start page counts as the first stop
+  let stack = [{ view: "home", key: "general", cwd: "" }], going = false, menu = null; // the start page counts as the first stop
 
   const CHATLIKE = new Set(["chat", "project", "versies"]);
   const nameOf = (e) => (CHATLIKE.has(e.view) ? (e.key === "general" ? "Algemene chat" : e.cwd.split("/").pop()) + (e.view === "versies" ? " · versies" : "") : TITLES[e.view]);
@@ -155,4 +155,6 @@
     }
   }, 150);
   sync();
+  openChat("general", "", null, "home"); // the app opens on Home, Kees on the right is the general chat
+  if (innerWidth < 768) document.body.dataset.phone = "list";
 })();
