@@ -5,7 +5,7 @@ the Bambu printer over LAN (via `bambu-printer-mcp`). How Claude works (loop, wh
 ai-rules `GLOBAL_RULES.md`; habits in `.claude/skills/brooks-werkwijze`. Detail per area in `docs/agents/`. Rules are
 defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 
-**Entry for every AI tool** (Claude Code, OpenCode, Antigravity/Gemini, Codex): this file is the only source of rules; CLAUDE.md and GEMINI.md just point here. Every screen starts as a copy of `docs/bouwblokken/brooks-kit-starter.html` (the web app's look; open it at 1280x800 and 390x844 first). `npm run check:ci` is the real guard in every tool.
+**Entry for every AI tool** (Claude Code, OpenCode, Antigravity/Gemini, Codex): this file is the only source of rules; CLAUDE.md and GEMINI.md just point here. Every screen starts as a copy of `docs/bouwblokken/brooks-kit-starter.html` (the web app's look; open it at 1280x800 and 390x844 first). `npm run check:ci` is the real guard in every tool. Click every button and tile of a new screen once in the real app before "klaar" (green CI misses a dead button); load `brooks-apple` + `emil-apple-design` before UI work.
 
 # Locks (irreversible or invisible until too late)
 
