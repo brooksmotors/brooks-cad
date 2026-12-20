@@ -172,19 +172,31 @@ function paint(cls, text) {
   log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.body.toggleAttribute("data-kees-busy", on); window.dispatchEvent(new CustomEvent("cad-busy", { detail: on })); document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const prompt = input.value.trim();
-  if (!prompt) return;
-  add("me", prompt);
-  input.value = ""; fit();
+// The chat lives under the checks on a Mac and in its normal place elsewhere.
+function keesTo(host) {
+  const k = document.querySelector(".kees"); const row = document.querySelector(".stage-row");
+  if (host) host.append(k); else if (k.parentElement !== row) row.append(k);
+}
+
+// Sends a question to Kees now. `shown` is the short line in the chat when the real question is long (a button's question).
+function askKees(prompt, shown) {
+  if (!prompt || !stop.hidden) return false; // Kees is busy: a second question waits
+  add("me", shown ?? prompt);
   bubble = null;
   busy(true);
   // after a summary there is no Claude session: the written summary goes in front of the first message, once
   const lead = !sessionId && transcript[0]?.cls === "summary" ? `Samenvatting van het eerdere gesprek:\n${transcript[0].text}\n\nNieuw bericht: ` : "";
   window.cad.send(lead + prompt, sessionId, cwd ? cwd : undefined);
+  return true;
+}
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const prompt = input.value.trim();
+  if (!prompt) return;
+  input.value = ""; fit();
+  askKees(prompt);
 });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) form.requestSubmit(); });
 stop.addEventListener("click", () => { askBox.hidden = true; window.cad.stop(); });
@@ -429,13 +441,13 @@ async function show(view) {
   document.body.dataset.view = view;
   const chatView = chat || project || view === "versies";
   const name = cwd ? nameOfProject(cwd) : "Algemene chat";
-  document.getElementById("title").textContent = chatView ? "Chat" : TITLES[view];
+  document.getElementById("title").textContent = project && cwd ? name : chatView ? "Chat" : TITLES[view];
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
   const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
-  stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
+  keesTo(null); stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
   document.getElementById("new").hidden = !chatView;
   document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";

@@ -16,6 +16,7 @@ import { isCadProject } from "./cad-folder.mjs";
 import * as V from "./versions.mjs";
 import * as D from "./drawing.mjs";
 import * as F from "./flow.mjs";
+import * as ST from "./stage.mjs";
 import * as P from "./prompts.mjs";
 import * as M from "./mesh.mjs";
 import { access } from "node:fs/promises";
@@ -255,6 +256,27 @@ ipcMain.handle("mesh:load", async (_e, p, pick) => {
 ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
 ipcMain.handle("flow:save", (_e, p, steps) => (inRoot(p) ? F.saveSteps(p, steps) : []));
 ipcMain.handle("flow:template", () => F.DEURBAK);
+// v6 page: where the project stands (steps, Eisen, version label) and the questions its buttons put to Kees
+ipcMain.handle("stage:load", (_e, p) => (inRoot(p) ? ST.loadStage(p) : ST.emptyStage()));
+ipcMain.handle("stage:save", (_e, p, st) => (inRoot(p) ? ST.saveStage(p, st) : ST.emptyStage()));
+ipcMain.handle("stage:view", async (_e, p) => {
+  if (!inRoot(p)) return null;
+  const pr = await V.loadProject(p); const stage = await ST.loadStage(p);
+  const live = pr.versions.filter((x) => x.status !== "ingepakt");
+  const hasModel = live.some((x) => x.files.threemf.length);
+  const hasInput = live.some((x) => x.files.photo.length || (x.files.drawing ?? []).length || x.files.f3d.length);
+  const step = ST.currentStep({ hasInput, hasModel, stage });
+  const label = ST.versionLabel(pr.versions.at(-1)?.n ?? 1, stage.released);
+  return { stage, step, hasModel, label, eisen: ST.EISEN, ...ST.statusText(step, label, false) };
+});
+ipcMain.handle("stage:prompt", async (_e, p, kind) => {
+  if (!inRoot(p)) return "";
+  const { pr } = await latest(p);
+  if (kind === "eisen") return ST.eisenPrompt(pr.name, await ST.loadStage(p));
+  if (kind === "check") return ST.checkPrompt(pr.name);
+  const photos = pr.versions.filter((x) => x.status !== "ingepakt").flatMap((x) => [...x.files.photo, ...(x.files.drawing ?? [])].map((f) => join(p, ".brooks-cad", `v${x.n}`, f)));
+  return ST.modelPrompt(pr.name, photos);
+});
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
 const latest = async (/** @type {string} */ p) => {

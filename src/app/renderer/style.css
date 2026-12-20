@@ -36,7 +36,8 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
   body[data-phone="list"] #chats { padding-bottom: calc(var(--sp-96) + var(--sp-8)); }
   body[data-view="project"] #panel, body[data-view="project"] .kees { padding-bottom: calc(var(--sp-96) + var(--sp-8)); }
   body[data-view="project"][data-sec="chat"] #stage, body[data-view="project"]:not([data-sec="chat"]) .kees { display: none; }
-  body[data-view="project"][data-sec="3d"] #panel > :not([data-sec="3d"]), body[data-view="project"][data-sec="bestanden"] #panel > :not([data-sec="bestanden"]), body[data-view="project"][data-sec="stappen"] #panel > :not([data-sec="stappen"]) { display: none; }
+  body[data-view="project"][data-sec="3d"] #panel [data-sec]:not([data-sec="3d"]), body[data-view="project"][data-sec="bestanden"] #panel [data-sec]:not([data-sec="bestanden"]), body[data-view="project"][data-sec="stappen"] #panel [data-sec]:not([data-sec="stappen"]) { display: none; }
+  .pj { grid-template-columns: minmax(0, 1fr); }
 }
 /* glue: button rows inside a card */
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-row-gap); margin-bottom: var(--spacing-row-gap); }
@@ -157,8 +158,32 @@ body[data-view="project"] #panel .viewer.is-big, .viewer.is-big { position: fixe
 .col-grip::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 2px; translate: -50% 0; border-radius: 1px; background: var(--accent, var(--ink)); opacity: 0; transition: opacity 120ms; } /* own-variant: a hairline shown while hovering or dragging */
 .col-grip:hover::after, .col-grip:focus-visible::after, .col-grip[data-drag]::after { opacity: 0.5; }
 .col-grip-side { order: 1; display: none; }
-body[data-view="project"] .col-grip-side { display: block; }
 @media (width < 64rem), (height < 500px) { .col-grip { display: none !important; } }
 /* the project name in the chat head turns into a field when tapped (rename in place) */
 #head-name { cursor: text; }
 .head-rename { width: 100%; min-width: var(--sp-96); min-height: 0; box-sizing: border-box; padding: var(--sp-2) var(--sp-8); font: inherit; }
+
+/* v6 project page (Brooks 20 Dec): the part is the biggest thing; one status line + one action on top; the checks and a small chat on the right; no list of other projects next to it */
+body[data-view="project"] #chats, body[data-view="project"] .col-grip { display: none; }
+body[data-view="project"] #stage { flex: 1 1 0; order: 0; width: auto; border-left: 0; overflow: auto; }
+.pj { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--sp-16); align-items: start; } /* own-variant: side column for checks and chat */
+.pj-main, .pj-side { display: flex; flex-direction: column; gap: var(--sp-12); min-width: 0; }
+.pj-status { display: flex; align-items: center; gap: var(--sp-12); padding: var(--sp-12) var(--sp-16); border-radius: var(--radius-card); background: color-mix(in srgb, var(--brick) 10%, var(--card)); }
+.pj-status-text { display: flex; flex-direction: column; gap: var(--sp-4); flex: 1 1 0; min-width: 0; }
+.pj-status-text span { color: var(--stone); font-size: var(--text-sm, 0.8125rem); }
+.pj-status.is-working { background: color-mix(in srgb, var(--warning) 14%, var(--card)); }
+.pj-status-act { flex: none; }
+body[data-view="project"] .pj-view .viewer { height: max(22rem, 52vh); } /* own-variant: the part is the biggest thing */
+.pj-steps { display: flex; gap: var(--sp-8); margin: 0; padding: 0; list-style: none; }
+.pj-steps li { flex: 1 1 0; min-width: 0; padding: var(--sp-8) var(--sp-12); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); font-size: var(--text-sm, 0.8125rem); } /* own-variant: hairline */
+.pj-steps li.is-done { color: var(--success); }
+.pj-steps li.is-now { background: color-mix(in srgb, var(--brick) 15%, var(--card)); color: var(--brick); }
+.pj-more { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.pj-card { padding: var(--sp-12) var(--sp-16); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); } /* own-variant: hairline */
+.pj-lbl { color: var(--stone); font-size: var(--text-xs, 0.75rem); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: var(--sp-8); } /* own-variant: small caps label */
+.pj-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); padding: var(--sp-4) 0; border-bottom: 0.5px solid var(--sep); font-size: var(--text-sm, 0.8125rem); } /* own-variant: hairline */
+.pj-row:last-of-type { border-bottom: 0; }
+.pj-select { border: 0; background: none; color: var(--ink); font: inherit; text-align: right; max-width: 60%; cursor: pointer; }
+.pj-val { color: var(--stone); }
+.pj-hint { color: var(--stone); font-size: var(--text-xs, 0.75rem); margin: var(--sp-8) 0 0; }
+body[data-view="project"] .pj-side .kees { width: 100%; border: 0; padding: var(--sp-12) var(--sp-16); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); height: 18rem; flex: none; } /* own-variant: the chat is small under the checks */
