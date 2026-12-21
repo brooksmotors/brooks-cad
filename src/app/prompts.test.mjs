@@ -80,3 +80,10 @@ test("maattekening 1:1: named file, ruler, no printing by itself", () => {
   assert.match(t, /Print zelf niets/);
   assert.match(finishPrompt("maat", { name: "X" }), /nog geen \.3mf/);
 });
+
+test("a version with slice-eisen.json sends Kees to those requirements for the print", () => {
+  const w = { n: 17, files: { f3d: [], threemf: ["set4_t3_gat.3mf"], photo: [], settings: ["slice-eisen.json"] } };
+  const p = printPrompt({ name: "Deurbak", project: "/r/d", version: w, mode: "echt", material: "ASA" });
+  assert.match(p, /\/r\/d\/\.brooks-cad\/v17\/slice-eisen\.json/);
+  assert.doesNotMatch(printPrompt({ name: "D", project: "/r/d", version: v, mode: "proef" }), /slice-eisen/);
+});

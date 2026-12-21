@@ -11,7 +11,7 @@ export const LOCKS = [
 const PREPARE = "~/projecten/bambu-tests/prepare_print.py";
 const PYTHON = "~/projecten/brooks-cad/filament-labels/.venv/bin/python";
 
-/** @typedef {{ n: number, files: { f3d: string[], threemf: string[], photo: string[] } }} Ver */
+/** @typedef {{ n: number, files: { f3d: string[], threemf: string[], photo: string[], settings?: string[] } }} Ver */
 
 /** The file a print is prepared from: the sliced/exported .3mf first, else the Fusion source. */
 export function printFile(/** @type {string} */ project, /** @type {Ver | undefined} */ v) {
@@ -38,6 +38,9 @@ export function printPrompt({ name, project, version, mode, material }) {
       : file
         ? `Er staat alleen een Fusion-bestand bij deze versie: ${file}. Exporteer eerst een .3mf (of .stl) uit een KOPIE daarvan in Fusion en gebruik dat voor de volgende stap.`
         : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
+    ...(version?.files.settings?.includes("slice-eisen.json")
+      ? [`Eisen van Brooks voor deze versie: ${join(project, ".brooks-cad", `v${version.n}`, "slice-eisen.json")}. Lees dat bestand en neem materiaal, profielen, wanden en vulling daaruit over (geen eigen waarden ernaast); staat er iets met "let" of "NIET IN HUIS", meld dat eerst.`]
+      : []),
     `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
     "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
     mode === "echt"

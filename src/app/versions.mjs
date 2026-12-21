@@ -10,7 +10,7 @@ const META = ".brooks-cad";
 const KINDS = { f3d: [".f3d", ".f3z"], threemf: [".3mf"], photo: [".jpg", ".jpeg", ".png", ".heic", ".webp"], drawing: [".pdf", ".dxf", ".svg", ".dwg"] };
 
 /** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[], drawing?: string[] } }} Version */
-/** @typedef {{ name: string, versions: Version[] }} Project */
+/** @typedef {{ name: string, versions: Version[], designUrl?: string }} Project */
 
 /** One write at a time per project: two quick edits (notes then feedback) each read-modify-write the same file. */
 /** @type {Map<string, Promise<unknown>>} */
@@ -29,7 +29,7 @@ const vDir = (/** @type {string} */ p, /** @type {number} */ n) => join(metaDir(
 export async function loadProject(path) {
   try {
     const o = JSON.parse(await readFile(join(metaDir(path), "project.json"), "utf8"));
-    return { name: String(o.name ?? basename(path)), versions: Array.isArray(o.versions) ? o.versions : [] };
+    return { name: String(o.name ?? basename(path)), versions: Array.isArray(o.versions) ? o.versions : [], ...(typeof o.designUrl === "string" && o.designUrl ? { designUrl: o.designUrl } : {}) };
   } catch { return { name: basename(path), versions: [] }; }
 }
 
@@ -46,6 +46,13 @@ async function save(path, p) {
 async function _renameProject(/** @type {string} */ path, /** @type {string} */ name) {
   const p = await loadProject(path);
   p.name = name.trim().slice(0, 80) || p.name;
+  return save(path, p);
+}
+
+/** The 3D Builds link of the design (checked by the caller with cleanDesignUrl). */
+async function _setDesignUrl(/** @type {string} */ path, /** @type {string} */ url) {
+  const p = await loadProject(path);
+  if (url) p.designUrl = url; else delete p.designUrl;
   return save(path, p);
 }
 
@@ -140,6 +147,8 @@ export const addVersion = (path, ...a) => locked(path, () => _addVersion(path, .
 export const updateVersion = (path, ...a) => locked(path, () => _updateVersion(path, ...a));
 /** @type {typeof _addFile} */
 export const addFile = (path, ...a) => locked(path, () => _addFile(path, ...a));
+/** @type {typeof _setDesignUrl} */
+export const setDesignUrl = (path, ...a) => locked(path, () => _setDesignUrl(path, ...a));
 /** @type {typeof _rescanVersion} */
 export const rescanVersion = (path, ...a) => locked(path, () => _rescanVersion(path, ...a));
 /** @type {typeof _packVersion} */
