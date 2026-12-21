@@ -72,7 +72,7 @@ A visible change is a 10 when every line holds. Each line names where the rule l
 | 2 | **Works on iPhone 390 x 844 and Mac 1440 x 900, light and dark**: nothing overlaps, nothing is cut off, no empty space, every popup and menu included | AGENTS.md "Look at it yourself"; `security-and-operations.md` | `scripts/live-check/shoot.mjs` (SCHEME=dark for dark); `style-audit.mjs` 0 "must" (its `off-centre`: every icon and letter in the exact middle of its circle, at most 0.5 px) |
 | 3 | **Apple calm**: the Apple twin is named, built from the kit only, the taste list is walked, Brooks's own UX rules hold | `apple-way.md` parts 2 and 6; `brooks-style-judge` | `style-audit.mjs`; CI `check-design-system`, `check-house-rules`, eslint `jsx-a11y`; the judge's taste list |
 | 4 | **Fast and findable** | below | `scripts/live-check/lighthouse.mjs`; Gijsbert with `seo-checklist.md` |
-| 5 | **Every bot gives a 10** | `.claude/skills/brooks-kopers/` | the bot round, section 3 |
+| 5 | **Every bot gives a 10** | `.claude/skills/brooks-kopers/` (website), `.claude/skills/brooks-tester/` (inside the app) | the bot round, section 3 |
 | 6 | **Before/after shown**: live now vs new, iPhone + Mac, one picture labelled NU and NIEUW | `brooks-kopers/lessons.md` ("How a result goes to Brooks") | the merge question carries it (AGENTS.md: no screenshots, no merge question) |
 | 7 | **Self-review**: point by point against line 1 and Brooks's ask, tests and checks run, edge cases named, everything skipped listed | `working-method.md` ("Before you say klaar") | a fresh reviewer (subagent, not the author) before Brooks sees it |
 

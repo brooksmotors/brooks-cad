@@ -34,6 +34,7 @@ Keeping it: a Brooks correction on navigation goes into this file the same day, 
 6. **A popup only for a short, separate task.** One at a time, a clear close; a sub-page inside only as one straight
    route (Apple HIG modality). At most two deep (house rule 5).
 7a. **Back has no words, a hold shows the path.** One round glass ‹ (iOS 26 draws no title in it); press and hold it, or right-click on the Mac, and a menu lists the pages behind, nearest first, each jump = Back as left (`back-menu.tsx`, `lib/back-step.ts backPath`). A switch between views of one thing (sheets of a model, tabs) replaces its history entry, never adds a step. Brooks 2026-12-18.
+   Walk `tab-switch-back` (Mac: Carb guide Setup/Own needle switch pushed steps, ‹ walked a circle, #2142, 20 Dec): every view switch in `AppTabs`/`PageSwitch` passes `replace`.
 7. **Never break the edge swipe.** The home-screen app has no browser Back, so the app gives its own ‹ and edge swipe,
    and every link opens cold with a ‹ that stays in the app (Discourse, Apple HIG). Walks `cold-car-back`,
    `mac-cold-car-back`.
