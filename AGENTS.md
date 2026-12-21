@@ -7,7 +7,7 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 
 **Entry for every AI tool** (Claude Code, OpenCode, Antigravity/Gemini, Codex): this file is the only source of rules; CLAUDE.md and GEMINI.md just point here. Every screen starts as a copy of `docs/bouwblokken/brooks-kit-starter.html` (the web app's look; open it at 1280x800 and 390x844 first). `npm run check:ci` is the real guard in every tool. Click every button and tile of a new screen once in the real app before "klaar" (green CI misses a dead button); load `brooks-apple` + `emil-apple-design` before UI work.
 
-**Start here (Antigravity, OpenCode, any tool):** open this folder on the Mac, `git checkout -b <topic>` from fresh main, read the area's `docs/agents/*` file, build, `npm run check:ci`, push + draft PR, then ask Claude (via the coordinator) for the human review in the real window and the merge/install. Never merge, install or print yourself.
+**Not Claude (Antigravity, OpenCode)?** Read `docs/agents/antigravity.md` first: start, hands-off, review, interviewing Brooks. Never merge, install or print yourself.
 
 # Locks (irreversible or invisible until too late)
 
@@ -52,4 +52,4 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 
 # Index of docs/agents
 
-print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat) · look-and-kit (starter page, Mac window, top bar, icons, dialogs, project page, simple + poka-yoke: read before any screen)
+antigravity (start, hands-off list, review like Brooks, interviewing Brooks: read first if you are not Claude) · print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat) · look-and-kit (starter page, Mac window, top bar, icons, dialogs, project page, simple + poka-yoke: read before any screen)
