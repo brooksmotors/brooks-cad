@@ -76,10 +76,18 @@
     return chatText;
   }
   const openProject = (p) => { const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === p) ?? null; openChat(p, p, b, "project"); };
+  const name0 = (c) => c.split("/").pop();
   async function find(term) {
     const t = term.toLowerCase(), has = (s) => String(s ?? "").toLowerCase().includes(t);
     const side = await window.cad.projects(), out = [];
     const add = (group, icon, label, line, run) => out.push({ group, icon, label, line, run });
+    // On an open project the search looks in THAT project first (its files and its chat); the rest of the app follows below (Brooks 21 Dec, same rule as the web app's costing sheet).
+    const inProject = document.body.dataset.view === "project" && cwd;
+    if (inProject) {
+      for (const f of Object.values(window.__projFiles ?? {}).flat().filter((x) => typeof x === "string" && has(x))) add("In dit project", "File", f, "Bestand", () => { show("project"); setSection("bestanden"); });
+      const mine = (await chats()).find((c) => c.cwd === cwd);
+      for (const line of (mine?.text ?? []).filter(has).slice(0, 5)) add("In dit project", "MessageCircle", name0(cwd), line.replace(/\s+/g, " ").slice(0, 60), () => { show("project"); setSection("chat"); });
+    }
     for (const [view, name] of Object.entries(TITLES)) if (!["project", "versies"].includes(view) && has(name)) add("Schermen", "Cube", name, "", () => show(view));
     for (const p of side.projects) if (has(p.name)) add("Projecten", "Folder", p.name, "Project", () => openProject(p.path));
     for (const b of side.builds) if (has(b.name)) add("Prints klaar", "Printer", b.name, "Klaar om te printen", () => { show("chat"); toChat(`Bekijk ${b.path}: is dit klaar om te printen?`); });
@@ -88,7 +96,7 @@
       const line = c.text.find(has);
       if (line) add("Chats", "MessageCircle", c.name, line.replace(/\s+/g, " ").slice(0, 60), () => (c.key === "general" ? (show("chat"), openChat("general", "", document.getElementById("general"))) : openProject(c.cwd)));
     }
-    return out.slice(0, 30);
+    return out.slice(0, 40);
   }
   function paintHits() {
     res?.remove(); res = null;
@@ -118,6 +126,9 @@
     for (const id of ["projects"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
   };
   q.addEventListener("input", () => filterList(q.value.trim()));
+  // The pill says what it searches: this project first while one is open.
+  const hint = () => { q.placeholder = document.body.dataset.view === "project" && cwd ? "Zoek in dit project of vraag Kees" : "Zoek of vraag Kees"; };
+  new MutationObserver(hint).observe(document.body, { attributes: true, attributeFilter: ["data-view"] }); hint();
   q.addEventListener("input", async () => {
     const term = q.value.trim(), mine = ++seq;
     if (!term) return closeHits();

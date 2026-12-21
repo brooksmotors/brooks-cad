@@ -28,7 +28,7 @@ Honest limit (reviewer 19 Dec, 3/10 and 2/10 on "same product"): what the web ap
 ## SIMPLE + POKA-YOKE (Brooks 19 Dec: "App moet gewoon best simpel zijn, poka yoke") - applies to every screen
 - **Fewest controls.** Per screen: ONE primary button (the next step), the rest ghost or in a ... menu. If two buttons do the same, delete one. A control that is only sometimes useful is hidden until then.
 - **Impossible to do wrong.** Invalid choices are hidden or disabled AND say why in one hint line (print buttons wait until a .3mf exists; "make next version" waits until there is a reaction; "undo step" is hidden until a step is done). Confirm only the destructive (wipe chat, trash, pack), naming WHAT (`De chat van <naam> wissen?`), red item in a ... menu.
-- **Sensible defaults, no dead ends.** The right thing is already chosen (newest version, 3D first, newest .3mf in view). Every empty state says the one next action. One search field only (top bar; it filters the list in view).
+- **Sensible defaults, no dead ends.** The right thing is already chosen (newest version, 3D first, newest .3mf in view). Every empty state says the one next action. One search field only (top bar; it filters the list in view). On an open project it searches that project first (files, chat), the rest of the app below (Brooks 21 Dec, same rule as the app's costing sheet).
 - **One place per thing.** A project = one page: chat in the middle, files, 3D preview and steps in fixed places on the right (phone: same parts as sections of one segmented control). No second route to the same thing.
 - **Check before "klaar":** count the buttons per screen, name the one primary, try the empty state and the wrong order. Reviewers grade from pictures only: also run the real Mac window.
 
