@@ -1,7 +1,7 @@
 // @ts-check
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, basename } from "node:path";
 import { homedir, userInfo } from "node:os";
 import { readdir, readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { runTurn, askOnce } from "./agent.mjs";
@@ -25,6 +25,7 @@ import { extname } from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
+import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
 // Dutch native controls ("Bestand kiezen", not "Choose file") and dates, whatever the Mac's language.
@@ -335,6 +336,33 @@ ipcMain.handle("prompt:improve", async (_e, p) => {
   const { v } = await latest(p);
   if (!v) return "";
   return P.improvePrompt(V.nextVersionPrompt(p, v), D.changeSummary(await D.loadDrawing(p)));
+});
+// 3D Builds (claude.ai artifact) is where the model is made; this app keeps the versions and prepares the print.
+ipcMain.handle("design:get", async (_e, p) => (inRoot(p) ? (await V.loadProject(p)).designUrl ?? "" : ""));
+ipcMain.handle("design:set", async (_e, p, url) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const u = cleanDesignUrl(url);
+  if (url && !u) return { ok: false, error: "Dat is geen claude.ai/artifact-link." };
+  await V.setDesignUrl(p, u);
+  return { ok: true, url: u };
+});
+ipcMain.handle("design:open", async (_e, p) => {
+  const u = inRoot(p) ? (await V.loadProject(p)).designUrl : "";
+  if (!u) return { ok: false, error: "Nog geen 3D Builds-link bij dit project." };
+  await shell.openExternal(u);
+  return { ok: true };
+});
+// Takes the newest fresh .3mf from Downloads (Share > Export in 3D Builds) as a NEW version. Copy only; the download stays.
+ipcMain.handle("design:pickup", async (_e, p) => {
+  if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
+  const pr = await V.loadProject(p);
+  const have = pr.versions.flatMap((v) => v.files.threemf);
+  const file = await findExport(app.getPath("downloads"), have);
+  if (!file) return { ok: false, error: "Geen nieuwe .3mf van de laatste 6 uur in Downloads. Kies in 3D Builds: Share > Export > 3MF." };
+  const withN = await V.addVersion(p, "uit 3D Builds");
+  const n = withN.versions.at(-1)?.n ?? 0;
+  const after = await V.addFile(p, n, file);
+  return after ? { ok: true, n, name: basename(file) } : { ok: false, error: "Kon het bestand niet kopiëren." };
 });
 // Open the Fusion COPY kept in the project (never an original) in Fusion.
 ipcMain.handle("fusion:open", async (_e, p) => {

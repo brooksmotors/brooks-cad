@@ -60,6 +60,12 @@ contextBridge.exposeInMainWorld("cad", {
     improve: (p) => ipcRenderer.invoke("prompt:improve", p),
     export: (p) => ipcRenderer.invoke("prompt:export", p),
   },
+  design: {
+    get: (p) => ipcRenderer.invoke("design:get", p),
+    set: (p, url) => ipcRenderer.invoke("design:set", p, url),
+    open: (p) => ipcRenderer.invoke("design:open", p),
+    pickup: (p) => ipcRenderer.invoke("design:pickup", p),
+  },
   fusionOpen: (p) => ipcRenderer.invoke("fusion:open", p),
   openApp: () => ipcRenderer.invoke("link:open-app"),
   reveal: (file) => ipcRenderer.invoke("link:reveal", file),

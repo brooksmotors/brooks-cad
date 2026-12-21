@@ -133,7 +133,24 @@ async function viewProject() {
       const fp = filePick("Fusion-bestand kiezen", ".f3d,.f3z", "Fusion-bestand (.f3d)"); fp.input.onchange = () => fp.input.files[0] && addFiles(fp.input.files);
       note.append(fp);
     });
-    c.append(el("div", "pj-lbl pj-lbl-wide", "Ook handig"), fusion);
+    // 3D Builds (claude.ai) is where the model is designed: open it from here, and take its .3mf export back in as a new version
+    const builds = btn("Open in 3D Builds", "btn btn-ghost btn-sm", async () => {
+      const r = await window.cad.design.open(cwd);
+      note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
+      note.append(el("p", "", r.error + " Plak de link van het ontwerp (claude.ai/artifact/…)."));
+      const inp = el("input", "field"); inp.type = "url"; inp.placeholder = "https://claude.ai/artifact/…"; inp.setAttribute("aria-label", "Link naar het ontwerp in 3D Builds");
+      note.append(inp, btn("Bewaar link", "btn btn-ghost btn-sm", async () => {
+        const s = await window.cad.design.set(cwd, inp.value);
+        if (!s.ok) { note.append(el("p", "", s.error)); return; }
+        note.hidden = true; note.textContent = ""; window.cad.design.open(cwd);
+      }));
+    });
+    const pickup = btn("Haal export uit 3D Builds", "btn btn-ghost btn-sm", async () => {
+      const r = await window.cad.design.pickup(cwd);
+      note.hidden = r.ok; note.textContent = ""; if (!r.ok) { note.append(el("p", "", r.error)); return; }
+      await reload(); draw();
+    });
+    c.append(el("div", "pj-lbl pj-lbl-wide", "Ook handig"), builds, pickup, fusion);
     if (latestV()?.files.f3d.length) c.append(btn("Exporteer .3mf uit Fusion", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.export(cwd), "Exporteer het model naar .3mf")));
     if (view.hasModel) {
       c.append(btn("Koppel aan shop-product", "btn btn-ghost btn-sm", () => window.cad.openApp()));

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt, rescanVersion } from "./versions.mjs";
+import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt, rescanVersion, setDesignUrl } from "./versions.mjs";
 
 const mk = async () => mkdtemp(join(tmpdir(), "bcad-"));
 
@@ -56,7 +56,7 @@ test("a file that appears in the version folder (a Fusion export) is registered,
   const { join: j } = await import("node:path");
   const dir = await mkdtemp(j(tmpdir(), "rescan-"));
   const V = await import("./versions.mjs");
-  await V.addVersion(dir, "");
+  await addVersion(dir, "");
   await mk(j(dir, ".brooks-cad", "v1"), { recursive: true });
   await wf(j(dir, ".brooks-cad", "v1", "export.3mf"), "x");
   await wf(j(dir, ".brooks-cad", "v1", "readme.txt"), "x");
@@ -73,4 +73,14 @@ test("a drawing (pdf/dxf/svg) in a version folder is registered, once", async ()
   const a = await rescanVersion(dir, 1);
   assert.deepEqual([...(a.versions[0].files.drawing ?? [])].sort(), ["hoek1.dxf", "hoek1.pdf"]);
   assert.equal(((await rescanVersion(dir, 1)).versions[0].files.drawing ?? []).length, 2);
+});
+
+test("the 3D Builds link is kept with the project and can be cleared", async () => {
+  const d = await mk();
+  await setDesignUrl(d, "https://claude.ai/artifact/abc");
+  assert.equal((await loadProject(d)).designUrl, "https://claude.ai/artifact/abc");
+  await addVersion(d, "x");
+  assert.equal((await loadProject(d)).designUrl, "https://claude.ai/artifact/abc");
+  await setDesignUrl(d, "");
+  assert.equal((await loadProject(d)).designUrl, undefined);
 });
