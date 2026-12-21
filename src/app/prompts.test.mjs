@@ -87,3 +87,10 @@ test("a version with slice-eisen.json sends Kees to those requirements for the p
   assert.match(p, /\/r\/d\/\.brooks-cad\/v17\/slice-eisen\.json/);
   assert.doesNotMatch(printPrompt({ name: "D", project: "/r/d", version: v, mode: "proef" }), /slice-eisen/);
 });
+
+test("a test print goes straight through to Bambu Studio: no questions first; the real print still asks", () => {
+  const w = { n: 17, files: { f3d: [], threemf: ["a.3mf"], photo: [], settings: ["slice-eisen.json"] } };
+  const p = printPrompt({ name: "D", project: "/r/d", version: w, mode: "proef" });
+  assert.match(p, /stel geen vragen vooraf/); assert.doesNotMatch(p, /Vraag mij alleen welk vlak/); assert.match(p, /Start NOOIT zelf een print/);
+  assert.match(printPrompt({ name: "D", project: "/r/d", version: w, mode: "echt", material: "ASA" }), /Vraag mij alleen welk vlak/);
+});

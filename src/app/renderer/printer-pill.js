@@ -7,8 +7,9 @@
   function pillOf(s) {
     if (!s) return { tone: "off", text: "Printer", percent: null, title: "Nog niet gelezen. Klik om de printer te lezen." };
     const state = String(s.state ?? ""), job = s.job ?? {};
+    // no answer from a printer that gave no temperature either = off, not broken (whatever language the message is in)
+    if (s.nozzle == null && /onbereikbaar|unreachable|offline|time[d -]*out|ENETUNREACH|EHOSTUNREACH|ECONN|connection (failed|refused|lost)/i.test(`${state} ${job.error ?? ""}`)) return { tone: "off", text: "Niet bereikbaar", percent: null, title: "Staat hij aan, op dezelfde wifi?" };
     if (job.error || /fout|error|failed|mislukt/i.test(state)) return { tone: "danger", text: "Fout", percent: null, title: job.error || state || "De printer meldt een fout." };
-    if (/onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(state) && s.nozzle == null) return { tone: "off", text: "Niet bereikbaar", percent: null, title: "Staat hij aan, op dezelfde wifi?" };
     if (/print|bezig|running|druk|prepar|voorbereid/i.test(state)) {
       const p = Number.isFinite(job.percent) ? Math.round(job.percent) : null;
       const left = Number.isFinite(job.remaining_min) ? mins(Math.round(job.remaining_min)) : null;

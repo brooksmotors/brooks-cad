@@ -173,6 +173,7 @@ for (const [k, want] of [["off", /staat uit/], ["idle", /Klaar om te printen/], 
     await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("T-ASA"); await stop("3-spoel-gekozen", want, { text: /Test ASA rood/ });
     await w.getByText(/Alle spoelen/).click(); await tap("Test ASA rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Test ASA rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
   });
+session("printer-timeout", { state: "error", nozzle: null, bed: null, job: { error: "Printer connection timed out. Check the printer and the local network." }, units: [] }, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /staat uit/); }); // as the Mac really answered on 22 Dec
 session("printer-stil", null, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /Geen antwoord/); }); // the read gives nothing at all
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });

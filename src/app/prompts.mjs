@@ -40,10 +40,12 @@ export function printPrompt({ name, project, version, mode, material, eisen }) {
         : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
     eisen?.length ? `Gekozen in de app:\n${eisen.join("\n")}` : "",
     ...(version?.files.settings?.includes("slice-eisen.json")
-      ? [`Eisen van Brooks voor deze versie: ${join(project, ".brooks-cad", `v${version.n}`, "slice-eisen.json")}. Lees dat bestand en neem materiaal, profielen, wanden en vulling daaruit over (geen eigen waarden ernaast); staat er iets met "let" of "NIET IN HUIS", meld dat eerst.`]
+      ? [`Eisen van Brooks voor deze versie: ${join(project, ".brooks-cad", `v${version.n}`, "slice-eisen.json")}. ${mode === "proef" ? "Die zijn voor de echte print. Wijkt de proef daarvan af, noem dat achteraf in 1 regel." : `Lees dat bestand en neem materiaal, profielen, wanden en vulling daaruit over (geen eigen waarden ernaast); staat er iets met "let" of "NIET IN HUIS", meld dat eerst.`}`]
       : []),
     `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
-    "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
+    mode === "proef"
+      ? "Dit is een pasproef: stel geen vragen vooraf, ook niet over mooi vlak, kleur of maattekening. Ik druk op de knop, dus dit bestand mag zo geslicet worden. Neem de standaard proefinstellingen van het script, verander niets aan het model en ga door tot het bestand open staat in Bambu Studio. Alleen als dat echt niet lukt: zeg in 1 zin wat er mis is en wat ik moet doen. Andere opmerkingen achteraf, hooguit 2."
+      : "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
     mode === "echt"
       ? "Filament eerst drogen: vraag of de spoel gedroogd is. Droogtijd en -temperatuur alleen uit de datasheet van de filamentmaker, met bron; anders vraag je het mij."
       : "",
