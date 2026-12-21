@@ -79,6 +79,10 @@ ipcMain.handle("chat:summarize", async (_e, key) => {
 ipcMain.handle("printer:status", async () => {
   try {
     const o = parseStatus(await askOnce(STATUS_PROMPT));
+    if (o && !(o.units ?? []).length) { // printer off: the spools of the last good read stay, with the time they were read
+      const prev = await loadJson("printer-last.json", null);
+      if (prev?.status?.units?.length) { o.units = prev.status.units; o.unitsAt = prev.status.unitsAt ?? prev.at; }
+    }
     if (o && (o.state != null || o.nozzle != null || (o.units ?? []).length)) await saveJson("printer-last.json", { status: o, at: new Date().toISOString() });
     return o ? { ok: true, status: o } : { ok: false, error: "Geen leesbaar antwoord van de printer." };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
@@ -336,6 +340,8 @@ ipcMain.handle("design:set", async (_e, p, url) => {
   await V.setDesignUrl(p, u);
   return { ok: true, url: u };
 });
+// A design starts in a new Claude chat; the question is on the clipboard, nothing goes in the address.
+ipcMain.handle("design:start", async () => { try { await shell.openExternal("https://claude.ai/new"); return { ok: true }; } catch { return { ok: false, error: "Claude ging niet open. Ga zelf naar claude.ai." }; } });
 ipcMain.handle("design:open", async (_e, p) => {
   const u = inRoot(p) ? (await V.loadProject(p)).designUrl : "";
   if (!u) return { ok: false, error: "Nog geen 3D Builds-link bij dit project." };
@@ -349,8 +355,10 @@ ipcMain.handle("design:pickup", async (_e, p) => {
   const have = pr.versions.flatMap((v) => v.files.threemf);
   const file = await findExport(app.getPath("downloads"), have);
   if (!file) return { ok: false, error: "Geen nieuwe .3mf van de laatste 6 uur in Downloads. Kies in 3D Builds: Share > Export > 3MF." };
-  const withN = await V.addVersion(p, "uit 3D Builds");
-  const n = withN.versions.at(-1)?.n ?? 0;
+  // a new project starts with an empty first version: the first design goes in there, so it is 0.1 and not 0.2
+  const last = pr.versions.at(-1);
+  const empty = last && last.status !== "ingepakt" && !Object.values(last.files).flat().length;
+  const n = empty ? last.n : ((await V.addVersion(p, "uit 3D Builds")).versions.at(-1)?.n ?? 0);
   await V.carrySettings(p, n);
   const after = await V.addFile(p, n, file);
   return after ? { ok: true, n, name: basename(file) } : { ok: false, error: "Kon het bestand niet kopiëren." };

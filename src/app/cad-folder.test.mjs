@@ -26,3 +26,13 @@ test("a folder with its own .brooks-cad is a project even without a CAD name or 
   await mkdir(join(d, ".brooks-cad"));
   assert.equal(await isCadProject(d, "Voordeur"), true);
 });
+
+test("our own code is not a project, even with cad in its name", async () => {
+  const { mkdtemp, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { isCadProject } = await import("./cad-folder.mjs");
+  const d = await mkdtemp(join(tmpdir(), "cadf-"));
+  await writeFile(join(d, "package.json"), "{}");
+  assert.equal(await isCadProject(d, "brooks-cad-app"), false);
+});

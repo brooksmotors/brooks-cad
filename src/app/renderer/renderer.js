@@ -34,7 +34,8 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
   if (run && run.key === key) { sessionId = run.sid; transcript = run.tr; } else { sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; }
   log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
-  input.placeholder = run && run.key !== key ? `Kees werkt nog aan ${run.key === "general" ? "de algemene chat" : nameOfProject(run.key)}` : "";
+  if (!transcript.length && view !== "project") emptyChat();
+  input.placeholder = run && run.key !== key ? `Kees werkt nog aan ${run.key === "general" ? "de algemene chat" : nameOfProject(run.key)}` : "Vraag Kees";
 }
 
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
@@ -90,7 +91,7 @@ async function loadSide() {
     // the line says where the project stands (status), the same words as the project page
     window.cad.stage.view(it.path).then((v) => { if (v) line.textContent = v.title; }).catch(() => {});
     body.append(top, bottom); b.append(body);
-    b.onclick = () => openChat(it.path, it.path, b, "project");
+    b.onclick = () => openChat(it.path, it.path, b, "chat"); // Chat is for talking; the head has the way to the project
     ul.append(b);
   }
 }
@@ -109,29 +110,6 @@ window.addEventListener("cad-done", () => {
 });
 // Attach: a file or photo goes to Kees by path (the original stays where it is).
 document.getElementById("attach-file").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { input.value = `Kijk naar dit bestand: ${await window.cad.readablePhoto(window.cad.pathOf(f))}`; fit(); input.focus(); } });
-// New project: one quiet row; a click turns it into the name field, Enter makes the folder under ~/projecten and opens its chat.
-{
-  const row = document.createElement("button"); row.type = "button"; row.className = "list-row"; row.id = "new-project-row";
-  const av = document.createElement("span"); av.className = "row-avatar"; av.insertAdjacentHTML("afterbegin", window.brooksIcon("Plus", { size: 22 }));
-  const body = document.createElement("span"); body.className = "row-body";
-  const top = document.createElement("span"); top.className = "row-top"; const t = document.createElement("span"); t.className = "row-title"; t.textContent = "Nieuw project"; top.append(t); body.append(top); row.append(av, body);
-  const f = document.createElement("input"); f.className = "field is-wide"; f.placeholder = "Naam van het project"; f.hidden = true; f.setAttribute("aria-label", "Naam van een nieuw project");
-  const msg = document.createElement("div"); msg.className = "notice"; msg.hidden = true;
-  row.onclick = () => { row.hidden = true; f.hidden = false; f.focus(); };
-  f.onblur = () => { if (!f.value.trim()) { f.hidden = true; row.hidden = false; msg.hidden = true; } };
-  f.onkeydown = async (e) => {
-    if (e.key === "Escape") { f.value = ""; f.blur(); return; }
-    if (e.key !== "Enter" || !f.value.trim()) return;
-    const r = await window.cad.createProject(f.value);
-    if (!r.ok) { msg.hidden = false; msg.textContent = r.error; return; }
-    f.value = ""; msg.hidden = true; f.hidden = true; row.hidden = false; await loadSide();
-    const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === r.path);
-    if (b) b.click();
-  };
-  f.oninput = () => { msg.hidden = true; };
-  const holder = document.createElement("div"); holder.className = "new-project"; holder.append(row, f, msg);
-  document.getElementById("projects").after(holder);
-}
 document.getElementById("general").onclick = (e) => openChat("general", "", e.currentTarget);
 
 // Kees writes a little markdown: **bold**, `code`, "- " and "1. " lists. Built with DOM nodes (never innerHTML), so no text can inject markup.
@@ -157,7 +135,18 @@ function markdown(el, text) {
 }
 function add(cls, text) { transcript.push({ cls, text }); return paint(cls, text); }
 // Messages are kit pieces: .bubble.me / .bubble.them (the earlier one of a run gets .more), tool lines .chat-time, errors .form-error.
+// An empty chat says what you can ask; a tap asks it right away.
+function emptyChat() {
+  const box = document.createElement("div"); box.className = "kees-empty";
+  const h = document.createElement("h2"); h.className = "pj-head"; h.textContent = "Vraag het aan Kees.";
+  const p = document.createElement("p"); p.className = "hint"; p.textContent = cwd ? `Over ${nameOfProject(cwd)}.` : "Over printen, filament of een onderdeel.";
+  box.append(h, p);
+  const asks = cwd ? ["Welk materiaal past hierbij?", "Hoe print ik dit het sterkst?"] : ["Welk filament kan tegen motorwarmte?", "Hoe droog ik filament?"];
+  for (const q of asks) { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ghost btn-sm"; b.textContent = q; b.onclick = () => askKees(q); box.append(b); }
+  log.append(box);
+}
 function paint(cls, text) {
+  log.querySelector(".kees-empty")?.remove();
   const el = document.createElement(cls === "tool" ? "span" : "div");
   if (cls === "tool") el.className = "chat-time them";
   else if (cls === "ai err") { el.className = "form-error form-error-box"; el.setAttribute("role", "alert"); }
@@ -240,7 +229,7 @@ function finish() {
   const r = run ?? { key, tr: transcript, sid: sessionId };
   window.__lastRun = r; run = null; busy(false);
   window.cad.saveChat(r.key, { sessionId: r.sid ?? null, log: r.tr });
-  input.placeholder = "";
+  input.placeholder = "Vraag Kees";
 }
 window.cad.onEvent((ev) => {
   const here = !run || run.key === key; // Kees's chat is the one on screen
@@ -303,125 +292,52 @@ function toChat(prompt) { input.value = prompt; fit(); input.focus(); }
 function fit() { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; }
 input.addEventListener("input", fit);
 
-async function viewPrinter() {
-  const g = list("H2D");
-  const btn = document.getElementById("refresh"); // the glass button in the bar
-  // Skeleton (kit .bone) until the printer or the last known state answers: grey blocks where the rows will be.
-  const bones = () => { const b = el("div", "bone-rows"); for (let i = 0; i < 2; i++) { const r = el("div", "set-row"); r.append(el("span", "bone bone-tile"), el("span", "bone bone-line")); b.append(r); } return b; };
-  const out = el("div", ""); out.append(bones()); g.append(out);
-  // Status, nozzle/bed and the AMS slots; with a time stamp when it is the last known state (printer off).
-  let unitCards = [];
-  const show = (s, stamp) => {
-    unitCards.forEach((x) => x.remove()); unitCards = []; out.textContent = "";
-    // An unreachable printer answers with an error text (it carries the address): never show it, show the one calm line.
-    if (/onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) {
-      out.append(rowOf("Printer niet bereikbaar", "staat hij aan, op dezelfde wifi?")); return;
-    }
-    if (stamp) out.append(rowOf("Printer niet bereikbaar, laatst gelezen", new Date(stamp).toLocaleString("nl-NL")));
-    out.append(setRow("Printer", "var(--brick)", "Status", null, s.state ?? "onbekend"), setRow("Droplet", "var(--warning)", "Nozzle / bed", null, `${s.nozzle ?? "?"}° / ${s.bed ?? "?"}°`));
-    for (const u of s.units ?? []) {
-      const ug = list(u.name); unitCards.push(ug.parentElement);
-      for (const sl of u.slots ?? []) ug.append(setRow("Droplet", sl.color || "var(--system-gray)", `${sl.slot} ${sl.material ?? "leeg"}`, null, sl.remain == null ? "?" : sl.remain + "%"));
-    }
-  };
-  // The two AMS units as they stand next to the printer, with the spool in every slot and what is left of it (an estimate).
-  const pics = await window.cad.amsImages();
-  const spools = await window.cad.filament();
-  const spoolKey = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
-  const spoolName = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
-  let slotMap = await window.cad.slotsGet();
-  const grams = await window.cad.spoolGrams();
-  // Each AMS unit is a settings group: its picture, then one row per slot with the spool picker at the end and what is left under the name.
-  for (const [src, label, id, n] of [[pics.ht, "AMS HT", "ht", 1], [pics.pro, "AMS 2 Pro", "pro", 4]]) {
-    const ug = list(label);
-    if (src) { const w = el("div", "set-body"); const im = el("img", "ams-pic"); im.src = src; im.alt = label; w.append(im); ug.append(w); }
-    for (let i = 1; i <= n; i++) {
-      const slot = `${id}-${i}`;
-      const sel = el("select", "field slot-pick"); sel.setAttribute("aria-label", `Spoel in ${label} vak ${i}`);
-      const none = el("option", "", "Leeg"); none.value = ""; sel.append(none);
-      for (const sp of spools) { const o = el("option", "", spoolName(sp)); o.value = spoolKey(sp); sel.append(o); }
-      sel.value = slotMap[slot] ?? "";
-      const row = setRow("Droplet", "var(--system-gray)", `Vak ${i}`, "Leeg", sel);
-      const sub = row.querySelector(".set-sub"), tile = row.querySelector(".set-tile");
-      const paint = () => {
-        const sp = spools.find((x) => spoolKey(x) === sel.value);
-        const g = sp ? grams[spoolKey(sp)] : null;
-        sub.textContent = !sp ? "Leeg" : g ? `ca. ${g.grams} g over` : "Begingewicht nog niet ingevuld (Filament)";
-        tile.style.setProperty("--tile", !sp ? "var(--system-gray)" : g ? "var(--brick)" : "var(--warning)");
-      };
-      sel.onchange = async () => { slotMap = (await window.cad.slotsSet(slot, sel.value)) ?? slotMap; paint(); };
-      paint(); ug.append(row);
-    }
-  }
-  const last = await window.cad.printerLast();
-  if (last?.status) show(last.status, last.at);
-  btn.onclick = async () => {
-    btn.disabled = true; out.textContent = ""; out.append(bones());
-    const r = await window.cad.printerStatus();
-    btn.disabled = false; out.textContent = "";
-    let s = r.ok ? r.status : null;
-    if (s && /onbereikbaar|ENETUNREACH|ECONN|ETIMEDOUT/i.test(String(s.state ?? "")) && s.nozzle == null) s = null; // an error text, not a state: fall back to the last known one
-    if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { show(s, null); return; }
-    const l = await window.cad.printerLast();
-    if (l?.status) show(l.status, l.at); else { out.append(rowOf("Printer niet bereikbaar", "staat hij aan, op dezelfde wifi?")); }
-  };
-  btn.click();
-}
-async function viewFilament() {
-  const c = list("Spoelen");
-  const spools = await window.cad.filament();
+// The spools: what is left of each one; the numbers open only when you want to change them.
+async function spoolList(host, spools, onChange) {
   let grams = await window.cad.spoolGrams();
-  if (!spools.length) { const e = el("div", "set-body"); e.append(el("p", "", "Geen spoelen gevonden in brooks-cad/filament-labels/spools.")); c.append(e); }
   const key = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
-  const msg = el("div", "notice"); msg.hidden = true;
+  const nameOf = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
+  if (!spools.length) { host.append(el("p", "hint", "Geen spoelen gevonden in brooks-cad/filament-labels/spools.")); return; }
+  const g = el("div", "group"), msg = el("div", "notice"); msg.hidden = true;
+  const fail = (t) => { msg.hidden = false; msg.textContent = t; };
+  const saved = (r) => { if (r?.error) { fail(r.error); return false; } msg.hidden = true; grams = r.all; rows(); onChange?.(); return true; };
   const rows = () => {
-    c.querySelectorAll(".spool").forEach((x) => x.remove());
+    g.textContent = "";
     for (const sp of spools) {
       const rec = grams[key(sp)];
-      const row = el("div", "spool");
-      const b = el("button", "btn btn-ghost btn-sm", "Vraag Kees"); b.type = "button";
-      b.onclick = () => toChat(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`);
-      const now = el("input", "field is-wide"); now.inputMode = "decimal"; now.placeholder = "Begin of schatting (g)"; now.setAttribute("aria-label", `Gewicht nu in gram, ${sp.name ?? sp.material ?? "spoel"}`);
-      const used = el("input", "field is-wide"); used.inputMode = "decimal"; used.placeholder = "Verbruik (g) aftrekken"; used.setAttribute("aria-label", "Verbruik in gram aftrekken");
-      const save = async (g, u, tag) => { const r = await window.cad.spoolSet(sp, g, u, tag); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } msg.hidden = true; grams = r.all; rows(); };
-      now.onkeydown = (e) => { if (e.key === "Enter") save(now.value, null); };
-      used.onkeydown = (e) => { if (e.key === "Enter") save(null, used.value); };
-      const info = rec ? `Over: ${rec.grams} g (bijgewerkt ${new Date(rec.at).toLocaleDateString("nl-NL")}). Schatting: begin minus verbruik van de prints.` : "Nog geen begingewicht: typ wat er op de rol zat (g) en druk Enter.";
-      const body = el("div", "set-body stack tight"); body.append(now, used);
-      row.append(setRow("Droplet", "var(--brick)", sp.name ?? sp.material ?? sp.sku ?? "spoel", info, b), body); c.append(row);
+      const edit = el("button", "btn btn-ghost btn-sm", "Aanpassen"); edit.type = "button"; edit.setAttribute("aria-label", `${nameOf(sp)} aanpassen`); edit.setAttribute("aria-expanded", "false");
+      const body = el("div", "set-body stack tight"); body.hidden = true;
+      const field = (hint, aria, go) => { const i = el("input", "field is-wide"); i.inputMode = "decimal"; i.placeholder = hint; i.setAttribute("aria-label", `${aria}, ${nameOf(sp)}`); i.onkeydown = async (e) => { if (e.key === "Enter" && i.value.trim()) saved(await go(i.value)); }; return i; };
+      const ask = el("button", "btn btn-ghost btn-sm", "Wat kan ik hiermee printen?"); ask.type = "button";
+      ask.onclick = () => askKees(`Wat kan ik met deze spoel printen en met welke instellingen? ${JSON.stringify(sp).slice(0, 600)}`, `Wat kan ik printen met ${nameOf(sp)}?`);
+      const ar = el("div", "row2"); ar.append(ask);
+      body.append(field("Wat zit er nu op, in gram? Enter bewaart", "Gewicht nu in gram", (v) => window.cad.spoolSet(sp, v, null)), field("Verbruik aftrekken, in gram. Enter bewaart", "Verbruik in gram aftrekken", (v) => window.cad.spoolSet(sp, null, v)), ar);
+      edit.onclick = () => { body.hidden = !body.hidden; edit.textContent = body.hidden ? "Aanpassen" : "Sluit"; edit.setAttribute("aria-expanded", String(!body.hidden)); if (!body.hidden) body.querySelector("input").focus(); };
+      g.append(setRow("Droplet", rec ? "var(--brick)" : "var(--system-gray)", nameOf(sp), rec ? `ca. ${rec.grams} g over` : "Nog geen gewicht ingevuld", edit), body);
     }
   };
-  rows(); c.append(msg);
-  // Prints that were sliced: take their grams off a spool once the print is done (purge is only in it if the slicer counted it).
-  const use = card("Verbruik van de laatste prints");
-  const usage = await window.cad.usageList();
-  if (!usage.length) use.append(el("p", "", "Nog geen geslicete prints met verbruik."));
-  for (const u of usage) {
-    for (const [i, f] of u.filamenten.entries()) {
-      const row = el("div", "stack below");
-      row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
-      const sel = el("select", "field is-wide"); sel.setAttribute("aria-label", "Van welke spoel");
-      for (const sp of spools) { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(spools.indexOf(sp)); sel.append(o); }
-      const extra = el("input", "field is-wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g)"; extra.setAttribute("aria-label", "Extra purge in gram");
-      const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button";
-      go.onclick = async () => {
-        const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
-        if (!Number.isFinite(add) || add < 0) { msg.hidden = false; msg.textContent = "Purge: een getal vanaf 0."; return; }
-        const sp = spools[Number(sel.value)]; if (!sp) return;
-        const r = await window.cad.spoolSet(sp, null, f.used_g + add, `${u.file}#${i}@${u.at}`);
-        if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; }
-        msg.hidden = true; grams = r.all; rows(); go.disabled = true; go.textContent = "Afgetrokken";
-      };
-      row.append(sel, extra, go); use.append(row);
-    }
-  }
+  rows(); host.append(g, msg);
 }
-function viewScan() {
-  const c = card("Filamentlabel scannen");
-  c.append(el("p", "", "Kies een foto van het label of de QR."));
-  const fp = filePick("Foto van het label kiezen", "image/*", "Foto van het filamentlabel"); const f = fp.input;
-  f.onchange = () => { if (f.files[0]) toChat(`Lees dit filamentlabel en zeg wat het is: ${window.cad.pathOf(f.files[0])}`); };
-  c.append(fp);
+// Prints that were sliced: take their grams off a spool once the print is done (purge is only in it if the slicer counted it).
+function usageRows(host, usage, spools, onChange) {
+  const msg = el("div", "notice"); msg.hidden = true;
+  for (const u of usage) for (const [i, f] of u.filamenten.entries()) {
+    const row = el("div", "pj-card stack");
+    row.append(el("span", "", `${u.bestand.split("/").pop()} · ${f.type || u.materiaal} · ${f.used_g} g`));
+    const sel = el("select", "field is-wide"); sel.setAttribute("aria-label", "Van welke spoel");
+    spools.forEach((sp, n) => { const o = el("option", "", sp.name ?? sp.material ?? sp.sku ?? "spoel"); o.value = String(n); sel.append(o); });
+    const extra = el("input", "field is-wide"); extra.inputMode = "decimal"; extra.placeholder = "+ purge (g), mag leeg"; extra.setAttribute("aria-label", "Extra purge in gram");
+    const go = el("button", "btn btn-ghost btn-sm", "Print gedaan: aftrekken"); go.type = "button"; go.disabled = !spools.length; if (!spools.length) go.title = "Er is nog geen spoel";
+    go.onclick = async () => {
+      const add = extra.value.trim() ? Number(extra.value.replace(",", ".")) : 0;
+      if (!Number.isFinite(add) || add < 0) { msg.hidden = false; msg.textContent = "Purge: een getal vanaf 0."; return; }
+      const r = await window.cad.spoolSet(spools[Number(sel.value)], null, f.used_g + add, `${u.file}#${i}@${u.at}`);
+      if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; }
+      msg.hidden = true; go.disabled = true; go.textContent = "Afgetrokken"; onChange?.();
+    };
+    row.append(sel, extra, go); host.append(row);
+  }
+  host.append(msg);
 }
 async function show(view) {
   // a project or its versions sit inside the Chat place: Chat shows as the grey "deeper in" disc
@@ -438,16 +354,18 @@ async function show(view) {
   document.getElementById("title").textContent = project && cwd ? name : chatView ? "Chat" : TITLES[view];
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
-  document.getElementById("head-line").textContent = cwd ? cwd.replace(/^\/Users\/[^/]+/, "~") : "Kees";
-  const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
+  const headLine = document.getElementById("head-line"); headLine.textContent = cwd ? "" : "Vragen zonder project";
+  if (cwd) { const at = cwd; window.cad.stage.view(at).then((v) => { if (v && cwd === at) headLine.textContent = v.title; }).catch(() => {}); }
+  document.getElementById("head-open").hidden = !cwd;
+  const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else { av.style.removeProperty("background-image"); delete av.dataset.shot; av.innerHTML = window.brooksKees({ size: 24 }); } // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   keesTo(null); stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
-  document.getElementById("new").hidden = !chatView;
-  document.getElementById("refresh").hidden = view !== "printer";
-  document.getElementById("versies").hidden = !cwd || view === "home";
+  document.getElementById("new").hidden = !chat && !project;
+  document.getElementById("versies").hidden = !project;
+  document.getElementById("pill").hidden = view === "printer"; // the page itself says how the printer is
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "home") await viewHome();
-  else if (view === "printer") { const top = el("div", "pj-top"); top.append(el("h1", "pj-head", "Printer en filament."), el("p", "pj-say", "Kies per vak welke spoel erin zit. De printinstellingen kiest Claude per print.")); panel.append(top); await viewPrinter(); await viewFilament(); viewScan(); } // the printer, its spools and the label scan are one place
+  else if (view === "printer") await viewPrinter();
   else if (view === "versies") await viewVersies();
   else if (project) await viewProject();
 }
@@ -455,86 +373,41 @@ document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e
 
 
 // ---- Versies (per project): name, versions, notes, files, photos, feedback --------------------------------------
+document.getElementById("head-open").onclick = () => show("project");
 document.getElementById("versies").onclick = () => show("versies");
-// Rename a project right where its name stands: tap the name in the chat head, type, Enter (Escape = cancel). The map keeps its name; only the project's name changes.
-{
-  const head = document.getElementById("head-name");
-  head.addEventListener("click", () => {
-    if (!cwd || head.querySelector("input")) return;
-    const old = head.textContent; const path = cwd;
-    const f = document.createElement("input"); f.className = "field head-rename"; f.value = old; f.maxLength = 80; f.setAttribute("aria-label", "Projectnaam");
-    head.textContent = ""; head.append(f); f.focus(); f.select();
-    let done = false;
-    const end = async (ok) => {
-      if (done) return; done = true;
-      const name = f.value.trim();
-      if (ok && name && name !== old) { await window.cad.proj.rename(path, name); await loadSide(); }
-      head.textContent = ok && name ? name : old;
-      if (cwd === path) setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === path) ?? null);
-    };
-    f.onkeydown = (e) => { if (e.key === "Enter") end(true); else if (e.key === "Escape") { e.stopPropagation(); end(false); } };
-    f.onblur = () => end(true);
-  });
-  head.title = "Tik om de naam te veranderen";
-}
 let curV = 0;
+// Versions: the project's name, every version with its note, and the two ways to put an old one away. Files, photos and "does it fit?" are on the project page.
 async function viewVersies() {
   if (!cwd) return;
-  let proj = await window.cad.proj.load(cwd);
+  const path = cwd; let proj = await window.cad.proj.load(path);
   const redraw = async (p) => { proj = p ?? proj; panel.textContent = ""; await draw(); };
   const draw = async () => {
-    const head = card("Project");
-    const name = el("input", "field is-wide"); name.value = proj.name; name.setAttribute("aria-label", "Projectnaam");
-    name.onchange = async () => { proj = await window.cad.proj.rename(cwd, name.value); await loadSide(); setCurrent(document.querySelectorAll("#projects button, #general"), [...document.querySelectorAll("#projects button")].find((x) => x.title === cwd) ?? null); };
+    const { label: newest } = await window.cad.stage.view(path);
+    const top = el("div", "pj-top"); top.append(el("h1", "pj-head", "Versies."), el("p", "pj-say", proj.versions.length ? "De nieuwste staat bovenaan. Elke keer dat je een ontwerp ophaalt, komt er een bij." : "Nog geen versies. Haal eerst je ontwerp op.")); panel.append(top);
+    const head = card("Naam van het project");
+    const name = el("input", "field is-wide"); name.value = proj.name; name.maxLength = 80; name.setAttribute("aria-label", "Projectnaam");
+    name.onchange = async () => { if (!name.value.trim()) { name.value = proj.name; return; } proj = await window.cad.proj.rename(path, name.value.trim()); await loadSide(); };
     head.append(name);
-    const list = card("Versies"); const vrow = el("div", "row2"); list.append(vrow);
-    for (const v of proj.versions) {
-      const b = el("button", v.n === curV ? "btn btn-primary" : "btn btn-ghost", [`v${v.n}`, v.label === `v${v.n}` ? null : v.label, v.status].filter(Boolean).join(" · ")); b.type = "button";
-      b.onclick = () => { curV = v.n; redraw(); };
-      vrow.append(b);
+    if (!proj.versions.length) return;
+    const g = list("Alle versies");
+    for (const v of [...proj.versions].reverse()) {
+      const last = v === proj.versions.at(-1), packed = v.status === "ingepakt";
+      const files = [...v.files.threemf, ...v.files.f3d, ...(v.files.drawing ?? []), ...v.files.photo].length;
+      const open = el("button", "btn btn-ghost btn-sm", curV === v.n ? "Sluit" : "Meer"); open.type = "button"; open.setAttribute("aria-expanded", String(curV === v.n)); open.setAttribute("aria-label", `${curV === v.n ? "Sluit" : "Meer over"} versie ${v.n}`);
+      open.onclick = () => { curV = curV === v.n ? 0 : v.n; redraw(); };
+      g.append(setRow("Cube", packed ? "var(--system-gray)" : "var(--brick)", last ? `Versie ${v.n} (${newest ?? "nieuwste"})` : `Versie ${v.n}`, packed ? "Ingepakt als zip" : [last ? "Nieuwste" : null, `${files} ${files === 1 ? "bestand" : "bestanden"}`, v.feedback ? `Paste niet: ${v.feedback}` : null].filter(Boolean).join(" · "), open));
+      if (curV !== v.n) continue;
+      const body = el("div", "set-body stack");
+      const t = el("textarea", "field is-wide"); t.rows = 2; t.value = v.notes; t.placeholder = "Notitie bij deze versie"; t.setAttribute("aria-label", `Notitie bij versie ${v.n}`);
+      t.onchange = async () => { proj = await window.cad.proj.update(path, v.n, { notes: t.value }); };
+      body.append(t);
+      const row = el("div", "row2");
+      const pack = el("button", "btn btn-ghost btn-sm", "Inpakken (zip)"); pack.type = "button"; pack.disabled = packed; if (packed) pack.title = "Is al ingepakt";
+      pack.onclick = async () => { if (await brooksConfirm({ title: `Versie ${v.n} inpakken?`, message: "De map gaat naar de prullenbak, de zip blijft.", ok: "Inpakken" })) { const r = await window.cad.proj.pack(path, v.n); redraw(r.project); } };
+      const del = el("button", "btn btn-danger btn-sm", "Naar prullenbak"); del.type = "button";
+      del.onclick = async () => { if (await brooksConfirm({ title: `Versie ${v.n} naar de prullenbak?`, ok: "Naar prullenbak", danger: true })) redraw(await window.cad.proj.trash(path, v.n)); };
+      row.append(pack, del); body.append(row); g.append(body);
     }
-    const add = el("button", "btn btn-primary", "+ Nieuwe versie"); add.type = "button";
-    add.onclick = async () => { const p = await window.cad.proj.add(cwd, ""); curV = Math.max(...p.versions.map((x) => x.n)); redraw(p); };
-    vrow.append(add);
-    const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
-    if (!v) return;
-    curV = v.n;
-    const text = (title, key) => {
-      const c = card(title); const t = el("textarea", "field is-wide"); t.rows = 3; t.value = v[key];
-      t.onchange = async () => { proj = await window.cad.proj.update(cwd, v.n, { [key]: t.value }); };
-      c.append(t);
-    };
-    text(`v${v.n} · notities`, "notes");
-    const files = card(`Bestanden van v${v.n}`);
-    for (const [k, label] of [["f3d", "Fusion bron (.f3d)"], ["threemf", "Geslicet (.3mf)"]])
-      files.append(valueRow(label, v.files[k].join(", ") || "-"));
-    files.append(el("p", "hint", "STL bewaren we niet: vraag in de chat om een export uit de .f3d."));
-    const pickFp = filePick("Bestand of foto kiezen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const pick = pickFp.input;
-    pick.onchange = async () => {
-      for (const f of pick.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f))) ?? proj;
-      redraw();
-    };
-    files.append(el("p", "", "Bestand of foto toevoegen (wordt gekopieerd, het origineel blijft):"), pickFp);
-    if (v.files.photo.length) files.append(valueRow("Foto's", v.files.photo.join(", ")));
-    for (const f of v.files.drawing ?? []) {
-      const b = el("button", "btn btn-ghost", `Maattekening openen: ${f}`); b.type = "button";
-      b.onclick = () => window.cad.proj.openDrawing(cwd, v.n, f);
-      files.append(b);
-    }
-    text("Reactie voor de volgende print", "feedback");
-    const act = card("Acties"); const arow = el("div", "row2"); act.append(arow);
-    const next = el("button", "btn btn-primary", `Kees maakt v${v.n + 1} met deze reactie`); next.type = "button";
-    next.onclick = async () => {
-      const prompt = await window.cad.proj.prompt(cwd, v.n);
-      const p = await window.cad.proj.add(cwd, "");
-      curV = Math.max(...p.versions.map((x) => x.n));
-      toChat(prompt);
-    };
-    const pack = el("button", "btn btn-ghost", "Inpakken (zip)"); pack.type = "button";
-    pack.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} inpakken?`, message: "De map gaat naar de prullenbak, de zip blijft.", ok: "Inpakken" })) { const r = await window.cad.proj.pack(cwd, v.n); redraw(r.project); } };
-    const del = el("button", "btn btn-danger", "Naar prullenbak"); del.type = "button";
-    del.onclick = async () => { if (await brooksConfirm({ title: `v${v.n} naar de prullenbak?`, ok: "Naar prullenbak", danger: true })) redraw(await window.cad.proj.trash(cwd, v.n)); };
-    arow.append(next, pack, del);
   };
   await draw();
 }
@@ -549,6 +422,5 @@ async function viewVersies() {
   back.onclick = () => { document.body.dataset.phone = "list"; show("chat"); sync(); };
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view", "data-phone"] });
 }
-// Last: openChat calls show(), which needs the consts above (calling it earlier threw and left the saved chat empty).
-openChat("general", "", document.getElementById("general"));
+// The app opens on Projecten: nav.js, loaded last, does that (opening the chat here first showed it for a moment).
 if (innerWidth < 768) { document.body.dataset.phone = "list"; } // start on the list on a phone

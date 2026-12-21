@@ -16,6 +16,7 @@ export async function isCadProject(/** @type {string} */ dir, /** @type {string}
   const top = await readdir(dir, { withFileTypes: true }).catch(() => []);
   if (top.some((e) => e.isDirectory() && e.name === ".brooks-cad")) return true; // made or opened in this app
   const files = top.filter((e) => e.isFile()).map((e) => e.name);
+  if (files.includes("package.json")) return false; // our own code (brooks-cad itself), not a part
   for (const sub of top.filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules").slice(0, 20))
     for (const e of await readdir(join(dir, sub.name), { withFileTypes: true }).catch(() => []))
       if (e.isFile()) files.push(e.name);

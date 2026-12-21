@@ -40,7 +40,25 @@ Honest limit (reviewer 19 Dec, 3/10 and 2/10 on "same product"): what the web ap
 ## PRINT APP (Brooks 21 Dec, replaces project page v2 and the Home order below where they differ)
 - Designing and changing happens in Claude (3D Builds); this app only takes the design in and gets it printed. No drawing, measures or Fusion on the project page.
 - Project page = four steps (Ontwerpen in Claude, Ophalen, Proefprint, Echte print), one sentence, ONE primary button for the step you are at (`stage.mjs` `currentStep`), the part big beside it. The rest sits in "Instellingen voor de print" and "Meer: bestanden en foto's". One page at every width, no sections.
-- Menu = three words: Projecten, Chat, Printer. Projecten = "Nieuw project" + a tile per project with its step + Filament below.
+- Menu = three words: Projecten, Chat, Printer. Projecten = the unfinished part you worked on last, big, with "Verder"; "Nieuw project"; the other parts as tiles with four step bars. No filament here.
+- Printer = one sentence about the printer, "Lees de printer", then the AMS HT and the AMS 2 Pro side by side as on the printer (tap a slot = choose its spool). Spool numbers are folded away. A printer that is off keeps the last read spools, with their time.
+- Chat = talking only; "Naar het project" goes to the part. Versies = name, versions with a note, pack or bin.
+- Gone because double or outdated: Kees's lamp in the search field, the printer pill on the Printer page, renaming in the chat head, "Nieuwe versie" and "Kees maakt v2" (a version comes from Claude), "Nieuw project" in Chat, filament on Projecten.
+- Run `npm run walk` for every visible change (docs/agents/walk-as-brooks.md).
+
+### What this app keeps from the AI rules (21 Dec; ai-rules itself is being rewritten, so this list is only for this app)
+| Rule or block | Here |
+| --- | --- |
+| Colours, sizes, icons, buttons, dark look | Keep, from the kit |
+| Navigation rules: round back button, Cmd+[, popup closes before the page | Keep |
+| One main button, one search field, one place per thing, confirm only what destroys | Keep, and the walk checks it |
+| Short plain Dutch, no technical words, nothing invented | Keep, and the walk checks it |
+| Originals untouched, never print, printer address never shown | Keep, hard locks |
+| "Only kit blocks on a screen" | Not here: own layout is allowed (big serif headline, four steps, part beside the action) |
+| Icon-only menu strip | Not here: a word under every icon |
+| Page and side column in almost the same grey | Not here: the chat is white with a clear line |
+| Phone rules (390 wide) | Not here: this app only runs on the Mac, smallest window 800 x 520 |
+| Rules for customers, money, car data, website texts | Not here: this app has none of that |
 
 ## HOME (Brooks 20 Dec, built from the approved picture home-v3e)
 - The app opens on Home (first place in the strip, first tab on a phone). Kees on the right is the GENERAL chat; a project starts from it and is one page (chat + 3D + files + steps). Home = Filament (the AMS as the real photos `img/ams-ht.png`, `ams-2-pro.png`: transparent PNG cut-outs of the Brooks-app photos; coloured spool per slot, height = remain %, HT sample display covered) + Printbibliotheek (tiles; picture = `brooksViewer.snapshot` of the latest .3mf, cached in localStorage per project+version+file; "Opnieuw printen" opens the project and puts the print prompt in Kees' input, Brooks sends it and presses Print himself).

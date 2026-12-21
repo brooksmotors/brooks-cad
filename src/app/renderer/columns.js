@@ -30,6 +30,4 @@
   const list = document.getElementById("chats"), side = document.getElementById("stage");
   if (!list || !side) return;
   list.after(grip("list", "Breedte van de gesprekkenlijst", 1, () => list.getBoundingClientRect().width));
-  // the inspector sits after the chat (flex order): its grip stands between them, dragging left makes it wider
-  side.before(grip("side", "Breedte van het projectpaneel", -1, () => side.getBoundingClientRect().width));
 })();
