@@ -9,7 +9,7 @@ const META = ".brooks-cad";
 /** What a version keeps: source + exact print + photos. STL is never stored (exported from the .f3d on request). */
 const KINDS = { f3d: [".f3d", ".f3z"], threemf: [".3mf"], photo: [".jpg", ".jpeg", ".png", ".heic", ".webp"], drawing: [".pdf", ".dxf", ".svg", ".dwg"] };
 
-/** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[], drawing?: string[] } }} Version */
+/** @typedef {{ n: number, label: string, status: string, notes: string, feedback: string, files: { f3d: string[], threemf: string[], photo: string[], drawing?: string[], settings?: string[] } }} Version */
 /** @typedef {{ name: string, versions: Version[], designUrl?: string }} Project */
 
 /** One write at a time per project: two quick edits (notes then feedback) each read-modify-write the same file. */
@@ -71,6 +71,22 @@ async function _updateVersion(path, n, patch) {
   if (!v) return p;
   for (const k of /** @type {const} */ (["label", "status", "notes", "feedback"]))
     if (typeof patch[k] === "string") v[k] = patch[k].slice(0, 4000);
+  return save(path, p);
+}
+
+/** A new version keeps the print requirements files (slice-eisen.json) of the newest earlier version that had them. */
+async function _carrySettings(/** @type {string} */ path, /** @type {number} */ n) {
+  const p = await loadProject(path);
+  const v = p.versions.find((x) => x.n === n);
+  const from = p.versions.filter((x) => x.n < n && /** @type {any} */ (x.files).settings?.length).at(-1);
+  if (!v || !from) return p;
+  await mkdir(vDir(path, n), { recursive: true });
+  const names = /** @type {string[]} */ (/** @type {any} */ (from.files).settings);
+  const kept = [];
+  for (const name of names) {
+    try { await copyFile(join(vDir(path, from.n), basename(name)), join(vDir(path, n), basename(name))); kept.push(basename(name)); } catch { /* gone on disk: nothing to carry */ }
+  }
+  if (kept.length) /** @type {any} */ (v.files).settings = kept;
   return save(path, p);
 }
 
@@ -149,6 +165,8 @@ export const updateVersion = (path, ...a) => locked(path, () => _updateVersion(p
 export const addFile = (path, ...a) => locked(path, () => _addFile(path, ...a));
 /** @type {typeof _setDesignUrl} */
 export const setDesignUrl = (path, ...a) => locked(path, () => _setDesignUrl(path, ...a));
+/** @type {typeof _carrySettings} */
+export const carrySettings = (path, ...a) => locked(path, () => _carrySettings(path, ...a));
 /** @type {typeof _rescanVersion} */
 export const rescanVersion = (path, ...a) => locked(path, () => _rescanVersion(path, ...a));
 /** @type {typeof _packVersion} */

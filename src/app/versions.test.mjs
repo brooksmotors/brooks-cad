@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt, rescanVersion, setDesignUrl } from "./versions.mjs";
+import { loadProject, renameProject, addVersion, updateVersion, addFile, trashVersion, nextVersionPrompt, rescanVersion, setDesignUrl, carrySettings } from "./versions.mjs";
 
 const mk = async () => mkdtemp(join(tmpdir(), "bcad-"));
 
@@ -83,4 +83,17 @@ test("the 3D Builds link is kept with the project and can be cleared", async () 
   assert.equal((await loadProject(d)).designUrl, "https://claude.ai/artifact/abc");
   await setDesignUrl(d, "");
   assert.equal((await loadProject(d)).designUrl, undefined);
+});
+
+test("a new version takes slice-eisen.json along", async () => {
+  const d = await mk();
+  await addVersion(d, "a");
+  await writeFile(join(d, ".brooks-cad", "v1", "slice-eisen.json"), "{}");
+  const p = await loadProject(d);
+  p.versions[0].files.settings = ["slice-eisen.json"];
+  await writeFile(join(d, ".brooks-cad", "project.json"), JSON.stringify(p));
+  await addVersion(d, "b");
+  await carrySettings(d, 2);
+  assert.deepEqual((await loadProject(d)).versions[1].files.settings, ["slice-eisen.json"]);
+  assert.deepEqual(await readdir(join(d, ".brooks-cad", "v2")), ["slice-eisen.json"]);
 });

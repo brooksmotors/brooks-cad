@@ -51,7 +51,6 @@ contextBridge.exposeInMainWorld("cad", {
     load: (p) => ipcRenderer.invoke("stage:load", p),
     save: (p, st) => ipcRenderer.invoke("stage:save", p, st),
     view: (p) => ipcRenderer.invoke("stage:view", p),
-    prompt: (p, kind) => ipcRenderer.invoke("stage:prompt", p, kind),
   },
   createProject: (name) => ipcRenderer.invoke("proj:create", name),
   prompt: {

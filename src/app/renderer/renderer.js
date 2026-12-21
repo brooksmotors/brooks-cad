@@ -270,7 +270,7 @@ window.cad.onEvent((ev) => {
 // ---- Views: Chat / Printer / Filament / Scan / Foto's -----------------------------------------------------------
 const panel = document.getElementById("panel");
 const stage = document.getElementById("stage");
-const TITLES = { home: "Home", chat: "Chat", printer: "Printer", versies: "Versies", project: "Project" };
+const TITLES = { home: "Projecten", chat: "Chat", printer: "Printer", versies: "Versies", project: "Project" };
 const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // A card is a kit .group under a .group-label (settings look); card() returns the body to fill.
@@ -425,7 +425,7 @@ function viewScan() {
 }
 async function show(view) {
   // a project or its versions sit inside the Chat place: Chat shows as the grey "deeper in" disc
-  const place = view === "project" || view === "versies" ? "chat" : view;
+  const place = view === "project" || view === "versies" ? "home" : view;
   document.querySelectorAll("[data-view]").forEach((x) => {
     const on = x.dataset.view === place;
     if (x.classList.contains("hand-tab")) { x.classList.toggle("hand-tab-on", on); return; }
@@ -443,21 +443,14 @@ async function show(view) {
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   keesTo(null); stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
   document.getElementById("new").hidden = !chatView;
-  document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";
   document.getElementById("versies").hidden = !cwd || view === "home";
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "home") await viewHome();
-  else if (view === "printer") { await viewPrinter(); await viewFilament(); viewScan(); } // the printer, its spools and the label scan are one place
+  else if (view === "printer") { const top = el("div", "pj-top"); top.append(el("h1", "pj-head", "Printer en filament."), el("p", "pj-say", "Kies per vak welke spoel erin zit. De printinstellingen kiest Claude per print.")); panel.append(top); await viewPrinter(); await viewFilament(); viewScan(); } // the printer, its spools and the label scan are one place
   else if (view === "versies") await viewVersies();
   else if (project) await viewProject();
 }
-// Phone: the project's parts are sections of one page (Chat, 3D, Bestanden, Stappen); on a Mac all of them sit side by side.
-function setSection(id) {
-  document.body.dataset.sec = id;
-  document.querySelectorAll("#sections button").forEach((b) => { const on = b.dataset.sec === id; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", String(on)); });
-}
-document.querySelectorAll("#sections button").forEach((b) => { b.onclick = () => setSection(b.dataset.sec); });
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); show(x.dataset.view); }; });
 
 

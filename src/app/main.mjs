@@ -277,20 +277,10 @@ ipcMain.handle("stage:save", (_e, p, st) => (inRoot(p) ? ST.saveStage(p, st) : S
 ipcMain.handle("stage:view", async (_e, p) => {
   if (!inRoot(p)) return null;
   const pr = await V.loadProject(p); const stage = await ST.loadStage(p);
-  const live = pr.versions.filter((x) => x.status !== "ingepakt");
-  const hasModel = live.some((x) => x.files.threemf.length);
-  const hasInput = live.some((x) => x.files.photo.length || (x.files.drawing ?? []).length || x.files.f3d.length);
-  const step = ST.currentStep({ hasInput, hasModel, stage });
-  const label = ST.versionLabel(pr.versions.at(-1)?.n ?? 1, stage.released);
-  return { stage, step, hasModel, label, eisen: ST.EISEN, ...ST.statusText(step, label, false) };
-});
-ipcMain.handle("stage:prompt", async (_e, p, kind) => {
-  if (!inRoot(p)) return "";
-  const { pr } = await latest(p);
-  if (kind === "eisen") return ST.eisenPrompt(pr.name, await ST.loadStage(p));
-  if (kind === "check") return ST.checkPrompt(pr.name);
-  const photos = pr.versions.filter((x) => x.status !== "ingepakt").flatMap((x) => [...x.files.photo, ...(x.files.drawing ?? [])].map((f) => join(p, ".brooks-cad", `v${x.n}`, f)));
-  return ST.modelPrompt(pr.name, photos);
+  const model = pr.versions.filter((x) => x.status !== "ingepakt" && x.files.threemf.length).at(-1)?.n ?? 0;
+  const step = ST.currentStep({ hasDesign: !!pr.designUrl, model, stage });
+  const label = ST.versionLabel(model || 1, stage.released);
+  return { stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step) };
 });
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
@@ -308,7 +298,7 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   const m1 = typeof pick === "string" ? pick.match(/^v(\d+)\/([^/]+)$/) : null;
   const src = m1 && pr.versions.find((x) => x.n === Number(m1[1]));
   if (src && (src.files.threemf.includes(m1[2]) || src.files.f3d.includes(m1[2]))) v = { n: src.n, files: { f3d: src.files.f3d.filter((f) => f === m1[2]), threemf: src.files.threemf.filter((f) => f === m1[2]), photo: [] } };
-  return P.printPrompt({ name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
+  return P.printPrompt({ eisen: ST.eisenLines(await ST.loadStage(p)), name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
 });
 ipcMain.handle("prompt:finish", async (_e, p, kind, photo, material) => {
   if (!inRoot(p)) return "";
@@ -361,6 +351,7 @@ ipcMain.handle("design:pickup", async (_e, p) => {
   if (!file) return { ok: false, error: "Geen nieuwe .3mf van de laatste 6 uur in Downloads. Kies in 3D Builds: Share > Export > 3MF." };
   const withN = await V.addVersion(p, "uit 3D Builds");
   const n = withN.versions.at(-1)?.n ?? 0;
+  await V.carrySettings(p, n);
   const after = await V.addFile(p, n, file);
   return after ? { ok: true, n, name: basename(file) } : { ok: false, error: "Kon het bestand niet kopiëren." };
 });

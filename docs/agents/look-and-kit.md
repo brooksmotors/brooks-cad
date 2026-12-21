@@ -37,6 +37,11 @@ Honest limit (reviewer 19 Dec, 3/10 and 2/10 on "same product"): what the web ap
 - Measure computed values against the LIVE web app instead of trusting a picture reviewer (frame rgb(26,26,28), page card #000 in dark, bubbles 16px/pad 8 14). Reviewers who cannot open Apple's pages score 6/10 by habit: use them for ideas, fix real faults, test in the real Mac window (a camera bug, a squeezed chat at 800 px and a wrong-model click only showed there).
 - Kees's answers are markdown (`**`, lists): render with DOM nodes, never innerHTML. Times are real file times ("Gisteren", weekday, date), never invented.
 
+## PRINT APP (Brooks 21 Dec, replaces project page v2 and the Home order below where they differ)
+- Designing and changing happens in Claude (3D Builds); this app only takes the design in and gets it printed. No drawing, measures or Fusion on the project page.
+- Project page = four steps (Ontwerpen in Claude, Ophalen, Proefprint, Echte print), one sentence, ONE primary button for the step you are at (`stage.mjs` `currentStep`), the part big beside it. The rest sits in "Instellingen voor de print" and "Meer: bestanden en foto's". One page at every width, no sections.
+- Menu = three words: Projecten, Chat, Printer. Projecten = "Nieuw project" + a tile per project with its step + Filament below.
+
 ## HOME (Brooks 20 Dec, built from the approved picture home-v3e)
 - The app opens on Home (first place in the strip, first tab on a phone). Kees on the right is the GENERAL chat; a project starts from it and is one page (chat + 3D + files + steps). Home = Filament (the AMS as the real photos `img/ams-ht.png`, `ams-2-pro.png`: transparent PNG cut-outs of the Brooks-app photos; coloured spool per slot, height = remain %, HT sample display covered) + Printbibliotheek (tiles; picture = `brooksViewer.snapshot` of the latest .3mf, cached in localStorage per project+version+file; "Opnieuw printen" opens the project and puts the print prompt in Kees' input, Brooks sends it and presses Print himself).
 - Tap a slot label under the AMS photo: menu with a spool list, a spool number field (Enter) and a label photo that Kees reads; the choice is stored per slot like on the Printer page. Starting a project is NOT on Home (Brooks 20 Dec): it is the "Nieuw project" row in Chat and the main chat with Kees.
