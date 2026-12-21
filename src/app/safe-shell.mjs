@@ -9,7 +9,7 @@ import { join, normalize, isAbsolute } from "node:path";
 const SAFE_PROGRAMS = new Set([
   "ls", "cat", "head", "tail", "wc", "grep", "rg", "echo", "pwd", "cd", "mkdir", "cp", "stat", "file", "date", "which", "jq", "sort", "uniq", "cut", "tr",
   "basename", "dirname", "diff", "du", "df", "test", "true", "sleep", "open", "unzip", "zipinfo", "python3", "python", "awk", "sed", "find", "git", "node", "npm",
-  "ps", "uname", "printf",
+  "ps", "pgrep", "uname", "printf",
 ]);
 /** git subcommands that only read. */
 const GIT_READ = new Set(["status", "log", "diff", "show", "branch", "rev-parse", "ls-files"]);

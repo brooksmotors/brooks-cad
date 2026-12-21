@@ -103,7 +103,7 @@ async function viewProject() {
       window.__pjStatus();
       return b;
     };
-    const offHint = () => (window.brooksPrinterOff?.() ? [el("p", "pj-hint", "De printer staat uit of is niet bereikbaar. Zet hem aan voor je op Print drukt.")] : []);
+    const offHint = () => (window.brooksPrinterOff?.() ? [el("p", "pj-hint", "De printer staat uit of is niet bereikbaar. Zet hem liever eerst aan: dan staat het goede AMS-vak meteen klaar.")] : []);
     const openDesign = async () => { const r = await window.cad.design.open(cwd); if (!r.ok) say(r.error); };
     const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; await reload(); draw(); };
     window.__pjStatus = null;
