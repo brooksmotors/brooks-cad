@@ -70,31 +70,45 @@ function lastKeesLine(log) {
 }
 // Sidebar: pick a project folder (new chat there) or a ready print (asks about that file).
 async function loadSide() {
-  const { projects, builds } = await window.cad.projects();
-  for (const [id, list, isBuild] of [["projects", projects, false], ["builds", builds, true]]) {
-    const ul = document.getElementById(id);
-    ul.textContent = "";
-    for (const it of list) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "list-row"; b.title = it.path;
-      b.append(thumbOf(it));
-      const body = document.createElement("span"); body.className = "row-body";
-      const top = document.createElement("span"); top.className = "row-top";
-      const nm = document.createElement("span"); nm.className = "row-title"; nm.textContent = it.name; top.append(nm);
-      const tm = document.createElement("span"); tm.className = "row-time"; tm.textContent = whenLabel(it.at); top.append(tm);
-      const bottom = document.createElement("span"); bottom.className = "row-bottom";
-      const line = document.createElement("span"); line.className = "row-line"; line.textContent = isBuild ? "Klaar om te printen" : "Nog geen vragen gesteld."; bottom.append(line);
-      if (!isBuild) window.cad.loadChat(it.path).then((c) => { const t = lastKeesLine(c.log); if (t) line.textContent = t; });
-      if (isBuild) { const bd = document.createElement("span"); bd.className = "badge badge-success"; bd.textContent = "Klaar"; bottom.append(bd); }
-      body.append(top, bottom); b.append(body);
-      b.onclick = () => {
-        if (isBuild) { input.value = `Bekijk ${it.path}: is dit klaar om te printen?`; input.focus(); return; }
-        openChat(it.path, it.path, b, "project");
-      };
-      ul.append(b);
-    }
+  const { projects } = await window.cad.projects();
+  const ul = document.getElementById("projects");
+  ul.textContent = "";
+  const lines = [];
+  for (const it of projects) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "list-row"; b.title = it.path;
+    b.append(thumbOf(it));
+    const body = document.createElement("span"); body.className = "row-body";
+    const top = document.createElement("span"); top.className = "row-top";
+    const nm = document.createElement("span"); nm.className = "row-title"; nm.textContent = it.name; top.append(nm);
+    const tm = document.createElement("span"); tm.className = "row-time"; tm.textContent = whenLabel(it.at); top.append(tm);
+    const bottom = document.createElement("span"); bottom.className = "row-bottom";
+    const line = document.createElement("span"); line.className = "row-line"; line.textContent = "Nog geen vragen gesteld."; bottom.append(line);
+    // the line says where the project stands (status), the same words as the project page
+    const st = window.cad.stage.view(it.path).then((v) => { if (v) { line.textContent = v.title; lines.push({ it, v }); } }).catch(() => {});
+    body.append(top, bottom); b.append(body);
+    b.onclick = () => openChat(it.path, it.path, b, "project");
+    ul.append(b);
+    lines.push(st);
   }
+  await Promise.all(lines.filter((x) => x instanceof Promise));
+  paintOverview(lines.filter((x) => !(x instanceof Promise)));
 }
+// The main chat shows where every project stands; a tap opens it. (Kees in the main chat reads the same words.)
+function paintOverview(rows) {
+  const box = document.getElementById("overview"); box.textContent = "";
+  if (!rows.length) { box.hidden = true; return; }
+  box.append(el("div", "pj-lbl", "Projecten"));
+  for (const { it, v } of rows) {
+    const b = el("button", "pj-over-row"); b.type = "button";
+    b.append(el("b", "", it.name), el("span", "", `${v.title} · versie ${v.label}`));
+    b.onclick = () => openChat(it.path, it.path, [...document.querySelectorAll("#projects .list-row")].find((x) => x.title === it.path) ?? null, "project");
+    box.append(b);
+  }
+  window.__overviewRows = rows;
+  syncOverview();
+}
+function syncOverview() { document.getElementById("overview").hidden = !(document.body.dataset.view === "chat" && !cwd) || !window.__overviewRows?.length; }
 loadSide();
 // The general chat's time and the round initial of the Mac account in the strip: both real.
 async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); const t = lastKeesLine(c.log); if (t) document.querySelector("#general .row-line").textContent = t; }
@@ -448,6 +462,7 @@ async function show(view) {
   const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   keesTo(null); stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
+  syncOverview();
   document.getElementById("new").hidden = !chatView;
   document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";

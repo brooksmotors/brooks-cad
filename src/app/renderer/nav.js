@@ -113,9 +113,9 @@
   let seq = 0;
   // One search: the list on the left filters while you type (when it is in view), the popup finds the rest.
   const filterList = (term) => {
-    document.querySelectorAll("#projects .list-row, #builds .list-row").forEach((r) => { r.hidden = !!term && !r.textContent.toLowerCase().includes(term.toLowerCase()); });
+    document.querySelectorAll("#projects .list-row").forEach((r) => { r.hidden = !!term && !r.textContent.toLowerCase().includes(term.toLowerCase()); });
     // a section head with nothing under it goes away while filtering
-    for (const id of ["projects", "builds"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
+    for (const id of ["projects"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
   };
   q.addEventListener("input", () => filterList(q.value.trim()));
   q.addEventListener("input", async () => {
