@@ -90,4 +90,6 @@ test("the two questions that stopped Brooks's test print (21 Dec) are reads and 
   assert.equal(safeShell("cd /Users/b/projecten/deurbak/.brooks-cad && rtk read v17/slice-eisen.json; echo ----; cat stage.json | head -40; echo ----; ~/projecten/brooks-cad/filament-labels/.venv/bin/python ~/projecten/bambu-tests/prepare_print.py --help 2>&1 | head -60", h), true);
   assert.equal(safeShell("cd ~/projecten/bambu-tests && rtk wc -l prepare_print.py && rtk grep -n -i \"proef\\|infill\\|slice-eisen\\|nozzle\" prepare_print.py | head -80", h), true);
   assert.equal(safeShell("rtk read ~/.zshrc", h), false);
+  assert.equal(safeShell("pgrep -fl BambuStudio | head -3; rtk ls -la ~/projecten/bambu-tests/ready/a.gcode.3mf", h), true);
+  assert.equal(safeShell("pkill BambuStudio", h), false);
 });
