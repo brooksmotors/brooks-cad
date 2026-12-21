@@ -41,3 +41,11 @@ test("decide: a safe Bash is allowed, an unsafe one asks, the refused ones stay 
   assert.equal(decide("Bash", { command: "rm -f x.stl" }).decision, "ask");
   assert.equal(decide("Bash", { command: "rm -rf ~/projecten" }).decision, "deny");
 });
+
+test("rtk in front of a harmless command is judged by the command behind it", () => {
+  const home = "/Users/brooks";
+  assert.equal(safeShell("rtk ls -la && rtk find . -maxdepth 3 -name '*.md' | head -80 && cat CLAUDE.md AGENTS.md", home), true);
+  assert.equal(safeShell(`cd ${home}/projecten/x && rtk wc -l *.py && rtk grep -n foo . | head -80`, home), true);
+  assert.equal(safeShell("rtk rm -rf x", home), false);
+  assert.equal(safeShell("rtk curl https://x.y", home), false);
+});

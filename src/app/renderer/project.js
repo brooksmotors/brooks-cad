@@ -1,47 +1,118 @@
 // @ts-nocheck (browser code, not Node: checked by running the app)
-// Project page: steps | dimensioned drawing with clickable measures | Kees (the chat) on the right.
-// Uses el, panel, show, cwd, input, curV from renderer.js (same page scope).
+// Project page (v6): one status line + the one next action, the 3D part big, the five steps, "Eisen en toepassing",
+// "Nacontroleren" and a small Kees chat. Uses el, panel, show, cwd, input, curV, askKees, toChat from renderer.js (same page scope).
 
-let material = "PPS-GF20"; // the material of the real print, used by the questions too
 let show3d = true;
 let filesOpen = false; // the files list shows all rows (stays open once unfolded or when a hidden row was picked)
-let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newest // the preview card shows the 3D part (default) or the dimensioned drawing
+let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newest
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
+const WIDE = "(width >= 48rem) and (height >= 500px)"; // as the phone breakpoint in style.css: on a Mac the chat sits under the checks, on a phone it is its own section
 
 async function viewProject() {
   if (!cwd) return;
   let proj = await window.cad.proj.rescan(cwd); // picks up files that landed in the version folder (a Fusion export)
   window.__projFiles = proj.versions.at(-1)?.files ?? null;
-  let steps = await window.cad.flow.load(cwd);
+  let view = await window.cad.stage.view(cwd);
   let d = await window.cad.drawing.load(cwd);
   let tool = "meet"; // meet | notitie | cirkel
-  const now = () => steps.findIndex((s) => !s.done);
-  const saveSteps = async () => { steps = await window.cad.flow.save(cwd, steps); };
+  let modelSize = "";
   const saveDrawing = async () => { const { url } = d; d = { ...(await window.cad.drawing.save(cwd, d)), url }; };
-  const draw = () => {
-    panel.textContent = "";
-    // one inspector column, top to bottom: preview, files, steps (+ what to do next); data-sec = the phone's sections
-    drawingCard(); filesCard(); stepsCard(panel); printCard(panel);
-    // only when there is something to react on or to finish: a .3mf exists
-    if (proj?.versions.some((x) => x.files.threemf.length)) { feedbackCard(panel); finishCard(panel); }
-    [...panel.children].forEach((c, i) => { c.dataset.sec = i === 0 ? "3d" : i === 1 ? "bestanden" : "stappen"; });
-  };
-  const ask = (text) => { toChat(text); input.setSelectionRange(text.length, text.length); };
+  const reload = async () => { proj = await window.cad.proj.load(cwd); view = await window.cad.stage.view(cwd); };
+  const saveStage = async (patch) => { await window.cad.stage.save(cwd, { ...view.stage, ...patch }); await reload(); };
   const latestV = () => proj.versions.at(-1);
-  // a project that never had a version gets v1 the first time something needs a place to live
-  // one at a time: a blur and a click that both need v1 must not make two
+  // version label: 0.n while building, 1.0 at the first good print (same as versionLabel in stage.mjs)
+  const lab = (n) => (!view.stage.released || n < view.stage.released ? `0.${n}` : `1.${n - view.stage.released}`);
+  const draw = () => {
+    keesTo(null); // the chat leaves the panel first, or clearing the panel would throw it away
+    panel.textContent = "";
+    const grid = el("div", "pj"); const main = el("div", "pj-main"); const side = el("div", "pj-side"); grid.append(main, side); panel.append(grid);
+    statusCard(main); drawingCard(main); stepsRow(main); if (view.step >= 4) feedbackCard(main); moreCard(main); filesCard(main);
+    eisenCard(side); checkCard(side);
+    const wide = matchMedia(WIDE).matches;
+    if (wide) keesTo(side); else keesTo(null);
+    [...main.children].forEach((c, i) => { c.dataset.sec = c.classList.contains("pj-files") ? "bestanden" : i === 0 || c.classList.contains("pj-view") ? "3d" : "stappen"; });
+    [...side.children].forEach((c) => { if (!c.classList.contains("kees")) c.dataset.sec = "stappen"; });
+  };
+  const stamp = () => new Date().toISOString();
+  const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
+  // a project that never had a version gets one the first time something needs a place to live; one at a time
   let making = null;
   const ensureVersion = async () => {
     if (!latestV()) { making ??= window.cad.proj.add(cwd, "").then((p) => { proj = p; making = null; }); await making; }
     return latestV();
   };
-  const stamp = () => new Date().toISOString();
-  const uid = (p) => p + Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36);
+  const addFiles = async (files) => { const v = await ensureVersion(); for (const x of files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; await reload(); draw(); };
+  const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
+  // a button that starts a real action: Kees runs it and the result shows in the chat and on the page
+  // `after` runs when Kees has finished (not when the question is sent), so a step never jumps ahead of the work
+  const kees = (text, make, shown, after) => btn(text, "btn btn-primary", async () => { const prompt = await make(); if (prompt && askKees(prompt, shown ?? text)) { window.__pjAfter = after ? async () => { await after(); } : null; draw(); } });
+
+  // ---- Status line + the one next action ----
+  function statusCard(host) {
+    const c = el("div", "pj-status"); host.append(c);
+    const text = el("div", "pj-status-text"); const title = el("b", "", view.title); const sub = el("span", "", view.sub); text.append(title, sub);
+    const act = el("div", "pj-status-act"); c.append(text, act);
+    const working = () => document.body.hasAttribute("data-kees-busy");
+    const paint = () => {
+      const w = working(); c.classList.toggle("is-working", w);
+      title.textContent = w ? "Kees is bezig" : view.title;
+      sub.textContent = w ? `Versie ${view.label} · je ziet het resultaat hier en in het gesprek` : view.sub;
+      act.textContent = "";
+      if (w) return;
+      const n = view.step;
+      if (n === 0) { const fp = filePick("Foto of maat erbij", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Foto of maat erbij", true); fp.input.onchange = () => addFiles(fp.input.files); act.append(fp); }
+      else if (n === 1) act.append(kees("Kees maakt het model", () => window.cad.stage.prompt(cwd, "model"), "Maak een model uit mijn foto en maten"));
+      else if (n === 2) act.append(kees("Kees verwerkt dit", () => window.cad.stage.prompt(cwd, "eisen"), "Verwerk mijn eisen in het model", async () => { const cur = await window.cad.stage.load(cwd); await window.cad.stage.save(cwd, { ...cur, eisenDone: true }); }));
+      else if (n === 3) act.append(btn("Klopt", "btn btn-primary", async () => { await saveStage({ checkDone: true }); draw(); }));
+      else if (n === 4) act.append(kees("Print klaarzetten", async () => window.cad.prompt.print(cwd, "echt", material(), undefined), "Zet de print klaar"));
+    };
+    paint();
+    // the page follows Kees: busy shows who is working, done refreshes the files
+    window.__pjStatus = paint;
+  }
+  const material = () => { const m = view.stage.eisen.materiaal; return m && m !== "Kees adviseert" ? m : "PPS-GF20"; };
+
+  // ---- The five steps as one row; the current one is blue ----
+  function stepsRow(host) {
+    const row = el("ol", "pj-steps"); host.append(row);
+    const names = ["Foto en maat", "Model", "Eisen", "Nacontroleren", "Print klaarzetten"];
+    names.forEach((t, i) => {
+      const done = i < view.step; const now = i === view.step;
+      const li = el("li", done ? "is-done" : now ? "is-now" : "", ""); if (now) li.setAttribute("aria-current", "step");
+      const b = el("b"); if (done) b.insertAdjacentHTML("afterbegin", window.brooksIcon("Check", { size: 14 })); b.append(" " + (done ? "" : `${i + 1} `) + t); li.append(b);
+      row.append(li);
+    });
+    if (view.step === 5) row.append(el("li", "is-done", "Geprint"));
+  }
+
+  // ---- Quiet extras under the steps: each one starts something real ----
+  function moreCard(host) {
+    const c = el("div", "pj-more"); host.append(c);
+    const note = el("div", "notice stack"); note.hidden = true;
+    const fusion = btn("Open in Fusion", "btn btn-ghost btn-sm", async () => {
+      const r = await window.cad.fusionOpen(cwd);
+      note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
+      note.append(el("p", "", r.error + " Kies het .f3d-bestand: het wordt gekopieerd, het origineel blijft."));
+      const fp = filePick("Fusion-bestand kiezen", ".f3d,.f3z", "Fusion-bestand (.f3d)"); fp.input.onchange = () => fp.input.files[0] && addFiles(fp.input.files);
+      note.append(fp);
+    });
+    c.append(el("div", "pj-lbl pj-lbl-wide", "Ook handig"), fusion);
+    if (latestV()?.files.f3d.length) c.append(btn("Exporteer .3mf uit Fusion", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.export(cwd), "Exporteer het model naar .3mf")));
+    if (view.hasModel) {
+      c.append(btn("Maattekening 1:1 (A4)", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.finish(cwd, "maat", undefined, material()), "Maak een maattekening 1:1")));
+      c.append(btn("Proefprint (PLA)", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.print(cwd, "proef", undefined, undefined), "Zet een proefprint klaar")));
+    }
+    // one step back for a wrong tap (only the steps Brooks confirms himself)
+    if (view.stage.checkDone || view.stage.eisenDone || view.stage.released) {
+      c.append(btn("Stap terug", "btn btn-ghost btn-sm", async () => { await saveStage(view.stage.released ? { released: null } : view.stage.checkDone ? { checkDone: false } : { eisenDone: false }); draw(); }));
+    }
+    c.append(note);
+  }
 
   // ---- Files: every file of every version, newest version on top ----
-  function filesCard() {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Bestanden"));
-    const g = el("div", "group"); c.append(g); panel.append(c);
+  function filesCard(host) {
+    const c = el("div", "page-section pj-files"); c.append(el("h2", "group-label", "Bestanden"));
+    const g = el("div", "group"); c.append(g); host.append(c);
     const last = latestV()?.n;
     const newest3mf = [...(proj?.versions ?? [])].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
     let any = false; const rows = [];
@@ -51,7 +122,7 @@ async function viewProject() {
         const mesh = f.endsWith(".3mf");
         const seen = mesh && (picked3mf ? picked3mf.n === v.n && picked3mf.file === f : v.n === newest3mf?.n && f === newest3mf.files.threemf[0]);
         // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
-        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `v${v.n}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
+        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `${lab(v.n)}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
         if (seen) { const t = el("span", "badge badge-success", "In beeld"); row.append(t); }
         row.tabIndex = 0; row.setAttribute("role", "button");
         const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; filesOpen = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
@@ -59,120 +130,69 @@ async function viewProject() {
         g.append(row); rows.push(row);
       }
     }
-    // five rows are enough to see; the rest unfolds on request so the steps below stay close
-    if (rows.length > 5 && !filesOpen) {
-      rows.slice(5).forEach((r) => { r.hidden = true; });
+    // three rows are enough to see; the rest unfolds on request
+    if (rows.length > 3 && !filesOpen) {
+      rows.slice(3).forEach((r) => { r.hidden = true; });
       const all = el("button", "btn btn-ghost btn-sm", `Toon alle ${rows.length} bestanden`); all.type = "button";
       all.onclick = () => { filesOpen = true; rows.forEach((r) => { r.hidden = false; }); all.remove(); };
       const w = el("div", "set-body"); w.append(all); g.append(w);
     }
     if (!any) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen bestanden in dit project.")); g.append(w); }
-    const fp = filePick("Bestand toevoegen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true); const f = fp.input;
-    f.onchange = async () => { const v = await ensureVersion(); for (const x of f.files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; draw(); };
+    const fp = filePick("Bestand toevoegen", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Bestand of foto toevoegen", true);
+    fp.input.onchange = () => addFiles(fp.input.files);
     const w = el("div", "set-body"); w.append(fp); g.append(w);
   }
 
-  // ---- Steps ----
-  function stepsCard(host) {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Stappen"));
-    const body = el("div", "group set-body"); c.append(body);
-    if (!steps.length) {
-      // the ready-made route is the door-box one: only offered where it fits; elsewhere Kees makes the plan
-      const deurbak = /deurbak/i.test(cwd);
-      const b = el("button", "btn btn-primary", deurbak ? "Start de deurbak-route" : "Vraag Kees om een stappenplan"); b.type = "button";
-      b.onclick = async () => { if (deurbak) { steps = await window.cad.flow.save(cwd, await window.cad.flow.template()); draw(); } else toChat("Maak een kort stappenplan voor dit project (maximaal 6 stappen, alleen wat er echt moet gebeuren)."); };
-      body.append(el("p", "hint", "Nog geen stappen in dit project."), b);
-    } else {
-      const ol = el("ol", "steps-list");
-      const cur = now();
-      steps.forEach((s, i) => {
-        const li = el("li", s.done ? "is-done" : i === cur ? "is-now" : "");
-        if (i === cur) li.setAttribute("aria-current", "step");
-        const dot = el("span", "step-dot"); dot.innerHTML = s.done ? window.brooksIcon("Check", { size: 16 }) : String(i + 1);
-        const bd = el("div", "step-body", s.title);
-        if (i === cur) bd.append(el("p", "step-says", s.says));
-        li.append(dot, bd); ol.append(li);
-      });
-      body.append(ol);
-      const go = el("button", "btn btn-primary", cur < 0 ? "Alle stappen klaar" : "Klopt, ga door"); go.type = "button";
-      go.disabled = cur < 0;
-      go.onclick = async () => { if (now() >= 0) { steps[now()].done = true; await saveSteps(); } draw(); };
-      const srow = el("div", "row2 below"); srow.append(go); body.append(srow);
-      const undo = el("button", "btn btn-sm btn-ghost", "Stap terug"); undo.type = "button";
-      undo.hidden = !steps.some((s) => s.done);
-      undo.onclick = async () => { const k = steps.map((s) => s.done).lastIndexOf(true); steps[k].done = false; await saveSteps(); draw(); };
-      srow.append(undo);
+  // ---- Eisen en toepassing: one line each, a choice list opens on tap ----
+  function eisenCard(host) {
+    const c = el("div", "pj-card"); c.append(el("div", "pj-lbl", "Eisen en toepassing")); host.append(c);
+    for (const e of view.eisen) {
+      const row = el("label", "pj-row"); row.append(el("span", "", e.label));
+      const sel = el("select", "pj-select"); sel.setAttribute("aria-label", e.label);
+      for (const o of e.options) { const op = el("option", "", o); op.value = o; sel.append(op); }
+      sel.value = view.stage.eisen[e.key] ?? e.options[0];
+      sel.onchange = async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: sel.value }, eisenDone: false, checkDone: false }); draw(); };
+      row.append(sel); c.append(row);
+      if (e.key === "sterkte" && sel.value === "Draagt gewicht") {
+        const kg = el("label", "pj-row"); kg.append(el("span", "", "Belasting (kg)"));
+        const f = el("input", "pj-select"); f.type = "text"; f.inputMode = "decimal"; f.value = view.stage.kg; f.placeholder = "bijv. 2"; f.setAttribute("aria-label", "Belasting in kg");
+        f.onchange = async () => { await saveStage({ kg: f.value }); draw(); };
+        kg.append(f); c.append(kg);
+      }
     }
-    host.append(c);
+    c.append(el("p", "pj-hint", view.step === 2 ? "Klaar? Druk bovenaan op \u201cKees verwerkt dit\u201d." : "Een wijziging hier zet je terug naar de stap Eisen."));
   }
 
-  // ---- Print: Fusion copy, proef, echt ----
-  function printCard(host) {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Bewerken en printen"));
-    const body = el("div", "group set-body"); c.append(body); host.append(c);
-    const note = el("div", "notice stack"); note.hidden = true;
-    const fusion = el("button", "btn btn-ghost", "Open in Fusion"); fusion.type = "button";
-    fusion.onclick = async () => {
-      const r = await window.cad.fusionOpen(cwd);
-      note.hidden = r.ok; note.textContent = ""; if (r.ok) return;
-      note.append(el("p", "", r.error + " Kies het .f3d-bestand: het wordt gekopieerd, het origineel blijft."));
-      const fp = filePick("Fusion-bestand kiezen", ".f3d,.f3z", "Fusion-bestand (.f3d)"); const f = fp.input;
-      f.onchange = async () => { const v = await ensureVersion(); if (f.files[0]) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(f.files[0]))) ?? proj; draw(); };
-      note.append(fp);
-    };
-    const exp = el("button", "btn btn-ghost", "Exporteer .3mf uit Fusion"); exp.type = "button";
-    exp.hidden = !latestV()?.files.f3d.length;
-    exp.onclick = async () => ask(await window.cad.prompt.export(cwd));
-    const mat = el("input", "field is-wide"); mat.value = material; mat.setAttribute("aria-label", "Materiaal voor de echte print");
-    mat.oninput = () => { material = mat.value.trim(); };
-    // Which file to print: every .3mf / .f3d of every version, newest first (deel 1, deel 2 ...).
-    const pick = el("select", "field is-wide"); pick.setAttribute("aria-label", "Bestand om te printen");
-    for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) for (const f of [...v.files.threemf, ...v.files.f3d]) { const o = el("option", "", `v${v.n} · ${f}`); o.value = `v${v.n}/${f}`; pick.append(o); }
-    pick.hidden = pick.options.length < 2;
-    const proef = el("button", "btn btn-ghost", "Proefprint klaarzetten (PLA)"); proef.type = "button";
-    proef.onclick = async () => ask(await window.cad.prompt.print(cwd, "proef", undefined, pick.value || undefined));
-    const echt = el("button", "btn btn-ghost", "Echte print klaarzetten"); echt.type = "button";
-    echt.onclick = async () => ask(await window.cad.prompt.print(cwd, "echt", mat.value.trim(), pick.value || undefined));
-    // nothing to print before there is a file: the print buttons wait (and say why) instead of failing
-    const printable = pick.options.length > 0;
-    proef.disabled = echt.disabled = !printable;
-    const erow = el("div", "row2"); erow.append(fusion, exp);
-    const prow = el("div", "row2"); prow.append(proef, echt);
-    body.append(erow, note, el("div", "section-label", "Printen"), pick, prow, mat,
-      el("p", "hint", printable ? "Kees slicet en opent het in Bambu Studio. Jij drukt zelf op Print." : "Er is nog niets om te printen. Open in Fusion of voeg een .3mf toe."));
+  // ---- Nacontroleren: model against photo and drawing ----
+  function checkCard(host) {
+    const c = el("div", "pj-card"); c.append(el("div", "pj-lbl", "Nacontroleren")); host.append(c);
+    const size = el("div", "pj-row"); size.append(el("span", "", "Maten van het model"), el("span", "pj-val", modelSize || (view.hasModel ? "wordt gelezen…" : "nog geen model"))); size.id = "pj-size"; c.append(size);
+    const run = btn("Laat Kees controleren", "btn btn-ghost btn-sm", async () => askKees(await window.cad.stage.prompt(cwd, "check"), "Controleer het model tegen foto en tekening"));
+    run.disabled = !view.hasModel; c.append(run);
+    if (view.step === 3) {
+      const row = el("div", "row2 below");
+      row.append(btn("Klopt", "btn btn-primary", async () => { await saveStage({ checkDone: true }); draw(); }), btn("Aanpassen", "btn btn-ghost", () => { toChat("Pas het model aan: "); input.setSelectionRange(input.value.length, input.value.length); }));
+      c.append(row);
+    } else c.append(el("p", "pj-hint", view.step > 3 ? "Gecontroleerd." : "Eerst een model en de eisen."));
   }
 
-  // ---- Reaction on the print, then the next version ----
+  // ---- Print gone wrong: reaction, then the next version; print gone right: 1.0 ----
   function feedbackCard(host) {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Hoe ging de print?"));
-    const body = el("div", "group set-body"); c.append(body); host.append(c);
+    const c = el("div", "pj-card"); c.append(el("div", "pj-lbl", view.step === 5 ? "Verbeteren" : "Hoe ging de print?")); host.append(c);
     const v = latestV();
-    const t = el("textarea", "field is-wide"); t.rows = 3; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
+    const t = el("textarea", "field is-wide"); t.rows = 2; t.value = v?.feedback ?? ""; t.setAttribute("aria-label", "Reactie op de print");
     t.placeholder = "Wat klopte niet? Te krap, scheef, lelijk vlak…";
     t.onchange = async () => { const w = await ensureVersion(); proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value }); };
-    const next = el("button", "btn btn-ghost", `Kees maakt v${(v?.n ?? 0) + 1} uit deze reactie`); next.type = "button";
-    next.disabled = !t.value.trim(); t.oninput = () => { next.disabled = !t.value.trim(); };
-    next.onclick = async () => {
+    const next = btn(`Kees maakt versie ${lab((v?.n ?? 0) + 1)} uit deze reactie`, "btn btn-ghost btn-sm", async () => {
       const w = await ensureVersion();
       proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value });
       const text = await window.cad.prompt.improve(cwd);
       proj = await window.cad.proj.add(cwd, ""); curV = latestV().n;
-      ask(text); draw();
-    };
-    body.append(t, next);
-  }
-
-  // ---- Afwerking, filament, kleur, afbakken ----
-  function finishCard(host) {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Afwerking en materiaal"));
-    const body = el("div", "group set-body"); c.append(body); host.append(c);
-    const brow = el("div", "row2"); body.append(brow);
-    const btn = (label, kind, cls = "btn btn-ghost") => { const b = el("button", cls, label); b.type = "button"; b.onclick = async () => ask(await window.cad.prompt.finish(cwd, kind, undefined, material)); brow.append(b); };
-    btn("Maattekening 1:1 (A4)", "maat"); btn("Lederlook", "leder"); btn("Afbakken in de oven", "afbakken"); btn("Welk filament?", "filament"); btn("Geschikt voor…", "geschikt");
-    body.append(el("div", "section-label", "Kleur matchen"));
-    const fp = filePick("Foto voor kleur kiezen", "image/*", "Foto voor kleur"); const f = fp.input;
-    f.onchange = async () => { if (f.files[0]) ask(await window.cad.prompt.finish(cwd, "kleur", window.cad.pathOf(f.files[0]))); };
-    body.append(fp);
+      if (askKees(text, "Maak de volgende versie uit mijn reactie")) { await reload(); draw(); }
+    });
+    next.disabled = !t.value.trim(); t.oninput = () => { next.disabled = !t.value.trim(); };
+    c.append(t, next);
+    if (view.step === 4) c.append(btn("Print gelukt (wordt 1.0)", "btn btn-primary btn-sm", async () => { await saveStage({ released: latestV().n }); draw(); }));
   }
 
   // ---- 3D preview of the latest .3mf ----
@@ -183,6 +203,8 @@ async function viewProject() {
     const r = await window.cad.mesh.load(cwd, picked3mf ?? undefined);
     if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
     const size = window.brooksViewer.show(box, r.positions);
+    modelSize = size.map((n) => Math.round(n * 100) / 100).join(" × ") + " mm";
+    const sz = document.getElementById("pj-size"); if (sz) sz.lastChild.textContent = modelSize;
     // Canvas block: round glass controls in the corner (Fit, zoom in, zoom out; + and - show on hover) and a legend strip
     const ctl = el("div", "canvas-controls");
     // Groot = the picture fills the window (Esc or the same button goes back); Passend = the first view again; + and - zoom.
@@ -194,15 +216,15 @@ async function viewProject() {
       const b = el("button", "glass-btn"); b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
       b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
     }
-    box.append(ctl, el("div", "canvas-legend", `v${r.version} · ${r.file}`));
+    box.append(ctl, el("div", "canvas-legend", `${lab(r.version)} · ${r.file}`));
     body.append(el("p", "hint below", `${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
   }
 
   // ---- Drawing ----
-  function drawingCard() {
-    const c = el("div", "page-section"); c.append(el("h2", "group-label", "Voorbeeld"));
+  function drawingCard(host) {
+    const c = el("div", "page-section pj-view"); c.append(el("h2", "group-label", "Voorbeeld"));
     const body = el("div", "group set-body"); c.append(body);
-    panel.append(c);
+    host.append(c);
     const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     const seg = el("div", "segmented"); seg.setAttribute("role", "tablist");
     for (const [id, label] of [[true, "3D"], [false, "Tekening"]]) {
@@ -365,6 +387,13 @@ async function viewProject() {
 // After a Kees turn ends on the project page: new files in the version folder (an export) show up without a restart.
 window.addEventListener("cad-done", async () => {
   if (document.body.dataset.view !== "project" || !cwd) return;
+  if (window.__pjAfter) {
+    const f = window.__pjAfter; window.__pjAfter = null;
+    // Kees ended with a question: the work is not done, the step stays where it is
+    const last = [...transcript].reverse().find((t) => t.cls === "ai");
+    if (!(last && /\?\s*$/.test(String(last.text).trim()))) await f();
+    show("project");
+  }
   const before = JSON.stringify(window.__projFiles ?? null);
   const p = await window.cad.proj.rescan(cwd);
   const now = JSON.stringify(p.versions.at(-1)?.files ?? null);
@@ -386,3 +415,9 @@ function fileCard(name, sub, open) {
   const body = el("span", "row-body"); body.append(top, bottom); b.append(av, body); b.onclick = open;
   log.append(b); log.scrollTop = log.scrollHeight;
 }
+
+// Kees starts or stops: the status line shows who is on turn
+window.addEventListener("cad-busy", () => window.__pjStatus?.());
+window.addEventListener("cad-fail", () => { window.__pjAfter = null; });
+// a window that crosses the phone breakpoint draws the page again (the chat moves between the two layouts)
+matchMedia(WIDE).addEventListener("change", () => { if (document.body.dataset.view === "project" && cwd) show("project"); });

@@ -3,7 +3,7 @@
 // (Brooks presses Print himself, no invented numbers, a named source, ordering needs Brooks' yes).
 import { join } from "node:path";
 
-const LOCKS = [
+export const LOCKS = [
   "Verzin geen maten, temperaturen of tijden: alleen uit het model, een meting van Brooks of een genoemde bron (noem de bron). Weet je het niet: zeg dat en vraag.",
   "Raak originelen nooit aan: werk op een kopie.",
 ].join(" ");
