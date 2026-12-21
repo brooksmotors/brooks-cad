@@ -50,4 +50,4 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 
 # Index of docs/agents
 
-print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat) · look-and-kit (starter page, Mac window, top bar, icons, dialogs, project page, simple + poka-yoke: read before any screen)
+antigravity (start, hands-off list, review like Brooks, interviewing Brooks: read first if you are not Claude) · print-pipeline (3MF, Bambu Studio CLI, printer over LAN) · digitize-outline (omtrek uit foto met papier + rolmaat) · look-and-kit (starter page, Mac window, top bar, icons, dialogs, project page, simple + poka-yoke: read before any screen)
