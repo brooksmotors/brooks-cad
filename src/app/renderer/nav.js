@@ -1,18 +1,17 @@
 // @ts-nocheck (browser code, not Node: checked by running the app)
-// Top bar: the round back button (history, hold = path) and the search pill with Kees's lamp, like the Brooks app's bar.
+// Top bar: the round back button (history, hold = path) and the search pill, like the Brooks app's bar.
 // Loaded after renderer.js and project.js: it wraps show() to record where you have been, and reads the same globals.
 (() => {
   const back = document.getElementById("back"), pill = document.getElementById("bar-search");
-  const q = document.getElementById("bar-q"), lamp = document.getElementById("lamp");
+  const q = document.getElementById("bar-q");
   back.insertAdjacentHTML("afterbegin", window.brooksIcon("ChevronLeft", { size: 18 }));
   pill.insertAdjacentHTML("afterbegin", window.brooksIcon("Search", { size: 16 }));
-  lamp.innerHTML = window.brooksKees({ size: 20 });
 
   // ---- History: every page you opened, newest last; the app keeps its own stack the same way
   let stack = [{ view: "home", key: "general", cwd: "" }], going = false, menu = null; // the start page counts as the first stop
 
   const CHATLIKE = new Set(["chat", "project", "versies"]);
-  const nameOf = (e) => (CHATLIKE.has(e.view) ? (e.key === "general" ? "Algemene chat" : e.cwd.split("/").pop()) + (e.view === "versies" ? " · versies" : "") : TITLES[e.view]);
+  const nameOf = (e) => (CHATLIKE.has(e.view) ? (e.key === "general" ? "Algemene chat" : nameOfProject(e.cwd)) + (e.view === "versies" ? " · versies" : "") : TITLES[e.view]);
   const sync = () => { back.disabled = stack.length < 2; };
   const orig = show;
   show = async (view) => {
@@ -76,7 +75,7 @@
     return chatText;
   }
   const openProject = (p) => { const b = [...document.querySelectorAll("#projects button")].find((x) => x.title === p) ?? null; openChat(p, p, b, "project"); };
-  const name0 = (c) => c.split("/").pop();
+  const name0 = nameOfProject;
   async function find(term) {
     const t = term.toLowerCase(), has = (s) => String(s ?? "").toLowerCase().includes(t);
     const side = await window.cad.projects(), out = [];
@@ -90,7 +89,7 @@
     }
     for (const [view, name] of Object.entries(TITLES)) if (!["project", "versies"].includes(view) && has(name)) add("Schermen", "Cube", name, "", () => show(view));
     for (const p of side.projects) if (has(p.name)) add("Projecten", "Folder", p.name, "Project", () => openProject(p.path));
-    for (const b of side.builds) if (has(b.name)) add("Prints klaar", "Printer", b.name, "Klaar om te printen", () => { show("chat"); toChat(`Bekijk ${b.path}: is dit klaar om te printen?`); });
+    for (const b of side.builds) if (has(b.name)) add("Prints klaar", "Printer", b.name, "Klaar om te printen", async () => { await openChat("general", "", document.getElementById("general")); askKees(`Bekijk ${b.path}: is dit klaar om te printen?`, `Is ${b.name} klaar om te printen?`); });
     for (const sp of await window.cad.filament().catch(() => [])) if ([sp.name, sp.material, sp.brand, sp.colour, sp.color, sp.sku].some(has)) add("Filament", "Spool", sp.name ?? sp.material ?? "Spoel", sp.material ?? "", () => show("printer"));
     for (const c of await chats()) {
       const line = c.text.find(has);
@@ -127,7 +126,7 @@
   };
   q.addEventListener("input", () => filterList(q.value.trim()));
   // The pill says what it searches: this project first while one is open.
-  const hint = () => { q.placeholder = document.body.dataset.view === "project" && cwd ? "Zoek in dit project of vraag Kees" : "Zoek of vraag Kees"; };
+  const hint = () => { q.placeholder = document.body.dataset.view === "project" && cwd ? "Zoek in dit project" : "Zoek"; };
   new MutationObserver(hint).observe(document.body, { attributes: true, attributeFilter: ["data-view"] }); hint();
   q.addEventListener("input", async () => {
     const term = q.value.trim(), mine = ++seq;
@@ -146,25 +145,6 @@
   window.addEventListener("cad-done", () => { chatText = null; });
   document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); q.focus(); q.select(); } });
 
-  // ---- Kees's lamp: opens him right here (his side is on every page; Chat is his whole page); words in the pill go to him
-  lamp.addEventListener("click", () => {
-    const ask = q.value.trim();
-    closeHits(); q.value = "";
-    if (ask) toChat(ask); else document.getElementById("input").focus();
-  });
-  // his lines move while he answers (the stop button shows exactly then), the sad mouth after a quiet moment
-  // (the twin turns sad after a quiet moment: that is for the voice; here he only moves while answering and smiles when idle)
-  const lampSvg = lamp.querySelector("svg"), stopBtn = document.getElementById("stop");
-  let stopTalk = null;
-  setInterval(() => {
-    const talking = !stopBtn.hidden;
-    if (talking && !stopTalk) stopTalk = window.brooksKeesTalk(lampSvg, () => 1);
-    else if (!talking && stopTalk) {
-      stopTalk(); stopTalk = null;
-      lampSvg.querySelectorAll(".kees-line").forEach((l) => l.removeAttribute("transform"));
-      lampSvg.querySelector(".kees-smile").style.opacity = "1"; lampSvg.querySelector(".kees-sad").style.opacity = "0";
-    }
-  }, 150);
   sync();
   openChat("general", "", null, "home"); // the app opens on Home, Kees on the right is the general chat
   if (innerWidth < 768) document.body.dataset.phone = "list";

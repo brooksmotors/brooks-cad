@@ -103,14 +103,19 @@ async function viewProject() {
       window.__pjStatus();
       return b;
     };
+    const offHint = () => (window.brooksPrinterOff?.() ? [el("p", "pj-hint", "De printer staat uit of is niet bereikbaar. Zet hem aan voor je op Print drukt.")] : []);
     const openDesign = async () => { const r = await window.cad.design.open(cwd); if (!r.ok) say(r.error); };
-    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } await reload(); draw(); };
+    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; await reload(); draw(); };
     window.__pjStatus = null;
     if (view.step === 0) {
       title.textContent = "Ontwerp eerst in Claude.";
-      text.textContent = "Vraag Claude om je onderdeel. Plak daarna hier de link van het ontwerp.";
+      text.textContent = "Druk op de knop. Claude gaat open en je vraag staat klaar om te plakken.";
       const inp = el("input", "field"); inp.type = "url"; inp.placeholder = "https://claude.ai/artifact/…"; inp.setAttribute("aria-label", "Link naar het ontwerp in Claude");
-      go.append(inp, btn("Bewaar link", "btn btn-primary", async () => { const r = await window.cad.design.set(cwd, inp.value); if (!r.ok || !r.url) { say(r.error ?? "Plak eerst de link."); return; } await reload(); draw(); }));
+      go.append(btn("Begin in Claude", "btn btn-primary", async () => { await navigator.clipboard.writeText(`Ontwerp een 3D-printbaar onderdeel: ${proj.name}. Vraag mij eerst de maten die je nodig hebt.`); const r = await window.cad.design.start(); say(r.ok ? "Je vraag is gekopieerd. Plak hem in Claude." : r.error); }));
+      const back = el("div", "pj-go"); c.insertBefore(back, also);
+      const save = btn("Bewaar link", "btn btn-ghost", async () => { const r = await window.cad.design.set(cwd, inp.value); if (!r.ok || !r.url) { say(r.error ?? "Plak eerst de link."); return; } await reload(); draw(); });
+      inp.onkeydown = (e) => { if (e.key === "Enter") save.click(); };
+      back.append(el("label", "pj-ask", "Ontwerp klaar? Plak hier de link."), inp, save);
       const fp = filePick("Ik heb al een .3mf", ".3mf", "Kies een .3mf-bestand"); fp.input.onchange = () => addFiles(fp.input.files); also.append(fp);
     } else if (view.step === 1) {
       title.textContent = "Haal je ontwerp op.";
@@ -120,7 +125,7 @@ async function viewProject() {
     } else if (view.step === 2) {
       title.textContent = "Maak nu een proefprint.";
       text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(printBtn("Proefprint klaarzetten", "proef", "Zet een proefprint klaar"), el("p", "pj-hint", "Proefprint in PLA"));
+      go.append(printBtn("Proefprint klaarzetten", "proef", "Zet een proefprint klaar"), el("p", "pj-hint", "Proefprint in PLA"), ...offHint());
       also.append(el("span", "pj-ask", "Geprint? Past hij?"),
         btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
@@ -128,7 +133,7 @@ async function viewProject() {
     } else if (view.step === 3) {
       title.textContent = "Maak de echte print.";
       text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(printBtn("Echte print klaarzetten", "echt", "Zet de echte print klaar"), el("p", "pj-hint", chosen() ?? "Kees kiest het materiaal bij je eisen"));
+      go.append(printBtn("Echte print klaarzetten", "echt", "Zet de echte print klaar"), el("p", "pj-hint", chosen() ?? "Kees kiest het materiaal bij je eisen"), ...offHint());
       also.append(el("span", "pj-ask", "Goed geprint?"),
         btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: view.model }); draw(); }),
         btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; draw(); }));
@@ -140,7 +145,8 @@ async function viewProject() {
     }
     if (view.step >= 2) {
       const change = el("p", "pj-change", "Iets veranderen? ");
-      change.append(btn("Ga naar Claude", "btn btn-ghost btn-sm", openDesign), btn("Haal nieuwe versie op", "btn btn-ghost btn-sm", pickUp));
+      if (!misfit) change.append(btn("Ga naar Claude", "btn btn-ghost btn-sm", openDesign)); // the box above already goes there
+      change.append(btn("Haal nieuwe versie op", "btn btn-ghost btn-sm", pickUp));
       c.append(change);
     }
   }
@@ -172,7 +178,7 @@ async function viewProject() {
       b.onclick = () => { show3d = id; draw(); };
       seg.append(b);
     }
-    body.append(seg);
+    if (shots.length || view.step > 1) body.append(seg); // nothing to choose between yet: no switch
     if (show3d) { if (view.hasModel) preview3d(body); else body.append(el("p", "hint pj-empty", "Hier komt je onderdeel te staan.")); return; }
     if (!shots.length) { body.append(el("p", "hint pj-empty", "Nog geen foto. Voeg er een toe onder Meer.")); return; }
     const img = el("button", "viewer pj-photo"); img.type = "button"; img.setAttribute("aria-label", "Foto groot bekijken");

@@ -12,6 +12,7 @@
     "app": "electron .",
     "app:dist": "electron-builder --mac dmg",
     "preapp:dist": "node scripts/check-dist.mjs && node scripts/build-viewer.mjs",
+    "walk": "node scripts/build-viewer.mjs && node scripts/walk-as-brooks.mjs",
     "build:viewer": "node scripts/build-viewer.mjs",
     "prestart": "node scripts/build-viewer.mjs",
     "preapp": "node scripts/build-viewer.mjs"

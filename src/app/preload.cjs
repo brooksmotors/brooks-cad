@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld("cad", {
     export: (p) => ipcRenderer.invoke("prompt:export", p),
   },
   design: {
+    start: () => ipcRenderer.invoke("design:start"),
     get: (p) => ipcRenderer.invoke("design:get", p),
     set: (p, url) => ipcRenderer.invoke("design:set", p, url),
     open: (p) => ipcRenderer.invoke("design:open", p),

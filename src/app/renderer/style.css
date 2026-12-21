@@ -67,13 +67,9 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .viewer canvas { display: block; width: 100%; height: 100%; }
 .below { margin-top: var(--spacing-row-gap); }
 /* The AMS picture on top of its settings group */
-.ams-pic {box-sizing: border-box; width: 100%; height: calc(var(--sp-96) * 1.5); padding: var(--sp-8); object-fit: contain; border-radius: var(--radius-card); background: white; } /* own-variant: the product photos have a white background, also in dark */
-.spool { align-items: flex-start; }
 .url { overflow-wrap: anywhere; }
 /* glue: cards in a settings page breathe like the app's groups */
-.page-section + .page-section { margin-top: var(--sp-20); }
-/* glue: the search field and the quiet new-project row sit in the chat list with room around them */
-.new-project { margin: var(--sp-4) 0; }
+.pj-grid + .page-section, .page-section + .page-section { margin-top: var(--sp-20); }
 /* glue: the kit assumes border-box sizing (the app's reset); without it the Kees field grew 16 px taller than its buttons */
 *, *::before, *::after { box-sizing: border-box; }
 /* glue: room for the macOS traffic lights (they end near x=74) before the page title */
@@ -90,8 +86,6 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; } /* own-variant: code sits a touch smaller than its text */
 /* glue: the Mac account's initial as a round avatar at the foot of the strip */
 #me-sign { border-radius: 9999px; background: var(--sunken); color: var(--ink); font-size: var(--text-footnote); font-weight: 600; } /* own-variant: the account initial is not a place sign */
-/* glue: the spool picker sits at the end of its row, as wide as its words */
-.slot-pick { width: auto; max-width: 14rem; margin: 0; } /* own-variant: the picker is as wide as its words */
 /* glue: the destructive item of the ⋯ menu is red */
 #clear-row, #clear-row svg { color: var(--danger); }
 /* glue: a long file name wraps inside the inspector instead of leaving the card */
@@ -117,22 +111,29 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .ams-wound::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--sp-4) * -1); height: var(--sp-8); border-radius: 50%; background-color: color-mix(in srgb, var(--wound) 86%, gray); background-image: linear-gradient(color-mix(in srgb, white 38%, transparent), color-mix(in srgb, white 38%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); } /* own-variant: the top of the wound filament is a lit ellipse */
 .ams-box-ht .ams-wound { opacity: 0.96; } /* own-variant: the HT photo has a round hole behind the spool that would show through */
 .ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
-.ams-actions { justify-content: center; } /* own-variant: the buttons sit centred under the centred AMS picture */
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
-.ams-lab-ht { flex: 331 1 0; min-width: 0; }
-.ams-lab-pro { display: flex; flex: 1000 1 0; }
+.ams-lab-ht { display: flex; flex: 331 1 0; min-width: 0; }
+.ams-lab-pro { display: flex; flex: 1000 1 0; min-width: 0; padding-inline: 2.9% 3.2%; } /* own-variant: each name stands under its own spool in the photo */
 .ams-lab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font: inherit; font-size: var(--text-footnote); line-height: 1.25; color: inherit; background: none; border: 0; padding: var(--sp-4); border-radius: var(--radius-sm); cursor: pointer; } /* own-variant: a slot label is a quiet tap target under its spool */
 .ams-lab:hover { background: var(--sunken); }
 .slot-menu { width: 17.5rem; } /* own-variant: popover width */
 .slot-menu-body { padding: var(--sp-8) var(--sp-12) var(--sp-12); }
 .ams-lab b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-actions { margin: var(--sp-12) 0 0; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--sp-12); } /* own-variant: tiles, two in a row in a narrow window */
 @media (width >= 64rem) { .lib-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } } /* own-variant: three in a row on a wide Mac window */
 .lib-tile { display: flex; flex-direction: column; gap: var(--sp-8); padding: var(--sp-8); }
 .lib-thumb { height: auto; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; cursor: pointer; background-size: cover; background-position: center; color: var(--stone); }
 .lib-thumb[data-shot] .lib-cube { display: none; }
-.lib-text { min-width: 0; padding: 0 var(--sp-4); }
+.lib-text { min-width: 0; padding: 0 var(--sp-4); border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lib-hero { padding: var(--sp-8); }
+@media (width < 64rem) { body[data-view="home"] .pj-grid { grid-template-columns: minmax(0, 1fr); } } /* own-variant: beside the chat there is room for one column */
+.lib-tile .pj-bars { margin: auto var(--sp-4) var(--sp-4); }
+.pj-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); }
+.pj-bars span { height: var(--sp-4); border-radius: var(--sp-2); background: var(--sep); }
+.pj-bars .is-done { background: var(--ink); }
+.pj-bars .is-now { background: var(--brick); }
+.kees-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-8); margin: auto 0; }
+.kees-empty > * { margin: 0; }
 .lib-all { margin-top: var(--sp-12); }
 /* glue: Home on a phone is one full page (Kees is the Chat tab there); the floating tab bar keeps room at the bottom */
 @media (width < 48rem) { /* own-variant: phone breakpoint, same as the kit */
@@ -154,14 +155,11 @@ body[data-view="project"] #panel .viewer.is-big, .viewer.is-big { position: fixe
 .col-grip { position: relative; flex: none; width: var(--sp-8); margin-inline: calc(var(--sp-4) * -1); z-index: 2; cursor: col-resize; touch-action: none; background: none; border: 0; padding: 0; } /* own-variant: a thin invisible drag edge over the border */
 .col-grip::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 2px; translate: -50% 0; border-radius: 1px; background: var(--accent, var(--ink)); opacity: 0; transition: opacity 120ms; } /* own-variant: a hairline shown while hovering or dragging */
 .col-grip:hover::after, .col-grip:focus-visible::after, .col-grip[data-drag]::after { opacity: 0.5; }
-.col-grip-side { order: 1; display: none; }
+body:not([data-view="chat"]) .col-grip { display: none; }
 @media (width < 64rem), (height < 500px) { .col-grip { display: none !important; } }
-/* the project name in the chat head turns into a field when tapped (rename in place) */
-#head-name { cursor: text; }
-.head-rename { width: 100%; min-width: var(--sp-96); min-height: 0; box-sizing: border-box; padding: var(--sp-2) var(--sp-8); font: inherit; }
 
 /* Project page (21 Dec): four steps on top, what to do now with one button on the left, the part big on the right */
-body[data-view="project"] #chats, body[data-view="project"] .col-grip, body[data-view="project"] #thread-head { display: none; }
+body:is([data-view="project"], [data-view="versies"]) :is(#chats, #thread-head) { display: none; }
 body[data-view="project"] #stage { flex: 1 1 0; order: 0; width: auto; border-left: 0; overflow: auto; }
 .pj { display: flex; flex-direction: column; gap: var(--sp-16); }
 .pj-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-8); margin: 0; padding: 0; list-style: none; }
@@ -193,6 +191,7 @@ body[data-view="project"] .pj-view .viewer { height: max(20rem, 52vh); } /* own-
 .pj-new .btn { min-height: var(--spacing-hit); } /* own-variant: the one button of the page is 44 high */
 .pj-hint { color: var(--stone); font-size: var(--text-caption); margin: 0; text-align: center; }
 body[data-view="project"] .pj-act .kees { width: 100%; border: 0; padding: var(--sp-8) var(--sp-12); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); flex: none; } /* own-variant: the chat is small under the action */
+.pj-view .segmented > button { min-height: calc(var(--sp-16) * 2); } /* own-variant: 3D and Foto are easy to hit */
 .pj-act .kees-log { max-height: 16rem; } /* own-variant: the chat never pushes the button away */
 .pj-act .kees-log:empty { display: none; }
 /* glue: the menu says its places in words */
