@@ -45,6 +45,7 @@ test("our code and test folders stay out, even when they were once opened in the
   const d = await mkdtemp(join(tmpdir(), "cadf-"));
   await mkdir(join(d, ".brooks-cad"));
   assert.equal(await isCadProject(d, "bambu-tests"), false);
+  assert.equal(await isCadProject(d, "brooks-cad"), false);
   assert.equal(await isCadProject(d, "HIF44 spacer"), true);
   await writeFile(join(d, "package.json"), "{}");
   assert.equal(await isCadProject(d, "brooks-cad-app"), false);

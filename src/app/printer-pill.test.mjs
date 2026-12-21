@@ -18,3 +18,9 @@ test("idle, error, unreachable, unknown", () => {
   assert.equal(pillOf({ state: "ETIMEDOUT bij de printer", nozzle: null }).text, "Niet bereikbaar");
   assert.equal(pillOf(null).tone, "off");
 });
+test("a time-out is a printer that is off, in any language; a real fault stays red", () => {
+  const e = "Printer connection timed out. Check the printer and the local network.";
+  assert.equal(pillOf({ state: "error", nozzle: null, job: { error: e } }).tone, "off");
+  assert.equal(pillOf({ state: "fout", nozzle: 180, job: { error: e } }).tone, "danger");
+  assert.equal(pillOf({ state: "fout", nozzle: null, job: { error: "Filament op" } }).tone, "danger");
+});
