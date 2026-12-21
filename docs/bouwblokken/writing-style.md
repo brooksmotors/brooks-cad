@@ -58,6 +58,7 @@ Order follows the Framer fields of the car (brooks cars collection):
 Numbers: a paragraph is 25-80 words, never more than 115; a block is at most about 150 words; the whole page text
 (without the bullets) is about 400-500 words. One idea per paragraph. Each pasted line is its own paragraph (own
 `<p>`), no blank-line padding or double spaces.
+Prices in a text or advert: euro sign before the amount, "€ 37.500" (Brooks, 2026-12-19; it was "37.500 €" before).
 
 ## Bold and italic
 
