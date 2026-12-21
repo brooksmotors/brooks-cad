@@ -13,10 +13,11 @@ export function looksCad(/** @type {string} */ name, /** @type {string[]} */ fil
 
 /** Folder is a CAD project when its name says so, or it holds a CAD file in it or one level down (reads only names). */
 export async function isCadProject(/** @type {string} */ dir, /** @type {string} */ name) {
+  if (/-tests?$/i.test(name)) return false; // bambu-tests, fusion-tests: our workbench, not a part
   const top = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  if (top.some((e) => e.isDirectory() && e.name === ".brooks-cad")) return true; // made or opened in this app
   const files = top.filter((e) => e.isFile()).map((e) => e.name);
-  if (files.includes("package.json")) return false; // our own code (brooks-cad itself), not a part
+  if (files.includes("package.json") || files.includes("AGENTS.md")) return false; // our own code, not a part, even when it was once opened in this app
+  if (top.some((e) => e.isDirectory() && e.name === ".brooks-cad")) return true; // made or opened in this app
   for (const sub of top.filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules").slice(0, 20))
     for (const e of await readdir(join(dir, sub.name), { withFileTypes: true }).catch(() => []))
       if (e.isFile()) files.push(e.name);

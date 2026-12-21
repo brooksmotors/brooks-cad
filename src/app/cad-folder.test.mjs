@@ -36,3 +36,16 @@ test("our own code is not a project, even with cad in its name", async () => {
   await writeFile(join(d, "package.json"), "{}");
   assert.equal(await isCadProject(d, "brooks-cad-app"), false);
 });
+
+test("our code and test folders stay out, even when they were once opened in the app", async () => {
+  const { mkdtemp, mkdir, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { isCadProject } = await import("./cad-folder.mjs");
+  const d = await mkdtemp(join(tmpdir(), "cadf-"));
+  await mkdir(join(d, ".brooks-cad"));
+  assert.equal(await isCadProject(d, "bambu-tests"), false);
+  assert.equal(await isCadProject(d, "HIF44 spacer"), true);
+  await writeFile(join(d, "package.json"), "{}");
+  assert.equal(await isCadProject(d, "brooks-cad-app"), false);
+});

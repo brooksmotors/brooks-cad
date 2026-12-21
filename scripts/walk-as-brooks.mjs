@@ -23,6 +23,7 @@ function makeWorld() {
   const put = (f, x) => { const p = path.join(world, f); mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, typeof x === "string" || Buffer.isBuffer(x) ? x : JSON.stringify(x)); };
   put(".config/user-dirs.dirs", 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n'); mkdirSync(path.join(world, "Downloads"));
   put("projecten/brooks-cad/package.json", "{}"); // our own code stands beside the projects, as on the Mac: it may not show up as one
+  put("projecten/bambu-tests/.brooks-cad/project.json", { name: "bambu-tests", versions: [] }); // our workbench, once opened in the app: no part either
   put("projecten/cad-spiegelvoet/.brooks-cad/project.json", { name: "Spiegelvoet", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["cad-spiegelvoet.3mf"], photo: [], drawing: [], settings: [] } }] });
   put("projecten/cad-spiegelvoet/.brooks-cad/stage.json", { eisen: {}, kg: "", proef: 1, released: 1 });
   put("projecten/cad-spiegelvoet/.brooks-cad/v1/cad-spiegelvoet.3mf", boxMf());
@@ -43,7 +44,7 @@ const look = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && r.width > 0 && r.height > 0; };
   const all = [...document.querySelectorAll("button, a[href], h1, h2, p, b, small, span, label")].filter(vis);
   const page = document.body.dataset.view === "chat" ? document.querySelector(".split-main") : document.getElementById("panel");
-  const main = [...page.querySelectorAll(".btn-primary")].filter(vis);
+  const all1 = [...page.querySelectorAll(".btn-primary")].filter(vis), free = all1.filter((e) => !e.disabled), main = free.length ? free : all1; // a button that waits for Kees does not compete
   const head = [...page.querySelectorAll(".pj-head")].filter(vis)[0];
   const box = page.closest(".set-ground") ?? page;
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; };
@@ -73,12 +74,12 @@ const jobs = []; // sessions wait here and run a few at a time
 const session = (...a) => jobs.push(() => runSession(...a));
 async function runSession(name, printer, size, run, dark = false) {
   const { world, put } = makeWorld();
-  put(`.config/brooks-cad/printer-last.json`, { status: printer, at: new Date().toISOString() });
+  if (printer) put(`.config/brooks-cad/printer-last.json`, { status: printer, at: new Date().toISOString() });
   const app = await _electron.launch({ executablePath: electron, cwd: ROOT, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", `--user-data-dir=${path.join(world, ".config/brooks-cad")}`, "src/app/main.mjs"], env: { ...process.env, HOME: world, XDG_CONFIG_HOME: path.join(world, ".config") } });
   await app.evaluate(({ shell, ipcMain }, last) => {
     globalThis.opened = []; shell.openExternal = async (u) => { globalThis.opened.push(u); };
     globalThis.asked = [];
-    for (const [ch, fn] of [["printer:status", async () => { globalThis.asked.push("printer"); return { ok: true, status: last }; }]]) { ipcMain.removeHandler(ch); ipcMain.handle(ch, fn); }
+    for (const [ch, fn] of [["printer:status", async () => { globalThis.asked.push("printer"); return last ? { ok: true, status: last } : { ok: false, error: "geen antwoord" }; }]]) { ipcMain.removeHandler(ch); ipcMain.handle(ch, fn); }
     // Kees is a stand-in: he records the question and answers at once, so no call leaves the machine
     for (const ch of ["chat:send"]) { ipcMain.removeHandler(ch); ipcMain.removeAllListeners(ch); const f = (e, o) => { globalThis.asked.push(JSON.stringify(o)); e.sender.send("chat:event", { type: "text", text: "Staat klaar in Bambu Studio." }); e.sender.send("chat:event", { type: "done", ok: true }); }; ipcMain.handle(ch, f); ipcMain.on(ch, f); }
   }, printer);
@@ -144,6 +145,10 @@ session("weg", PRINTER.off, MAC, async ({ w, app, put, stop, tap, did, menu }) =
   put("Downloads/deurbak.3mf", boxMf()); await tap("Haal ontwerp op"); await w.waitForTimeout(1500);
   await stop("07-proefprint", /proefprint/, { text: /printer staat uit[\s\S]*0\.1 · deurbak/ });
   await tap("Proefprint klaarzetten"); await stop("08-klaargezet", /proefprint/, { text: /Staat klaar in Bambu Studio/ });
+  // Kees asks for permission: in words, with the command one tap away
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send("chat:event", { type: "ask", id: 1, tool: "Bash", input: { command: "rm ~/projecten/x/oud.json", description: "oude proef weghalen" } }));
+  await w.evaluate(() => { document.body.setAttribute("data-kees-busy", ""); window.__pjStatus?.(); }); // as in real life: he is still working
+  await stop("08b-kees-vraagt", /proefprint/, { text: /Mag Kees dit doen[\s\S]*Toon de opdracht/ }); await w.locator("#ask-no").click(); await w.evaluate(() => { document.body.removeAttribute("data-kees-busy"); window.__pjStatus?.(); });
   await did("Kees krijgt de vraag om te printen", async () => (await app.evaluate(() => globalThis.asked)).length > 0);
   await tap("Nee"); await w.getByLabel("Wat klopte niet aan de print").fill("gat te krap"); await tap("Kopieer en ga naar Claude"); await stop("09-past-niet", /proefprint/, { text: /Gekopieerd/ });
   put("Downloads/deurbak-2.3mf", boxMf(24)); await tap("Haal nieuwe versie op"); await w.waitForTimeout(1500); await stop("10-nieuwe-versie", /proefprint/);
@@ -168,6 +173,7 @@ for (const [k, want] of [["off", /staat uit/], ["idle", /Klaar om te printen/], 
     await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("T-ASA"); await stop("3-spoel-gekozen", want, { text: /Test ASA rood/ });
     await w.getByText(/Alle spoelen/).click(); await tap("Test ASA rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Test ASA rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
   });
+session("printer-stil", null, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /Geen antwoord/); }); // the read gives nothing at all
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });
 session("donker", PRINTER.idle, MAC, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); }, true);

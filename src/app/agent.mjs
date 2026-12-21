@@ -71,15 +71,19 @@ export async function runTurn({ prompt, sessionId, cwd, ask, onEvent, signal }) 
  * One read-only question (printer status): no resume, no writes. Anything that is not a read is refused.
  * @param {string} prompt
  * @param {"haiku" | "sonnet" | "opus"} [model]
+ * @param {number} [maxMs] give up after this long: a printer that is off can keep the question waiting for ever
  * @returns {Promise<string>}
  */
-export async function askOnce(prompt, model) {
+export async function askOnce(prompt, model, maxMs) {
   let out = "";
+  const abortController = new AbortController();
+  const timer = maxMs ? setTimeout(() => abortController.abort(), maxMs) : undefined;
   const q = query({
     prompt,
     options: {
       cwd: join(homedir(), "projecten"),
       model: model ?? pickModel("status"),
+      abortController,
       pathToClaudeCodeExecutable: claudeBinary(),
       settingSources: ["user"],
       permissionMode: "default",
@@ -93,6 +97,6 @@ export async function askOnce(prompt, model) {
           : { behavior: "deny", message: "Alleen lezen." },
     },
   });
-  for await (const m of q) if (m.type === "result" && m.subtype === "success") out = m.result;
+  try { for await (const m of q) if (m.type === "result" && m.subtype === "success") out = m.result; } finally { clearTimeout(timer); }
   return out;
 }

@@ -39,6 +39,26 @@ function inProject(a, home) {
   return n === root || n.startsWith(root + "/") || n.startsWith("/tmp/") || n === "/dev/null";
 }
 
+/** Programs for which a | or ; inside quotes is only text to look for or print, never something to run. */
+const QUOTED_TEXT = /^\s*(?:rtk\s+)?(?:grep|rg|echo|printf)\s/;
+
+/** Split a command into its parts. Quotes count only for QUOTED_TEXT programs; for sed, awk and the rest a separator inside quotes still splits (and so asks). @param {string} s */
+function segments(s) {
+  /** @type {string[]} */
+  const out = []; let cur = ""; let q = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { if (ch === "\\" && q === '"') { cur += ch + (s[++i] ?? ""); continue; } if (ch === q) q = ""; cur += ch; continue; }
+    if (ch === "\\") { cur += ch + (s[++i] ?? ""); continue; }
+    if ((ch === "'" || ch === '"') && QUOTED_TEXT.test(cur)) { q = ch; cur += ch; continue; }
+    if (ch === "|" || ch === ";" || ch === "\n" || (ch === "&" && s[i + 1] === "&")) { out.push(cur); cur = ""; if (s[i + 1] === ch) i++; continue; }
+    cur += ch;
+  }
+  if (q) return null; // an open quote: we cannot read it, so ask
+  out.push(cur);
+  return out;
+}
+
 /**
  * @param {string} cmd
  * @param {string} [home]
@@ -57,10 +77,13 @@ export function safeShell(cmd, home = homedir()) {
     if (!ok) return false;
   }
   if (/</.test(bare)) return false;
-  for (const seg of plain.split(/&&|\|\||;|\||\n/)) {
+  if (/\\["']/.test(plain)) return false; // an escaped quote: too clever to judge here, so ask
+  const segs = segments(plain);
+  if (!segs) return false;
+  for (const seg of segs) {
     const w = words(seg.trim());
     while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift(); // leading VAR=value
-    if (w[0] === "rtk" && w.length > 1) w.shift(); // rtk only shortens a command's output: judge the command behind it
+    if (w[0] === "rtk" && w.length > 1) w.splice(0, 2, w[1] === "read" ? "cat" : w[1]); // rtk only shortens a command's output: judge the command behind it
     while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift();
     if (!w.length) continue;
     const prog = w[0].split("/").pop() ?? "";
@@ -68,6 +91,7 @@ export function safeShell(cmd, home = homedir()) {
     const args = w.slice(1);
     if (prog === "git" && !GIT_READ.has(args.find((a) => !a.startsWith("-")) ?? "")) return false;
     if (prog === "sed" && args.some((a) => /^-[a-z]*i/.test(a))) return false; // in-place edit
+    if (prog === "rg" && args.some((a) => a.startsWith("--pre"))) return false; // runs a program per file
     if (prog === "find" && args.some((a) => /^-(delete|exec|execdir|ok|fprint)/.test(a))) return false;
     if (prog === "npm" && !(args[0] === "test" || (args[0] === "run" && /^(check|test|build)/.test(args[1] ?? "")))) return false;
     if (prog === "node" && args.some((a) => a === "-e" || a === "--eval" || a === "-p")) return false;

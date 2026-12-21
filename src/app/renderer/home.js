@@ -8,17 +8,18 @@
   document.getElementById("pill-sign").innerHTML = window.brooksIcon("Printer", { size: 18 });
   const pillOf = (s) => window.brooksPill.pillOf(s);
   let last = null; // { status, at }: the last printer status we read
+  let failed = false; // the newest read gave no answer: what we knew before is no longer "now"
   let reading = null, timer = null;
 
   const paintPill = () => {
-    const p = pillOf(last?.status ?? null);
+    const p = failed ? { tone: "off", text: "Geen antwoord", percent: null, title: "Staat de printer aan, op dezelfde wifi?" } : pillOf(last?.status ?? null);
     pill.dataset.tone = p.tone; pillText.textContent = p.text;
     pill.title = last?.at ? `${p.title} (gelezen ${new Date(last.at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })})` : p.title;
     pill.setAttribute("aria-label", `Printer: ${p.text}`);
     pillBar.hidden = p.percent == null; pillBar.style.setProperty("width", (p.percent ?? 0) + "%");
   };
   /** The project page asks this: is the printer off or out of reach at the last read? */
-  window.brooksPrinterOff = () => !!last && pillOf(last.status).tone === "off";
+  window.brooksPrinterOff = () => failed || (!!last && pillOf(last.status).tone === "off");
   const notify = (title, body) => { try { new Notification(title, { body }); } catch { /* no notifications: the pill still shows it */ } };
   // One read at a time. A print that was busy and is now done or failed gives a Mac notification; while a print runs it is read every 5 minutes.
   function readPrinter() {
@@ -28,7 +29,7 @@
       const before = pillOf(last?.status ?? null);
       const r = await window.cad.printerStatus();
       const s = r.ok ? r.status : null;
-      if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) last = { status: s, at: new Date().toISOString() };
+      if (s && (s.state != null || s.nozzle != null || (s.units ?? []).length)) { last = { status: s, at: new Date().toISOString() }; failed = false; } else failed = true;
       const now = pillOf(last?.status ?? null);
       paintPill();
       if (before.tone === "busy" && now.tone === "done") notify("Print klaar", last?.status?.job?.name ?? "De printer staat klaar.");
@@ -111,10 +112,11 @@
       d.onclick = () => slotMenu(d, title, `${id}-${i}`, spools, slotMap);
       return d;
     };
+    const names = el("div", "ams-wrap ams-names"); names.append(el("p", "ams-lab-ht", "AMS HT"), el("p", "ams-lab-pro", "AMS 2 Pro"));
     const l1 = el("div", "ams-lab-ht"); l1.append(lab(ht?.slots?.[0], "ht", 1, "AMS HT")); const l2 = el("div", "ams-lab-pro"); for (let i = 0; i < 4; i++) l2.append(lab(pro?.slots?.[i], "pro", i + 1, "AMS 2 Pro"));
     labs.append(l1, l2);
     const has = (s) => !!(s && (s.material || s.color));
-    return { wrap, labs, empty: [has(ht?.slots?.[0]) ? null : "AMS HT vak 1", ...[0, 1, 2, 3].map((i) => (has(pro?.slots?.[i]) ? null : `AMS 2 Pro vak ${i + 1}`))].filter(Boolean) };
+    return { wrap, names, labs, empty: [has(ht?.slots?.[0]) ? null : "AMS HT vak 1", ...[0, 1, 2, 3].map((i) => (has(pro?.slots?.[i]) ? null : `AMS 2 Pro vak ${i + 1}`))].filter(Boolean) };
   }
 
   // ---- the print library: a tile per project, a picture of its latest 3D model
@@ -190,11 +192,12 @@
     const { projects } = await window.cad.projects();
     const all = await Promise.all(projects.map(async (it) => { const [pr, view] = await Promise.all([window.cad.proj.load(it.path), window.cad.stage.view(it.path)]); return { it, v: modelOf(pr), view }; }));
     // Newest project that is not finished yet goes first and big: that is what you were doing.
-    const now = all.find((x) => x.view.step < 4) ?? null;
+    // A part you already started wins over one that is still an empty idea.
+    const now = all.find((x) => x.view.step > 0 && x.view.step < 4) ?? all.find((x) => x.view.step < 4) ?? null;
     const top = el("div", "pj-grid");
     const act = el("div", "pj-act");
     if (now) {
-      const go = el("button", "btn btn-primary", "Verder"); go.type = "button"; go.setAttribute("aria-label", `Verder met ${now.it.name}`); go.onclick = () => open(now.it.path);
+      const go = el("button", "btn btn-primary", "Verder met dit onderdeel"); go.type = "button"; go.setAttribute("aria-label", `Verder met ${now.it.name}`); go.onclick = () => open(now.it.path);
       const row = el("div", "pj-go"); row.append(go);
       act.append(el("h1", "pj-head", now.it.name), el("p", "pj-say", now.view.title), stepBars(now.view.step), row, newProject(false));
       const pic = el("div", "group pj-stage lib-hero"); pic.append(thumbButton(now.it, now.v, "")); top.append(act, pic);
@@ -218,7 +221,9 @@
   // ---- Printer: one sentence about the printer, then both AMS units side by side as they stand on it; the spools' numbers are folded away
   const agoOf = (iso) => new Date(iso).toLocaleString("nl-NL", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const wordsOf = (p, s) => {
-    if (reading) return ["Printer lezen.", "Dit duurt even."];
+    const off = failed || (s && p.tone === "off");
+    if (reading) return off ? ["Printer staat uit.", "Of hij is niet bereikbaar. Ik kijk nu opnieuw, dat duurt even."] : ["Printer lezen.", "Dit duurt even."];
+    if (failed) return ["Geen antwoord van de printer.", "Staat hij aan? Lees hem daarna opnieuw."];
     if (p.tone === "off") return s ? ["Printer staat uit.", "Of hij is niet bereikbaar. Zet hem aan en lees hem opnieuw."] : ["Printer nog niet gelezen.", "Lees hem om te zien hoe hij erbij staat."];
     if (p.tone === "danger") return ["Er ging iets mis.", p.title];
     if (p.tone === "busy") return ["Printer is bezig.", [p.text, s?.job?.name].filter(Boolean).join(" · ")];
@@ -241,12 +246,12 @@
     const paintAms = async () => {
       const s = last?.status, units = s?.units ?? [];
       const a = await amsPicture(units, spools, await window.cad.slotsGet(), await window.cad.spoolGrams());
-      ams.textContent = ""; ams.append(a.wrap, a.labs, el("p", "pj-hint", units.length ? `Tik op een vak om de spoel te kiezen. AMS gelezen: ${agoOf(s.unitsAt ?? last.at)}.` : "Tik op een vak om de spoel te kiezen."));
+      ams.textContent = ""; ams.append(a.names, a.wrap, a.labs, el("p", "pj-hint", units.length ? `Tik op een vak om de spoel te kiezen. AMS gelezen: ${agoOf(s.unitsAt ?? last.at)}.` : "Tik op een vak om de spoel te kiezen."));
     };
     const fold = (title) => { const d = el("details", "pj-fold"); d.append(el("summary", "", title)); const b = el("div", "stack"); d.append(b); panel.append(d); return b; };
     paintTop(); await paintAms();
     await spoolList(fold(`Alle spoelen (${spools.length})`), spools, paintAms);
-    if (usage.length) usageRows(fold(`Print gedaan? Filament aftrekken (${usage.length})`), usage, spools, () => show("printer"));
+    if (usage.length) usageRows(fold(`Geprint? Trek het filament af van de spoel (${usage.length})`), usage, spools, () => show("printer"));
     const again = () => { if (!top.isConnected) { window.removeEventListener("cad-printer", again); return; } paintTop(); paintAms(); };
     window.addEventListener("cad-printer", again);
     if (!last || Date.now() - Date.parse(last.at) > 2 * 60 * 1000) { readPrinter(); paintTop(); }

@@ -111,6 +111,7 @@ body[data-view="project"] #panel .viewer { height: var(--container-popover); }
 .ams-wound::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--sp-4) * -1); height: var(--sp-8); border-radius: 50%; background-color: color-mix(in srgb, var(--wound) 86%, gray); background-image: linear-gradient(color-mix(in srgb, white 38%, transparent), color-mix(in srgb, white 38%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, white 45%, transparent); } /* own-variant: the top of the wound filament is a lit ellipse */
 .ams-box-ht .ams-wound { opacity: 0.96; } /* own-variant: the HT photo has a round hole behind the spool that would show through */
 .ams-cover { background: black; border-radius: var(--sp-2); } /* own-variant: hides the sample reading on the product photo */
+.ams-names p { margin: 0 0 var(--sp-8); justify-content: center; color: var(--stone); font-size: var(--text-footnote); }
 .ams-labels { margin-top: var(--sp-8); align-items: flex-start; }
 .ams-lab-ht { display: flex; flex: 331 1 0; min-width: 0; }
 .ams-lab-pro { display: flex; flex: 1000 1 0; min-width: 0; padding-inline: 2.9% 3.2%; } /* own-variant: each name stands under its own spool in the photo */
@@ -202,3 +203,4 @@ body[data-view="project"] .pj-act .kees { width: 100%; border: 0; padding: var(-
 .pj-light { position: fixed; inset: 0; z-index: var(--z-sheet, 70); display: flex; align-items: center; justify-content: center; gap: var(--sp-16); background: color-mix(in srgb, var(--ink) 70%, transparent); }
 .pj-light img { max-width: 80vw; max-height: 80vh; border-radius: var(--radius-card); }
 .pj-light-cap { position: absolute; bottom: var(--sp-16); left: 0; right: 0; text-align: center; color: var(--card); font-size: var(--text-sm, 0.8125rem); }
+#ask-raw { margin: var(--sp-8) 0 0; max-height: 8rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-footnote); } /* own-variant: the whole command, never cut off, for whoever wants to check it */

@@ -231,6 +231,12 @@ function finish() {
   window.cad.saveChat(r.key, { sessionId: r.sid ?? null, log: r.tr });
   input.placeholder = "Vraag Kees";
 }
+// What Kees asks, in words. The exact command stays one tap away (Toon de opdracht): his own description is never the only thing you see.
+function askWords(tool, i) {
+  if (tool === "Bash") return `Mag Kees dit doen op je Mac?${i.description ? ` Volgens Kees: ${i.description}` : ""}`;
+  if (i.file_path) return `Mag Kees dit bestand maken of wijzigen: ${String(i.file_path).split("/").pop()}?`;
+  return `Mag Kees ${tool.startsWith("mcp__") ? `de koppeling ${tool.split("__")[1]}` : tool} gebruiken?`;
+}
 window.cad.onEvent((ev) => {
   const here = !run || run.key === key; // Kees's chat is the one on screen
   const put = (cls, text) => { if (here) return add(cls, text); run?.tr.push({ cls, text }); return null; };
@@ -244,8 +250,9 @@ window.cad.onEvent((ev) => {
   }
   else if (ev.type === "tool") { put("tool", ev.name); if (here) bubble = null; }
   else if (ev.type === "ask") {
-    askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
-    askBox.hidden = false;
+    askText.textContent = askWords(ev.tool, ev.input ?? {}); const raw = document.getElementById("ask-raw");
+    raw.textContent = ev.tool === "Bash" ? String(ev.input?.command ?? "") : `${ev.tool} ${JSON.stringify(ev.input ?? {}, null, 1)}`; raw.parentElement.open = false;
+    askBox.hidden = false; askBox.scrollIntoView({ block: "nearest" }); // Kees waits for this answer: it may not sit below the edge
     const answer = (ok) => { askBox.hidden = true; window.cad.answer(ev.id, ok); };
     document.getElementById("ask-yes").onclick = () => answer(true);
     document.getElementById("ask-no").onclick = () => answer(false);
@@ -351,7 +358,7 @@ async function show(view) {
   document.body.dataset.view = view;
   const chatView = chat || project || view === "versies";
   const name = cwd ? nameOfProject(cwd) : "Algemene chat";
-  document.getElementById("title").textContent = project && cwd ? name : chatView ? "Chat" : TITLES[view];
+  document.getElementById("title").textContent = project && cwd ? name : TITLES[view];
   document.getElementById("title-phone").textContent = project && cwd ? name : TITLES[view] ?? "Brooks CAD";
   document.getElementById("head-name").textContent = name;
   const headLine = document.getElementById("head-line"); headLine.textContent = cwd ? "" : "Vragen zonder project";
