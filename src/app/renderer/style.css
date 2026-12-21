@@ -189,7 +189,6 @@ body[data-view="project"] .pj-view .viewer { height: max(22rem, 52vh); } /* own-
 body[data-view="project"] .pj-side .kees { width: 100%; border: 0; padding: var(--sp-12) var(--sp-16); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); height: 18rem; flex: none; position: sticky; bottom: var(--sp-8); z-index: 1; } /* own-variant: the chat is small under the checks and stays in view while the page scrolls */
 .pj-lbl-wide { flex: 1 1 100%; margin: 0; }
 .pj-steps li { cursor: default; }
-/* main chat: where every project stands, one line each; a tap opens it */
-.pj-over { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-8) var(--sp-16); border-bottom: 0.5px solid var(--sep); max-height: 9rem; overflow: auto; } /* own-variant: hairline, short list */
-.pj-over-row { display: flex; justify-content: space-between; gap: var(--sp-8); border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--text-sm, 0.8125rem); padding: var(--sp-4) 0; cursor: pointer; text-align: left; }
-.pj-over-row span { color: var(--stone); }
+.pj-light { position: fixed; inset: 0; z-index: var(--z-sheet, 70); display: flex; align-items: center; justify-content: center; gap: var(--sp-16); background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.pj-light img { max-width: 80vw; max-height: 80vh; border-radius: var(--radius-card); }
+.pj-light-cap { position: absolute; bottom: var(--sp-16); left: 0; right: 0; text-align: center; color: var(--card); font-size: var(--text-sm, 0.8125rem); }

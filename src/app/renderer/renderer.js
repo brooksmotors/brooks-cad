@@ -73,7 +73,6 @@ async function loadSide() {
   const { projects } = await window.cad.projects();
   const ul = document.getElementById("projects");
   ul.textContent = "";
-  const lines = [];
   for (const it of projects) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "list-row"; b.title = it.path;
@@ -85,30 +84,12 @@ async function loadSide() {
     const bottom = document.createElement("span"); bottom.className = "row-bottom";
     const line = document.createElement("span"); line.className = "row-line"; line.textContent = "Nog geen vragen gesteld."; bottom.append(line);
     // the line says where the project stands (status), the same words as the project page
-    const st = window.cad.stage.view(it.path).then((v) => { if (v) { line.textContent = v.title; lines.push({ it, v }); } }).catch(() => {});
+    window.cad.stage.view(it.path).then((v) => { if (v) line.textContent = v.title; }).catch(() => {});
     body.append(top, bottom); b.append(body);
     b.onclick = () => openChat(it.path, it.path, b, "project");
     ul.append(b);
-    lines.push(st);
   }
-  await Promise.all(lines.filter((x) => x instanceof Promise));
-  paintOverview(lines.filter((x) => !(x instanceof Promise)));
 }
-// The main chat shows where every project stands; a tap opens it. (Kees in the main chat reads the same words.)
-function paintOverview(rows) {
-  const box = document.getElementById("overview"); box.textContent = "";
-  if (!rows.length) { box.hidden = true; return; }
-  box.append(el("div", "pj-lbl", "Projecten"));
-  for (const { it, v } of rows) {
-    const b = el("button", "pj-over-row"); b.type = "button";
-    b.append(el("b", "", it.name), el("span", "", `${v.title} · versie ${v.label}`));
-    b.onclick = () => openChat(it.path, it.path, [...document.querySelectorAll("#projects .list-row")].find((x) => x.title === it.path) ?? null, "project");
-    box.append(b);
-  }
-  window.__overviewRows = rows;
-  syncOverview();
-}
-function syncOverview() { document.getElementById("overview").hidden = !(document.body.dataset.view === "chat" && !cwd) || !window.__overviewRows?.length; }
 loadSide();
 // The general chat's time and the round initial of the Mac account in the strip: both real.
 async function stampGeneral() { const c = await window.cad.loadChat("general"); document.getElementById("general-time").textContent = whenLabel(c.at); const t = lastKeesLine(c.log); if (t) document.querySelector("#general .row-line").textContent = t; }
@@ -270,7 +251,7 @@ window.cad.onEvent((ev) => {
 // ---- Views: Chat / Printer / Filament / Scan / Foto's -----------------------------------------------------------
 const panel = document.getElementById("panel");
 const stage = document.getElementById("stage");
-const TITLES = { home: "Home", chat: "Chat", printer: "Printer", filament: "Filament", scan: "Scan", koppelen: "Koppelen", foto: "Foto's", versies: "Versies", project: "Project" };
+const TITLES = { home: "Home", chat: "Chat", printer: "Printer", versies: "Versies", project: "Project" };
 const chatEls = [log, form, document.getElementById("ask")];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // A card is a kit .group under a .group-label (settings look); card() returns the body to fill.
@@ -423,26 +404,6 @@ function viewScan() {
   f.onchange = () => { if (f.files[0]) toChat(`Lees dit filamentlabel en zeg wat het is: ${window.cad.pathOf(f.files[0])}`); };
   c.append(fp);
 }
-async function viewFoto() {
-  const c = card("Foto vanaf telefoon");
-  const r = await window.cad.phoneStart();
-  if (!r.url) { c.append(el("p", "", "Geen wifi-adres gevonden.")); return; }
-  const img = el("img", "qr"); img.src = r.qr; img.alt = "QR";
-  c.append(img, el("p", "", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), el("p", "url", r.url));
-  c.id = "photos";
-  for (const f of phoneFotos) c.append(photoBtn(f));
-}
-// The photos that came in stay in the list when you switch tabs (until the app closes; the files are kept anyway).
-const phoneFotos = [];
-function photoBtn(f) {
-  const b = el("button", "btn btn-primary below", "Gebruik in chat: " + f.split("/").pop()); b.type = "button";
-  b.onclick = () => toChat(`Kijk naar deze foto: ${f}`);
-  return b;
-}
-window.addEventListener("cad-photo", (e) => {
-  phoneFotos.push(e.detail);
-  document.getElementById("photos")?.append(photoBtn(e.detail));
-});
 async function show(view) {
   // a project or its versions sit inside the Chat place: Chat shows as the grey "deeper in" disc
   const place = view === "project" || view === "versies" ? "chat" : view;
@@ -462,19 +423,14 @@ async function show(view) {
   const av = document.getElementById("head-avatar"); if (cwd) { av.textContent = name.slice(0, 1).toUpperCase(); av.style.removeProperty("background-image"); window.brooksModelThumb?.(cwd, av); } else av.innerHTML = window.brooksKees({ size: 24 }); // Kees's lamp is the avatar of the general chat
   chatEls.forEach((x) => { if (x !== document.getElementById("ask")) x.hidden = false; });
   keesTo(null); stage.hidden = chat; panel.textContent = ""; stage.scrollTop = 0; // a new page starts at its top, not where the last one was scrolled
-  syncOverview();
   document.getElementById("new").hidden = !chatView;
   document.getElementById("sections").hidden = !project; if (project) setSection(document.body.dataset.sec ?? "chat");
   document.getElementById("refresh").hidden = view !== "printer";
   document.getElementById("versies").hidden = !cwd || view === "home";
   if (!chat && !project) setCurrent(document.querySelectorAll("#projects button, #general"), null);
   if (view === "home") await viewHome();
-  else if (view === "printer") await viewPrinter();
-  else if (view === "filament") await viewFilament();
-  else if (view === "scan") viewScan();
-  else if (view === "foto") await viewFoto();
+  else if (view === "printer") { await viewPrinter(); await viewFilament(); viewScan(); } // the printer, its spools and the label scan are one place
   else if (view === "versies") await viewVersies();
-  else if (view === "koppelen") await viewKoppelen();
   else if (project) await viewProject();
 }
 // Phone: the project's parts are sections of one page (Chat, 3D, Bestanden, Stappen); on a Mac all of them sit side by side.
@@ -573,25 +529,6 @@ async function viewVersies() {
 
 
 // ---- Koppelen: the Brooks app's own screens link a print to a product or set ------------------------------------
-async function viewKoppelen() {
-  const g = list("Print koppelen aan product of set");
-  const open = el("button", "btn btn-primary btn-sm", "Open shop"); open.type = "button";
-  open.onclick = () => window.cad.openApp();
-  g.append(setRow("Cube", "var(--brick)", "Open de shop in de Brooks-app", "Kies daar het product of de set en zet de print op het onderdeel.", open));
-  if (!cwd) { const w = el("div", "set-body"); w.append(el("p", "hint", "Kies links een project om de bestanden van je versie hier te zien.")); g.append(w); return; }
-  const proj = await window.cad.proj.load(cwd);
-  const v = proj.versions.find((x) => x.n === curV) ?? proj.versions.at(-1);
-  const f = list(v ? `Bestanden van ${proj.name} v${v.n}` : "Bestanden");
-  if (!v) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen versie in dit project.")); f.append(w); return; }
-  const dir = `${cwd}/.brooks-cad/v${v.n}`;
-  for (const name of [...v.files.threemf, ...v.files.f3d]) {
-    const b = el("button", "btn btn-ghost btn-sm", "Toon in Finder"); b.type = "button";
-    b.onclick = () => window.cad.reveal(`${dir}/${name}`);
-    f.append(setRow("File", name.endsWith(".3mf") ? "var(--success)" : "var(--system-purple)", name, null, b));
-  }
-  const w = el("div", "set-body"); w.append(el("p", "hint", "Sleep de .3mf uit Finder in het print-veld van het onderdeel in de Brooks-app.")); f.append(w);
-}
-
 // Phone: the Chat tab shows the list of conversations first (a chat opens from it); the round back button in the top row returns to it.
 {
   const back = document.getElementById("phone-back");

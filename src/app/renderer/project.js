@@ -8,6 +8,24 @@ let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newe
 const CLICK_MS = 250; // single click = note, unless a second click turns it into a double click
 const WIDE = "(width >= 48rem) and (height >= 500px)"; // as the phone breakpoint in style.css: on a Mac the chat sits under the checks, on a phone it is its own section
 
+// Photos sent from the iPhone stay in the list until they are added to a project or the app closes.
+const phoneFotos = [];
+window.addEventListener("cad-photo", (e) => { phoneFotos.push(e.detail); window.__pjPhone?.(); });
+let phoneOpen = false;
+
+// Look at a project's photos large; arrows or the buttons go to the next one, Esc closes.
+function lightbox(cwd, shots, start) {
+  let i = start; const box = el("div", "pj-light"); box.tabIndex = -1; const img = el("img"); const cap = el("div", "pj-light-cap");
+  const prev = el("button", "glass-btn"); prev.type = "button"; prev.setAttribute("aria-label", "Vorige foto"); prev.insertAdjacentHTML("afterbegin", window.brooksIcon("ChevronLeft", { size: 20 }));
+  const next = el("button", "glass-btn"); next.type = "button"; next.setAttribute("aria-label", "Volgende foto"); next.insertAdjacentHTML("afterbegin", window.brooksIcon("ChevronRight", { size: 20 }));
+  const close = () => { box.remove(); document.removeEventListener("keydown", key, true); };
+  const go = async (d) => { i = (i + d + shots.length) % shots.length; const s = shots[i]; cap.textContent = `${s.file} · ${i + 1} van ${shots.length}`; const u = await window.cad.proj.thumb(cwd, s.n, s.file, 1400); if (u) img.src = u; };
+  const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); };
+  prev.onclick = (e) => { e.stopPropagation(); go(-1); }; next.onclick = (e) => { e.stopPropagation(); go(1); };
+  box.onclick = close; img.alt = "Foto"; box.append(prev, img, next, cap); document.body.append(box); document.addEventListener("keydown", key, true);
+  prev.hidden = next.hidden = shots.length < 2; go(0);
+}
+
 async function viewProject() {
   if (!cwd) return;
   let proj = await window.cad.proj.rescan(cwd); // picks up files that landed in the version folder (a Fusion export)
@@ -26,7 +44,7 @@ async function viewProject() {
     keesTo(null); // the chat leaves the panel first, or clearing the panel would throw it away
     panel.textContent = "";
     const grid = el("div", "pj"); const main = el("div", "pj-main"); const side = el("div", "pj-side"); grid.append(main, side); panel.append(grid);
-    statusCard(main); drawingCard(main); stepsRow(main); if (view.step >= 4) feedbackCard(main); moreCard(main); filesCard(main);
+    statusCard(main); if (phoneOpen) phoneCard(main); drawingCard(main); stepsRow(main); if (view.step >= 4) feedbackCard(main); moreCard(main); filesCard(main);
     eisenCard(side); checkCard(side);
     const wide = matchMedia(WIDE).matches;
     if (wide) keesTo(side); else keesTo(null);
@@ -60,7 +78,7 @@ async function viewProject() {
       act.textContent = "";
       if (w) return;
       const n = view.step;
-      if (n === 0) { const fp = filePick("Foto of maat erbij", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Foto of maat erbij", true); fp.input.onchange = () => addFiles(fp.input.files); act.append(fp); }
+      if (n === 0) { const fp = filePick("Foto of maat erbij", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Foto of maat erbij", true); fp.input.onchange = () => addFiles(fp.input.files); act.append(fp, btn("Foto van iPhone", "btn btn-ghost btn-sm", () => { phoneOpen = !phoneOpen; draw(); })); }
       else if (n === 1) act.append(kees("Kees maakt het model", () => window.cad.stage.prompt(cwd, "model"), "Maak een model uit mijn foto en maten"));
       else if (n === 2) act.append(kees("Kees verwerkt dit", () => window.cad.stage.prompt(cwd, "eisen"), "Verwerk mijn eisen in het model", async () => { const cur = await window.cad.stage.load(cwd); await window.cad.stage.save(cwd, { ...cur, eisenDone: true }); }));
       else if (n === 3) act.append(btn("Klopt", "btn btn-primary", async () => { await saveStage({ checkDone: true }); draw(); }));
@@ -71,6 +89,25 @@ async function viewProject() {
     window.__pjStatus = paint;
   }
   const material = () => { const m = view.stage.eisen.materiaal; return m && m !== "Kees adviseert" ? m : "PPS-GF20"; };
+
+  // ---- A photo from the iPhone: scan the code, the photos land here, one tap adds them to this project ----
+  function phoneCard(host) {
+    const c = el("div", "pj-card"); c.append(el("div", "pj-lbl", "Foto van iPhone")); host.append(c);
+    window.cad.phoneStart().then((r) => {
+      if (!r.url) { c.append(el("p", "pj-hint", "Geen wifi-adres gevonden.")); return; }
+      const img = el("img", "qr"); img.src = r.qr; img.alt = "QR-code";
+      const list = el("div", "pj-more");
+      c.append(img, el("p", "pj-hint", "Scan met je iPhone (zelfde wifi). Foto's komen hieronder."), list);
+      const paint = () => {
+        list.textContent = "";
+        for (const f of phoneFotos) list.append(btn("Voeg toe: " + f.split("/").pop(), "btn btn-ghost btn-sm", async () => {
+          const v = await ensureVersion(); proj = (await window.cad.proj.addFile(cwd, v.n, f)) ?? proj;
+          phoneFotos.splice(phoneFotos.indexOf(f), 1); phoneOpen = false; await reload(); draw();
+        }));
+      };
+      paint(); window.__pjPhone = paint;
+    });
+  }
 
   // ---- The five steps as one row; the current one is blue ----
   function stepsRow(host) {
@@ -99,6 +136,7 @@ async function viewProject() {
     c.append(el("div", "pj-lbl pj-lbl-wide", "Ook handig"), fusion);
     if (latestV()?.files.f3d.length) c.append(btn("Exporteer .3mf uit Fusion", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.export(cwd), "Exporteer het model naar .3mf")));
     if (view.hasModel) {
+      c.append(btn("Koppel aan shop-product", "btn btn-ghost btn-sm", () => window.cad.openApp()));
       c.append(btn("Maattekening 1:1 (A4)", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.finish(cwd, "maat", undefined, material()), "Maak een maattekening 1:1")));
       c.append(btn("Proefprint (PLA)", "btn btn-ghost btn-sm", async () => askKees(await window.cad.prompt.print(cwd, "proef", undefined, undefined), "Zet een proefprint klaar")));
     }
@@ -116,6 +154,7 @@ async function viewProject() {
     const last = latestV()?.n;
     const newest3mf = [...(proj?.versions ?? [])].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
     let any = false; const rows = [];
+    const shots = [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt").flatMap((v) => v.files.photo.map((f) => ({ n: v.n, file: f })));
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) {
       for (const f of [...v.files.threemf, ...v.files.f3d, ...(v.files.drawing ?? []), ...v.files.photo]) {
         any = true;
@@ -125,7 +164,14 @@ async function viewProject() {
         const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `${lab(v.n)}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
         if (seen) { const t = el("span", "badge badge-success", "In beeld"); row.append(t); }
         row.tabIndex = 0; row.setAttribute("role", "button");
-        const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; filesOpen = true; draw(); } else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
+        const photo = v.files.photo.includes(f);
+        if (photo) {
+          // a photo shows itself in the row and opens large; the others open in Finder
+          const tile = row.querySelector(".set-tile"); tile.dataset.shot = "1";
+          window.cad.proj.thumb(cwd, v.n, f).then((u) => { if (u) { tile.replaceChildren(); tile.style.backgroundImage = `url("${u}")`; } });
+          row.querySelector(".set-sub").textContent = `${lab(v.n)} · klik om te bekijken`;
+        }
+        const go = () => { if (mesh) { picked3mf = { n: v.n, file: f }; show3d = true; filesOpen = true; draw(); } else if (photo) lightbox(cwd, shots, shots.findIndex((s) => s.n === v.n && s.file === f)); else window.cad.reveal(`${cwd}/.brooks-cad/v${v.n}/${f}`); };
         row.onclick = go; row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
         g.append(row); rows.push(row);
       }

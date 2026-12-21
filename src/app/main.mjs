@@ -23,6 +23,7 @@ import { access } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -179,6 +180,19 @@ ipcMain.handle("filament:list", async () => {
 let phone = null;
 const photoDir = () => join(app.getPath("userData"), "foto");
 ipcMain.handle("photo:readable", (_e, file) => readablePhoto(String(file), photoDir()));
+// A small picture of a photo in a project (sips shrinks it; HEIC too), as a data URL: the page may only load data: images.
+ipcMain.handle("proj:thumb", async (_e, p, n, file, size) => {
+  const px = size === 1400 ? 1400 : 360;
+  if (!inRoot(p) || !Number.isInteger(n) || typeof file !== "string" || file.includes("/") || file.includes("..")) return null;
+  try {
+    const from = join(p, ".brooks-cad", `v${n}`, file);
+    const st = await stat(from);
+    const dir = join(app.getPath("userData"), "thumbs"); await mkdir(dir, { recursive: true });
+    const to = join(dir, createHash("sha1").update(from + st.mtimeMs + px).digest("hex").slice(0, 16) + ".jpg");
+    if (!existsSync(to)) await new Promise((ok, no) => { const c = spawn("sips", ["-Z", String(px), "-s", "format", "jpeg", from, "--out", to], { stdio: "ignore" }); c.on("exit", (x) => (x === 0 ? ok(null) : no(new Error("sips")))); c.on("error", no); });
+    return "data:image/jpeg;base64," + (await readFile(to)).toString("base64");
+  } catch { return null; }
+});
 ipcMain.handle("phone:start", async () => {
   const p = (phone ??= await startPhoneServer(async (file) => { const f = await readablePhoto(file, photoDir()); win?.webContents.send("chat:event", { type: "photo", file: f }); }));
   return { url: p.url, qr: p.url ? await QRCode.toDataURL(p.url, { margin: 1, width: 220 }) : null };
