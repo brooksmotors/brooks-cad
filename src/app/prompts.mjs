@@ -25,9 +25,9 @@ export const needsExport = (/** @type {string | null} */ file) => !!file && /\.(
 
 /**
  * "Zet klaar om te printen": the existing Bambu route. Slices and opens in Bambu Studio; Brooks presses Print.
- * @param {{ name: string, project: string, version?: Ver, mode: "proef" | "echt", material?: string }} o
+ * @param {{ name: string, project: string, version?: Ver, mode: "proef" | "echt", material?: string, eisen?: string[] }} o
  */
-export function printPrompt({ name, project, version, mode, material }) {
+export function printPrompt({ name, project, version, mode, material, eisen }) {
   const file = printFile(project, version);
   const what = mode === "proef" ? "een PROEFPRINT in PLA (zwart)" : `de ECHTE print in ${material || "het gekozen materiaal"}`;
   const flag = mode === "proef" ? "--proef" : `--echt ${material || "<materiaal of AMS-slot>"}`;
@@ -38,6 +38,7 @@ export function printPrompt({ name, project, version, mode, material }) {
       : file
         ? `Er staat alleen een Fusion-bestand bij deze versie: ${file}. Exporteer eerst een .3mf (of .stl) uit een KOPIE daarvan in Fusion en gebruik dat voor de volgende stap.`
         : "Er staat nog geen .3mf of .f3d bij deze versie: vraag mij welk bestand je moet gebruiken of exporteer het uit Fusion op een kopie.",
+    eisen?.length ? `Gekozen in de app:\n${eisen.join("\n")}` : "",
     ...(version?.files.settings?.includes("slice-eisen.json")
       ? [`Eisen van Brooks voor deze versie: ${join(project, ".brooks-cad", `v${version.n}`, "slice-eisen.json")}. Lees dat bestand en neem materiaal, profielen, wanden en vulling daaruit over (geen eigen waarden ernaast); staat er iets met "let" of "NIET IN HUIS", meld dat eerst.`]
       : []),

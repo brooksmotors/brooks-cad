@@ -84,9 +84,9 @@
     // On an open project the search looks in THAT project first (its files and its chat); the rest of the app follows below (Brooks 21 Dec, same rule as the web app's costing sheet).
     const inProject = document.body.dataset.view === "project" && cwd;
     if (inProject) {
-      for (const f of Object.values(window.__projFiles ?? {}).flat().filter((x) => typeof x === "string" && has(x))) add("In dit project", "File", f, "Bestand", () => { show("project"); setSection("bestanden"); });
+      for (const f of Object.values(window.__projFiles ?? {}).flat().filter((x) => typeof x === "string" && has(x))) add("In dit project", "File", f, "Bestand", () => { show("project"); });
       const mine = (await chats()).find((c) => c.cwd === cwd);
-      for (const line of (mine?.text ?? []).filter(has).slice(0, 5)) add("In dit project", "MessageCircle", name0(cwd), line.replace(/\s+/g, " ").slice(0, 60), () => { show("project"); setSection("chat"); });
+      for (const line of (mine?.text ?? []).filter(has).slice(0, 5)) add("In dit project", "MessageCircle", name0(cwd), line.replace(/\s+/g, " ").slice(0, 60), () => { show("project"); });
     }
     for (const [view, name] of Object.entries(TITLES)) if (!["project", "versies"].includes(view) && has(name)) add("Schermen", "Cube", name, "", () => show(view));
     for (const p of side.projects) if (has(p.name)) add("Projecten", "Folder", p.name, "Project", () => openProject(p.path));

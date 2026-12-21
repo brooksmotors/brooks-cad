@@ -1,6 +1,6 @@
 // @ts-nocheck (browser code, checked by running the app)
-// Home (Brooks 20 Dec): the page the app opens on. Filament as the real AMS photos (tap a slot to change its spool) and the print
-// library as tiles with a picture of the latest 3D model. Starting a project is not here: that is the "Nieuw project" row in Chat and Kees. The printer pill in the top bar lives here too.
+// Projecten (Brooks 21 Dec): the page the app opens on. One primary button (Nieuw project), a tile per project that says which step it is at,
+// and below that the filament as the real AMS photos (tap a slot to change its spool). The printer pill in the top bar lives here too.
 // Loaded after project.js: it uses el(), card(), openChat(), toChat() and show() from renderer.js.
 // shortcut: no background polling while the printer is idle (every read is a Kees call); a direct printer link can poll for free later.
 (() => {
@@ -143,12 +143,14 @@
   };
   for (const [p, n] of window.thumbWait ?? []) window.brooksModelThumb(p, n); // rows drawn before this script ran
   window.thumbWait = [];
+  const open = (path) => openChat(path, path, [...document.querySelectorAll("#projects button")].find((x) => x.title === path) ?? null, "project");
+  const NEXT = ["Ontwerpen in Claude", "Ontwerp ophalen", "Proefprint", "Echte print", "Klaar"];
   async function library(body) {
     const { projects } = await window.cad.projects();
-    if (!projects.length) { body.append(el("p", "hint", "Nog geen projecten. Begin hierboven iets nieuws.")); return; }
+    if (!projects.length) { body.append(el("p", "hint", "Nog geen projecten.")); return; }
     const grid = el("div", "lib-grid"); body.append(grid);
     for (const it of projects.slice(0, 6)) {
-      const pr = await window.cad.proj.load(it.path);
+      const [pr, view] = await Promise.all([window.cad.proj.load(it.path), window.cad.stage.view(it.path)]);
       const v = [...(pr?.versions ?? [])].reverse().find((x) => x.status !== "ingepakt" && x.files.threemf.length);
       const tile = el("div", "group lib-tile");
       const thumb = el("button", "viewer lib-thumb"); thumb.type = "button"; thumb.setAttribute("aria-label", `Open ${it.name}`);
@@ -156,21 +158,43 @@
       const cached = v ? localStorage.getItem(snapKey(it.path, v.n, v.files.threemf[0])) : null;
       if (cached) { thumb.style.setProperty("background-image", `url("${cached}")`); thumb.dataset.shot = ""; }
       else if (v) { queue.push({ path: it.path, tile: thumb }); }
-      const open = () => openChat(it.path, it.path, [...document.querySelectorAll("#projects button")].find((b) => b.title === it.path) ?? null, "project");
-      thumb.onclick = open;
-      const text = el("div", "lib-text"); text.append(el("div", "set-title", it.name), el("div", "set-sub", [v ? `v${v.n}` : null, whenLabel(it.at)].filter(Boolean).join(" · ")));
-      const again = el("button", "btn btn-ghost btn-sm", "Opnieuw printen"); again.type = "button";
-      again.disabled = !v; if (!v) again.title = "Geen .3mf bij dit project";
-      again.onclick = async () => { await open(); toChat(await window.cad.prompt.print(it.path, "echt", undefined, undefined)); };
-      tile.append(thumb, text, again); grid.append(tile);
+      thumb.onclick = () => open(it.path);
+      const text = el("div", "lib-text"); text.append(el("div", "set-title", it.name), el("div", "set-sub", view.step >= 4 ? "Klaar" : `Nu: ${NEXT[view.step]}`));
+      const go = el("button", "btn btn-ghost btn-sm", "Verder"); go.type = "button"; go.setAttribute("aria-label", `Verder met ${it.name}`);
+      go.onclick = () => open(it.path);
+      tile.append(thumb, text, go); grid.append(tile);
     }
     drain();
     if (projects.length > 6) { const all = el("button", "btn btn-ghost btn-sm lib-all", "Alle projecten"); all.type = "button"; all.onclick = () => show("chat"); body.append(all); }
   }
 
+  // The one primary button: it turns into the name field; Enter (or the button) makes the folder under ~/projecten and opens the project.
+  function newProject() {
+    const box = el("div", "pj-new");
+    const btn = el("button", "btn btn-primary pj-main", "Nieuw project"); btn.type = "button";
+    const name = el("input", "field"); name.placeholder = "Hoe heet het onderdeel?"; name.hidden = true; name.setAttribute("aria-label", "Naam van het nieuwe project");
+    const msg = el("p", "notice"); msg.hidden = true;
+    const make = async () => {
+      if (!name.value.trim()) { name.focus(); return; }
+      const r = await window.cad.createProject(name.value);
+      if (!r.ok) { msg.hidden = false; msg.textContent = r.error; return; }
+      await loadSide(); open(r.path);
+    };
+    btn.onclick = () => { if (name.hidden) { name.hidden = false; btn.textContent = "Maak project"; name.focus(); } else make(); };
+    name.onkeydown = (e) => { if (e.key === "Enter") make(); if (e.key === "Escape") show("home"); };
+    name.oninput = () => { msg.hidden = true; };
+    box.append(name, btn, msg);
+    return box;
+  }
+
   window.viewHome = async function viewHome() {
     const l = await window.cad.printerLast();
     if (l?.status && (!last || Date.parse(l.at) > Date.parse(last.at))) { last = l; paintPill(); }
+    const head = el("div", "pj-top");
+    head.append(el("h1", "pj-head", "Welk onderdeel?"), el("p", "pj-sub", "Kies een project. Daarin staat wat je nu doet."), newProject());
+    panel.append(head);
+    const lib = el("div", "page-section"); const lb = el("div", "lib-body"); lib.append(lb); panel.append(lib);
+    await library(lb);
     // Filament: the AMS photos with the spools in them
     const fil = card("Filament");
     const units = last?.status?.units ?? [];
@@ -181,13 +205,10 @@
       const a = await amsPicture(units, await window.cad.filament(), await window.cad.slotsGet());
       fil.append(a.wrap, a.labs);
       const row = el("div", "row2 lib-actions ams-actions");
-      if (a.empty.length) { const load = el("button", "btn btn-primary btn-sm", `Laad filament (${a.empty[0].replace(/^AMS (HT|2 Pro) /, "")} leeg)`); load.type = "button"; load.title = "Kies welke spoel in dit vak zit"; load.onclick = () => show("printer"); row.append(load); }
+      if (a.empty.length) { const load = el("button", "btn btn-ghost btn-sm", `Laad filament (${a.empty[0].replace(/^AMS (HT|2 Pro) /, "")} leeg)`); load.type = "button"; load.title = "Kies welke spoel in dit vak zit"; load.onclick = () => show("printer"); row.append(load); }
       const scan = el("button", "btn btn-ghost btn-sm", "Scan een spoel"); scan.type = "button"; scan.onclick = () => show("printer"); row.append(scan);
       fil.append(row);
     }
-    // Print library
-    const lib = el("div", "page-section"); lib.append(el("h2", "group-label", "Printbibliotheek")); const lb = el("div", "lib-body"); lib.append(lb); panel.append(lib);
-    await library(lb);
   };
   // Home always talks to the general chat: Kees on the right is the main chat, a project starts from it.
   document.querySelectorAll('[data-view="home"]').forEach((x) => { x.onclick = (e) => { e.preventDefault(); openChat("general", "", document.getElementById("general"), "home"); }; });
