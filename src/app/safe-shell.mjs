@@ -72,6 +72,9 @@ export function safeShell(cmd, home = homedir()) {
     if (prog === "npm" && !(args[0] === "test" || (args[0] === "run" && /^(check|test|build)/.test(args[1] ?? "")))) return false;
     if (prog === "node" && args.some((a) => a === "-e" || a === "--eval" || a === "-p")) return false;
     if ((prog === "python3" || prog === "python") && args.includes("-c")) return false;
+    // copying never overwrites (cp -n), extracting never overwrites (no unzip -o)
+    if (prog === "cp" && !args.some((x) => x === "-n" || x === "--no-clobber" || /^-[a-zA-Z]*n[a-zA-Z]*$/.test(x))) return false;
+    if (prog === "unzip" && args.some((x) => /^-[a-zA-Z]*[ofu]/.test(x) && x !== "-d")) return false;
     if (prog === "open" && args.some((a) => /^https?:/i.test(a))) return false;
     // every path-looking argument stays in the project area
     for (const a of args) if ((a.startsWith("/") || a.startsWith("~") || a.startsWith("..") || a.includes("/../")) && !inProject(a, home)) return false;

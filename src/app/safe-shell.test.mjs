@@ -11,7 +11,7 @@ test("normal design work runs without asking", () => {
     "cd ~/projecten/brooks-cad && python3 scripts/maattekening_hoek.py hoek.json --kant hoog --out map/",
     "python3 ~/projecten/bambu-tests/prepare_print.py --proef a.3mf 2>&1 | tail -20",
     "git status && git log --oneline -5",
-    "cp a.3mf work/a-kopie.3mf",
+    "cp -n a.3mf work/a-kopie.3mf",
     "mkdir -p work && open work/a.pdf",
     "grep -rn 'GAT' scripts | head",
   ]) assert.equal(safeShell(c, H), true, c);
@@ -58,4 +58,14 @@ test("a script written into the project and run is one harmless chain; other red
   assert.equal(safeShell("echo hi > ../a.txt", h), false);
   assert.equal(safeShell("echo hi > ~/.zshrc", h), false);
   assert.equal(safeShell("cat < /etc/passwd", h), false);
+});
+
+test("copy never overwrites, extract never overwrites; new folders and reads inside ~/projecten run", () => {
+  const h = "/Users/b";
+  assert.equal(safeShell("mkdir -p ~/projecten/t/x && cp -n ~/projecten/a/v1/m.3mf ~/projecten/t/x/ && cd ~/projecten/t/x && unzip -l m.3mf && unzip -p m.3mf a.xml | head -c 300", h), true);
+  assert.equal(safeShell("cp a.3mf b.3mf", h), false);
+  assert.equal(safeShell("cp -r ~/projecten/a ~/projecten/b", h), false);
+  assert.equal(safeShell("unzip -o a.3mf -d x", h), false);
+  assert.equal(safeShell("cp -n ~/Downloads/a.stl ~/projecten/t/", h), false);
+  assert.equal(safeShell("mkdir /etc/x", h), false);
 });
