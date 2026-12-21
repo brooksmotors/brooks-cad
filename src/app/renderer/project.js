@@ -421,6 +421,7 @@ async function viewProject() {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
       toChat(prompt);
     };
+    const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     const swapFp = filePick("Andere tekening kiezen", "image/*", "Andere tekening kiezen"); const swap = swapFp.input; swap.onchange = pickImage(swap);
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;

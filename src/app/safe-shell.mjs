@@ -9,7 +9,7 @@ import { join, normalize, isAbsolute } from "node:path";
 const SAFE_PROGRAMS = new Set([
   "ls", "cat", "head", "tail", "wc", "grep", "rg", "echo", "pwd", "cd", "mkdir", "cp", "stat", "file", "date", "which", "jq", "sort", "uniq", "cut", "tr",
   "basename", "dirname", "diff", "du", "df", "test", "true", "sleep", "open", "unzip", "zipinfo", "python3", "python", "awk", "sed", "find", "git", "node", "npm",
-  "ps", "uname",
+  "ps", "uname", "printf",
 ]);
 /** git subcommands that only read. */
 const GIT_READ = new Set(["status", "log", "diff", "show", "branch", "rev-parse", "ls-files"]);
@@ -48,7 +48,15 @@ export function safeShell(cmd, home = homedir()) {
   if (SECRET.test(cmd)) return false;
   // no command substitution, no output redirects (except to /dev/null or the other stream)
   const plain = cmd.replace(/\d?>\s*\/dev\/null/g, "").replace(/2>&1/g, "");
-  if (/\$\(|`|>|<\(|\beval\b|\bexec\b/.test(plain)) return false;
+  // a redirect into a file inside the project is fine (writing a script there); any other target, or a quote-hidden trick, asks
+  const bare = plain.replace(/'[^']*'|"[^"]*"/g, "''");
+  if (/\$\(|`|<\(|\beval\b|\bexec\b/.test(plain)) return false;
+  for (const m of bare.matchAll(/>>?\s*([^\s&|;>]*)/g)) {
+    const t = m[1];
+    const ok = t && !t.startsWith("-") && !t.startsWith("&") && (t.startsWith("/") || t.startsWith("~") ? inProject(t, home) : !t.includes(".."));
+    if (!ok) return false;
+  }
+  if (/</.test(bare)) return false;
   for (const seg of plain.split(/&&|\|\||;|\||\n/)) {
     const w = words(seg.trim());
     while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift(); // leading VAR=value
