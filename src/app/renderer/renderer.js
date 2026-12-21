@@ -17,6 +17,8 @@ document.querySelectorAll("[data-icon]").forEach((e) => {
 });
 document.getElementById("general-avatar").innerHTML = window.brooksKees({ size: 24 });
 let sessionId;
+// The chat Kees is working in. A tap on another chat opens it at once; Kees's words keep going into the chat they belong to.
+let run = null; // { key, tr, sid } while a turn runs
 let bubble = null;
 let cwd = "";
 let key = "general"; // chat key: "general" or the project path
@@ -29,8 +31,10 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
   setCurrent(document.querySelectorAll("#projects button, #general"), pressed);
   if (typeof show === "function") await show(view);
   const saved = await window.cad.loadChat(key);
-  sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; log.textContent = ""; bubble = null;
+  if (run && run.key === key) { sessionId = run.sid; transcript = run.tr; } else { sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; }
+  log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
+  input.placeholder = run && run.key !== key ? `Kees werkt nog aan ${run.key === "general" ? "de algemene chat" : nameOfProject(run.key)}` : "";
 }
 
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
@@ -98,9 +102,9 @@ window.cad.meName?.().then((n) => { const me = document.getElementById("me-sign"
 window.addEventListener("cad-done", stampGeneral);
 // After a turn the open project's row shows Kees's newest line and time.
 window.addEventListener("cad-done", () => {
-  if (key === "general") return;
-  const row = [...document.querySelectorAll("#projects .list-row")].find((r) => r.title === key); if (!row) return;
-  const t = lastKeesLine(transcript); if (t) row.querySelector(".row-line").textContent = t;
+  const r = window.__lastRun; if (!r || r.key === "general") return;
+  const row = [...document.querySelectorAll("#projects .list-row")].find((x) => x.title === r.key); if (!row) return;
+  const t = lastKeesLine(r.tr); if (t) row.querySelector(".row-line").textContent = t;
   row.querySelector(".row-time").textContent = whenLabel(Date.now());
 });
 // Attach: a file or photo goes to Kees by path (the original stays where it is).
@@ -167,7 +171,7 @@ function paint(cls, text) {
   log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { document.body.toggleAttribute("data-kees-busy", on); window.dispatchEvent(new CustomEvent("cad-busy", { detail: on })); document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = on; }); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.body.toggleAttribute("data-kees-busy", on); window.dispatchEvent(new CustomEvent("cad-busy", { detail: on })); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
 
 // The chat lives under the checks on a Mac and in its normal place elsewhere.
 function keesTo(host) {
@@ -180,6 +184,7 @@ function askKees(prompt, shown) {
   if (!prompt || !stop.hidden) return false; // Kees is busy: a second question waits
   add("me", shown ?? prompt);
   bubble = null;
+  run = { key, tr: transcript, sid: sessionId };
   busy(true);
   // after a summary there is no Claude session: the written summary goes in front of the first message, once
   const lead = !sessionId && transcript[0]?.cls === "summary" ? `Samenvatting van het eerdere gesprek:\n${transcript[0].text}\n\nNieuw bericht: ` : "";
@@ -200,9 +205,9 @@ async function summarizeChat() {
   if (transcript.length < 6) return;
   const who = key === "general" ? "de algemene chat" : `de chat van ${nameOfProject(key)}`;
   if (!(await brooksConfirm({ title: `${who[0].toUpperCase() + who.slice(1)} samenvatten?`, message: "Kees schrijft een samenvatting. Het lange gesprek wordt daarmee vervangen.", ok: "Samenvatten" }))) return;
-  busy(true); const note = add("tool", "Kees vat het gesprek samen…");
+  busy(true); document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = true; }); const note = add("tool", "Kees vat het gesprek samen…");
   const r = await window.cad.summarizeChat(key);
-  busy(false);
+  busy(false); document.querySelectorAll("#chats button, #new").forEach((x) => { x.disabled = false; });
   if (!r?.ok) { note.remove(); transcript.pop(); add("ai err", r?.error || "Samenvatten lukte niet. Het gesprek is niet veranderd."); return; }
   transcript = r.log; sessionId = undefined; log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
@@ -230,11 +235,25 @@ async function clearChat() { if (transcript.length && !(await brooksConfirm({ ti
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu) { close(); btn.focus(); } });
 }
 
+// The turn ends: the chat it ran in is saved under its own name, wherever the screen is now.
+function finish() {
+  const r = run ?? { key, tr: transcript, sid: sessionId };
+  window.__lastRun = r; run = null; busy(false);
+  window.cad.saveChat(r.key, { sessionId: r.sid ?? null, log: r.tr });
+  input.placeholder = "";
+}
 window.cad.onEvent((ev) => {
-  if (ev.type === "session") sessionId = ev.id;
-  else if (ev.type === "model") add("tool", `Model: ${ev.label}`);
-  else if (ev.type === "text") { bubble ??= add("ai", ""); transcript[transcript.length - 1].text += ev.text; markdown(bubble, transcript[transcript.length - 1].text); log.scrollTop = log.scrollHeight; }
-  else if (ev.type === "tool") { add("tool", ev.name); bubble = null; }
+  const here = !run || run.key === key; // Kees's chat is the one on screen
+  const put = (cls, text) => { if (here) return add(cls, text); run?.tr.push({ cls, text }); return null; };
+  if (ev.type === "session") { if (run) run.sid = ev.id; if (here) sessionId = ev.id; }
+  else if (ev.type === "model") put("tool", `Model: ${ev.label}`);
+  else if (ev.type === "text") {
+    const tr = run ? run.tr : transcript;
+    if (here) bubble ??= add("ai", ""); else if (tr.at(-1)?.cls !== "ai") tr.push({ cls: "ai", text: "" });
+    tr[tr.length - 1].text += ev.text;
+    if (here) { markdown(bubble, tr[tr.length - 1].text); log.scrollTop = log.scrollHeight; }
+  }
+  else if (ev.type === "tool") { put("tool", ev.name); if (here) bubble = null; }
   else if (ev.type === "ask") {
     askText.textContent = `${ev.tool}: ${JSON.stringify(ev.input).slice(0, 300)}`;
     askBox.hidden = false;
@@ -243,8 +262,8 @@ window.cad.onEvent((ev) => {
     document.getElementById("ask-no").onclick = () => answer(false);
   }
   else if (ev.type === "photo") window.dispatchEvent(new CustomEvent("cad-photo", { detail: ev.file }));
-  else if (ev.type === "error") { add("ai err", ev.message); busy(false); save(); window.dispatchEvent(new Event("cad-fail")); }
-  else if (ev.type === "done") { busy(false); save(); window.dispatchEvent(new Event("cad-done")); }
+  else if (ev.type === "error") { put("ai err", ev.message); finish(); window.dispatchEvent(new Event("cad-fail")); }
+  else if (ev.type === "done") { finish(); window.dispatchEvent(new CustomEvent("cad-done", { detail: window.__lastRun })); }
 });
 
 
