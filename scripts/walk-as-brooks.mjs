@@ -5,7 +5,7 @@
 // Own fake world in a temp folder (never ~/projecten), no browser opens, nothing is sent to Kees, nothing is printed.
 // Usage (Linux): xvfb-run -a npm run walk     Out: work/walk/report.md + a picture per stop. Exit 1 = a stop is ROOD.
 // The human half (read every picture, the real door project on the Mac): docs/agents/walk-as-brooks.md
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, availableParallelism } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -28,6 +28,9 @@ function makeWorld() {
   put("projecten/cad-spiegelvoet/.brooks-cad/stage.json", { eisen: {}, kg: "", proef: 1, released: 1 });
   put("projecten/cad-spiegelvoet/.brooks-cad/v1/cad-spiegelvoet.3mf", boxMf());
   for (const s of [{ sku: "T-PLA", name: "Test PLA zwart", material: "PLA", color: "#1a1a1a" }, { sku: "T-ASA", name: "Test ASA rood", material: "ASA", color: "#b3261e" }]) put(`projecten/brooks-cad/filament-labels/spools/${s.sku}.json`, s);
+  // a stand-in for the slicer: the app really runs it, it only writes a file
+  put("projecten/bambu-tests/prepare_print.py", ""); put("projecten/bambu-tests/ready/oud.txt", "");
+  const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, '#!/bin/sh\nsleep 2\n[ -e "$(dirname "$1")/kapot" ] && exit 3\necho x > "$(dirname "$1")/ready/deurbak-AMS-ONBEKEND-PROEF-PLA.gcode.3mf"\n'); chmodSync(path.join(world, py), 0o755);
   return { world, put };
 }
 const units = [{ name: "AMS HT", slots: [{ slot: "HT-A", material: "PPS", color: "#333333", remain: 80 }] }, { name: "AMS 2 Pro", slots: [["PETG", "#f4f4f4", 60], ["ASA", "#1a1a1a", 35], [null, null, null], ["PLA", "#b3261e", 90]].map(([material, color, remain], i) => ({ slot: `A${i + 1}`, material, color, remain })) }];
@@ -144,7 +147,9 @@ session("weg", PRINTER.off, MAC, async ({ w, app, put, stop, tap, did, menu }) =
   await tap("Haal ontwerp op"); await stop("06-niets-gevonden", /Haal je ontwerp op/);
   put("Downloads/deurbak.3mf", boxMf()); await tap("Haal ontwerp op"); await w.waitForTimeout(1500);
   await stop("07-proefprint", /proefprint/, { text: /printer staat uit[\s\S]*0\.1 · deurbak/ });
-  await tap("Proefprint klaarzetten"); await stop("08-klaargezet", /proefprint/, { text: /Staat klaar in Bambu Studio/ });
+  await tap("Proefprint klaarzetten"); await stop("08-bezig", /proefprint/, { text: /Bezig met klaarzetten/ });
+  await did("de proefprint staat klaar", async () => /Staat klaar in Bambu Studio[\s\S]*kies daar eerst het vak met PLA/.test(await w.evaluate(() => document.body.innerText))); await stop("08a-klaargezet", /proefprint/);
+  put("projecten/bambu-tests/kapot", ""); await tap("Proefprint klaarzetten"); await did("een mislukte proef zegt dat", async () => /lukte niet[\s\S]*Vraag Kees/.test(await w.evaluate(() => document.body.innerText))); await stop("08a2-mislukt", /proefprint/); await tap("Vraag Kees"); await stop("08a3-kees-kijkt", /proefprint/, { text: /Staat klaar in Bambu Studio\./ });
   // Kees asks for permission: in words, with the command one tap away
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send("chat:event", { type: "ask", id: 1, tool: "Bash", input: { command: "rm ~/projecten/x/oud.json", description: "oude proef weghalen" } }));
   await w.evaluate(() => { document.body.setAttribute("data-kees-busy", ""); window.__pjStatus?.(); }); // as in real life: he is still working
