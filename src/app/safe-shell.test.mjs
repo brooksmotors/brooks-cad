@@ -69,3 +69,25 @@ test("copy never overwrites, extract never overwrites; new folders and reads ins
   assert.equal(safeShell("cp -n ~/Downloads/a.stl ~/projecten/t/", h), false);
   assert.equal(safeShell("mkdir /etc/x", h), false);
 });
+
+test("a | or ; inside quotes of a search is text; everywhere else it still splits", () => {
+  const h = "/Users/b";
+  assert.equal(safeShell("cd ~/projecten/bambu-tests && wc -l prepare_print.py && grep -nE \"proef|offline|add_argument\" prepare_print.py | head -40", h), true);
+  assert.equal(safeShell("grep -n 'a;b' x.py; echo 'klaar | ok'", h), true);
+  assert.equal(safeShell("grep 'a|b' x.py | sh", h), false);
+  assert.equal(safeShell("grep 'a' x.py; rm x.py", h), false);
+  assert.equal(safeShell("grep \"a\\\" ; rm x\" y.py; rm x.py", h), false);
+  assert.equal(safeShell("grep \\\" x.py; rm x.py; echo \\\"", h), false);
+  assert.equal(safeShell("grep 'a x.py; rm x.py", h), false);
+  assert.equal(safeShell("grep 'a|b' /etc/passwd", h), false);
+  assert.equal(safeShell("awk 'BEGIN{print 1 | \"sh\"}'", h), false);
+  assert.equal(safeShell("sed 's/a/b/;w /etc/x' f", h), false);
+  assert.equal(safeShell("rg --pre=./x.sh a", h), false);
+});
+
+test("the two questions that stopped Brooks's test print (21 Dec) are reads and run", () => {
+  const h = "/Users/b";
+  assert.equal(safeShell("cd /Users/b/projecten/deurbak/.brooks-cad && rtk read v17/slice-eisen.json; echo ----; cat stage.json | head -40; echo ----; ~/projecten/brooks-cad/filament-labels/.venv/bin/python ~/projecten/bambu-tests/prepare_print.py --help 2>&1 | head -60", h), true);
+  assert.equal(safeShell("cd ~/projecten/bambu-tests && rtk wc -l prepare_print.py && rtk grep -n -i \"proef\\|infill\\|slice-eisen\\|nozzle\" prepare_print.py | head -80", h), true);
+  assert.equal(safeShell("rtk read ~/.zshrc", h), false);
+});

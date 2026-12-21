@@ -78,7 +78,7 @@ ipcMain.handle("chat:summarize", async (_e, key) => {
 // Printer panel: one read-only question to Claude, only when Brooks presses "Ververs" (no polling, no tokens otherwise).
 ipcMain.handle("printer:status", async () => {
   try {
-    const o = parseStatus(await askOnce(STATUS_PROMPT));
+    const o = parseStatus(await askOnce(STATUS_PROMPT, undefined, 90_000));
     if (o && !(o.units ?? []).length) { // printer off: the spools of the last good read stay, with the time they were read
       const prev = await loadJson("printer-last.json", null);
       if (prev?.status?.units?.length) { o.units = prev.status.units; o.unitsAt = prev.status.unitsAt ?? prev.at; }
