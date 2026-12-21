@@ -1,7 +1,8 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { printPrompt, finishPrompt, printFile, improvePrompt, exportPrompt } from "./prompts.mjs";
+import { safeShell } from "./safe-shell.mjs";
+import { proefCommand, printPrompt, finishPrompt, printFile, improvePrompt, exportPrompt } from "./prompts.mjs";
 
 const v = { n: 2, files: { f3d: ["deurbak.f3d"], threemf: ["deurbak-sliced.3mf"], photo: [] } };
 
@@ -93,4 +94,12 @@ test("a test print goes straight through to Bambu Studio: no questions first; th
   const p = printPrompt({ name: "D", project: "/r/d", version: w, mode: "proef" });
   assert.match(p, /stel geen vragen vooraf/); assert.doesNotMatch(p, /Vraag mij alleen welk vlak/); assert.match(p, /Start NOOIT zelf een print/);
   assert.match(printPrompt({ name: "D", project: "/r/d", version: w, mode: "echt", material: "ASA" }), /Vraag mij alleen welk vlak/);
+});
+
+test("the test print's own command runs without a question, also with a space in the name; it never touches Downloads", () => {
+  const f = "/Users/b/projecten/deur bak/.brooks-cad/v17/a.3mf";
+  assert.ok(safeShell(proefCommand(f), "/Users/b")); assert.ok(safeShell(`${proefCommand(f)} --offline`, "/Users/b"));
+  assert.ok(safeShell("open -a BambuStudio ~/projecten/bambu-tests/ready/a-PROEF-PLA.3mf", "/Users/b"));
+  assert.equal(safeShell(proefCommand("/Users/b/Downloads/a.3mf"), "/Users/b"), false);
+  assert.ok(printPrompt({ name: "D", project: "/Users/b/projecten/deur bak", version: { n: 17, files: { f3d: [], threemf: ["a.3mf"], photo: [] } }, mode: "proef" }).includes(proefCommand(f)));
 });

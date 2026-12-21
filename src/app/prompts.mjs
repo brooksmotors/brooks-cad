@@ -23,6 +23,9 @@ export function printFile(/** @type {string} */ project, /** @type {Ver | undefi
 /** prepare_print.py only reads .stl and .3mf: a Fusion file has to be exported first. */
 export const needsExport = (/** @type {string | null} */ file) => !!file && /\.(f3d|f3z)$/i.test(file);
 
+/** The one command of a test print. Fixed, so it always passes the app's own rules (safe-shell.mjs) without a question. */
+export const proefCommand = (/** @type {string} */ file) => `${PYTHON} ${PREPARE} "${file}" --proef`;
+
 /**
  * "Zet klaar om te printen": the existing Bambu route. Slices and opens in Bambu Studio; Brooks presses Print.
  * @param {{ name: string, project: string, version?: Ver, mode: "proef" | "echt", material?: string, eisen?: string[] }} o
@@ -42,7 +45,9 @@ export function printPrompt({ name, project, version, mode, material, eisen }) {
     ...(version?.files.settings?.includes("slice-eisen.json")
       ? [`Eisen van Brooks voor deze versie: ${join(project, ".brooks-cad", `v${version.n}`, "slice-eisen.json")}. ${mode === "proef" ? "Die zijn voor de echte print. Wijkt de proef daarvan af, noem dat achteraf in 1 regel." : `Lees dat bestand en neem materiaal, profielen, wanden en vulling daaruit over (geen eigen waarden ernaast); staat er iets met "let" of "NIET IN HUIS", meld dat eerst.`}`]
       : []),
-    `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
+    mode === "proef" && file && !needsExport(file)
+      ? `Draai precies dit commando, los, zonder kopie, filter, pipe of extra opties (het script leest het bestand alleen en schrijft het resultaat in ~/projecten/bambu-tests/ready/):\n${proefCommand(file)}\nZegt het script dat het de printer niet kan lezen: draai hetzelfde met --offline erachter. Staat het resultaat daarna nog niet open: open -a BambuStudio <het nieuwe bestand>. Noem nooit printer-IP, code of serienummer uit de uitvoer.`
+      : `Gebruik de bestaande route (neemt alleen .stl of .3mf): ${PYTHON} ${PREPARE} <bestand> ${flag} (voeg --type en --use toe als dat past; --offline alleen als de printer uit staat).`,
     mode === "proef"
       ? "Dit is een pasproef: stel geen vragen vooraf, ook niet over mooi vlak, kleur of maattekening. Ik druk op de knop, dus dit bestand mag zo geslicet worden. Neem de standaard proefinstellingen van het script, verander niets aan het model en ga door tot het bestand open staat in Bambu Studio. Alleen als dat echt niet lukt: zeg in 1 zin wat er mis is en wat ik moet doen. Andere opmerkingen achteraf, hooguit 2."
       : "Kies alle slice-instellingen zelf (laag, wanden, infill, snelheid, support, brim, nozzle links/rechts, AMS-slot). Vraag mij alleen welk vlak mooi moet zijn en de kleurvolgorde.",
