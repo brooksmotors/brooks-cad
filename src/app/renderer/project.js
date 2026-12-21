@@ -267,11 +267,11 @@ async function viewProject() {
   }
 
   // ---- Drawing ----
+  const drawingTried = new Set();
   function drawingCard(host) {
     const c = el("div", "page-section pj-view"); c.append(el("h2", "group-label", "Voorbeeld"));
     const body = el("div", "group set-body"); c.append(body);
     host.append(c);
-    const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     const seg = el("div", "segmented"); seg.setAttribute("role", "tablist");
     for (const [id, label] of [[true, "3D"], [false, "Tekening"]]) {
       const b = el("button", show3d === id ? "is-active" : "", label); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(show3d === id));
@@ -281,8 +281,15 @@ async function viewProject() {
     body.append(seg);
     if (show3d) { preview3d(body); return; }
     if (!d.url) {
-      body.append(el("p", "below", "Kies de maattekening (PNG of JPG). Hij wordt gekopieerd, het origineel blijft."));
-      const fp = filePick("Maattekening kiezen", "image/*", "Maattekening"); const f = fp.input; f.onchange = pickImage(f);
+      // the drawing is made from the project's own latest photo (PNG or JPG): no upload here
+      const shot = [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt").flatMap((v) => v.files.photo.filter((f) => /\.(png|jpe?g)$/i.test(f)).map((f) => `${cwd}/.brooks-cad/v${v.n}/${f}`))[0];
+      if (shot && !drawingTried.has(cwd)) {
+        drawingTried.add(cwd); body.append(el("p", "hint below", "Tekening wordt gemaakt…"));
+        window.cad.drawing.image(cwd, shot).then(async (r) => { if (r) { d = await window.cad.drawing.load(cwd); } draw(); });
+        return;
+      }
+      body.append(el("p", "below", shot ? "De tekening kon niet gemaakt worden van je foto." : "Er is nog geen foto of maat. Voeg die toe, dan staat hier meteen je tekening."));
+      const fp = filePick("Foto of maat erbij", ".f3d,.f3z,.3mf,.pdf,.dxf,.svg,image/*", "Foto of maat erbij", true); fp.input.onchange = async () => { drawingTried.delete(cwd); await addFiles(fp.input.files); };
       body.append(fp);
       return;
     }
@@ -414,6 +421,7 @@ async function viewProject() {
       const prompt = await window.cad.drawing.prompt(cwd, proj.versions.at(-1)?.n ?? 1);
       toChat(prompt);
     };
+    const pickImage = (f) => async () => { if (f.files[0] && await window.cad.drawing.image(cwd, window.cad.pathOf(f.files[0]))) { d = await window.cad.drawing.load(cwd); draw(); } };
     const swapFp = filePick("Andere tekening kiezen", "image/*", "Andere tekening kiezen"); const swap = swapFp.input; swap.onchange = pickImage(swap);
     const read = el("button", "btn btn-ghost", "Kees leest de maten"); read.type = "button";
     read.hidden = d.measures.length > 0;
@@ -436,7 +444,7 @@ window.addEventListener("cad-done", async () => {
   if (window.__pjAfter) {
     const f = window.__pjAfter; window.__pjAfter = null;
     // Kees ended with a question: the work is not done, the step stays where it is
-    const last = [...transcript].reverse().find((t) => t.cls === "ai");
+    const last = [...(window.__lastRun?.tr ?? transcript)].reverse().find((t) => t.cls === "ai");
     if (!(last && /\?\s*$/.test(String(last.text).trim()))) await f();
     show("project");
   }

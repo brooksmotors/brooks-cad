@@ -49,3 +49,13 @@ test("rtk in front of a harmless command is judged by the command behind it", ()
   assert.equal(safeShell("rtk rm -rf x", home), false);
   assert.equal(safeShell("rtk curl https://x.y", home), false);
 });
+
+test("a script written into the project and run is one harmless chain; other redirects still ask", () => {
+  const h = "/Users/b";
+  assert.equal(safeShell("printf 'print(1)\\n' > work/hallo.py && python3 work/hallo.py && wc -l work/hallo.py", h), true);
+  assert.equal(safeShell("echo hi > /Users/b/projecten/x/a.txt", h), true);
+  assert.equal(safeShell("echo hi > /Users/b/Downloads/a.txt", h), false);
+  assert.equal(safeShell("echo hi > ../a.txt", h), false);
+  assert.equal(safeShell("echo hi > ~/.zshrc", h), false);
+  assert.equal(safeShell("cat < /etc/passwd", h), false);
+});

@@ -45,6 +45,7 @@ defaults: deviate with a one-line reason in the PR. Only the locks are hard.
 - **Blocks go back too:** a new/better block made here = `blocks-out/<name>.css` (tokens only). On main it opens a PR in ai-rules, then an issue in the Brooks app for the React block; the app stays the source.
 - **Simple + poka-yoke (Brooks 19 Dec):** one primary button per screen; invalid actions hidden or disabled with a one-line reason; confirm only destructive and name it; one search field; one place per thing. Detail in `docs/agents/look-and-kit.md`.
 - **Navigation (Brooks 19 Dec, all apps):** the Apple HIG navigation rules in ai-rules `GLOBAL_RULES.md` + `docs/bouwblokken/navigation-rules.md` apply here: one round ‹ = one step back as you left it, hold = path, ⌘[ is Back, a popup closes before the page, every page has a ‹ at once. `scripts/check-nav.mjs` (in check-blocks) fails a Back button without ⌘[. shortcut: static check; a real back-walk once the app has a headless way in.
+- **Human review taps every row of every list**, in every state (idle, Kees busy): a row that opens nothing = ROOD. Skill `mens-route` + `LESSONS.md` in ai-rules; a control is never switched off without a visible reason.
 - **PR ends:** goal, proof, not checked. Visible work: screenshots iPhone 390x844 + Mac before "klaar".
 
 # Index of docs/agents
