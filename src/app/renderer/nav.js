@@ -83,7 +83,7 @@
     for (const [view, name] of Object.entries(TITLES)) if (!["project", "versies"].includes(view) && has(name)) add("Schermen", "Cube", name, "", () => show(view));
     for (const p of side.projects) if (has(p.name)) add("Projecten", "Folder", p.name, "Project", () => openProject(p.path));
     for (const b of side.builds) if (has(b.name)) add("Prints klaar", "Printer", b.name, "Klaar om te printen", () => { show("chat"); toChat(`Bekijk ${b.path}: is dit klaar om te printen?`); });
-    for (const sp of await window.cad.filament().catch(() => [])) if ([sp.name, sp.material, sp.brand, sp.colour, sp.color, sp.sku].some(has)) add("Filament", "Spool", sp.name ?? sp.material ?? "Spoel", sp.material ?? "", () => show("filament"));
+    for (const sp of await window.cad.filament().catch(() => [])) if ([sp.name, sp.material, sp.brand, sp.colour, sp.color, sp.sku].some(has)) add("Filament", "Spool", sp.name ?? sp.material ?? "Spoel", sp.material ?? "", () => show("printer"));
     for (const c of await chats()) {
       const line = c.text.find(has);
       if (line) add("Chats", "MessageCircle", c.name, line.replace(/\s+/g, " ").slice(0, 60), () => (c.key === "general" ? (show("chat"), openChat("general", "", document.getElementById("general"))) : openProject(c.cwd)));
@@ -113,9 +113,9 @@
   let seq = 0;
   // One search: the list on the left filters while you type (when it is in view), the popup finds the rest.
   const filterList = (term) => {
-    document.querySelectorAll("#projects .list-row, #builds .list-row").forEach((r) => { r.hidden = !!term && !r.textContent.toLowerCase().includes(term.toLowerCase()); });
+    document.querySelectorAll("#projects .list-row").forEach((r) => { r.hidden = !!term && !r.textContent.toLowerCase().includes(term.toLowerCase()); });
     // a section head with nothing under it goes away while filtering
-    for (const id of ["projects", "builds"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
+    for (const id of ["projects"]) { const head = document.getElementById(id).previousElementSibling; if (head?.classList.contains("nav-head")) head.hidden = !!term && !document.querySelector(`#${id} .list-row:not([hidden])`); }
   };
   q.addEventListener("input", () => filterList(q.value.trim()));
   q.addEventListener("input", async () => {

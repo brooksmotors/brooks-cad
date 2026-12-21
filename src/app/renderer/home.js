@@ -182,7 +182,7 @@
       fil.append(a.wrap, a.labs);
       const row = el("div", "row2 lib-actions ams-actions");
       if (a.empty.length) { const load = el("button", "btn btn-primary btn-sm", `Laad filament (${a.empty[0].replace(/^AMS (HT|2 Pro) /, "")} leeg)`); load.type = "button"; load.title = "Kies welke spoel in dit vak zit"; load.onclick = () => show("printer"); row.append(load); }
-      const scan = el("button", "btn btn-ghost btn-sm", "Scan een spoel"); scan.type = "button"; scan.onclick = () => show("scan"); row.append(scan);
+      const scan = el("button", "btn btn-ghost btn-sm", "Scan een spoel"); scan.type = "button"; scan.onclick = () => show("printer"); row.append(scan);
       fil.append(row);
     }
     // Print library
