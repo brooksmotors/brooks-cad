@@ -21,6 +21,7 @@ let sessionId;
 let run = null; // { key, tr, sid } while a turn runs
 let bubble = null;
 let cwd = "";
+window.cwdNow = () => cwd;
 let key = "general"; // chat key: "general" or the project path
 let transcript = []; // [{ cls, text }] saved per chat, so each project keeps its own conversation
 
@@ -29,13 +30,16 @@ async function openChat(newKey, newCwd, pressed, view = "chat") {
   key = newKey; cwd = newCwd;
   document.body.dataset.phone = "open"; // phone: a chat is open (the list is the other state)
   setCurrent(document.querySelectorAll("#projects button, #general"), pressed);
-  if (typeof show === "function") await show(view);
-  const saved = await window.cad.loadChat(key);
+  // the conversation comes at once, not after a slow page: until then the chat of the page before stood there, and an answer could be saved under the wrong name
+  const shown = typeof show === "function" ? show(view) : null;
+  const saved = await window.cad.loadChat(newKey);
+  if (key !== newKey) return shown; // he went on to another chat meanwhile
   if (run && run.key === key) { sessionId = run.sid; transcript = run.tr; } else { sessionId = saved.sessionId ?? undefined; transcript = saved.log ?? []; }
   log.textContent = ""; bubble = null;
   for (const m of transcript) paint(m.cls, m.text);
   if (!transcript.length && view !== "project") emptyChat();
   input.placeholder = run && run.key !== key ? `Kees werkt nog aan ${run.key === "general" ? "de algemene chat" : nameOfProject(run.key)}` : "Vraag Kees";
+  await shown;
 }
 
 // Small picture of the design before the project name; on hover a bigger one floats beside it.
@@ -145,6 +149,8 @@ function emptyChat() {
   for (const q of asks) { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ghost btn-sm"; b.textContent = q; b.onclick = () => askKees(q); box.append(b); }
   log.append(box);
 }
+// New words only pull the chat down when he is at the end of it; who scrolled up to read stays there.
+const atEnd = () => log.scrollHeight - log.clientHeight - log.scrollTop < 40;
 function paint(cls, text) {
   log.querySelector(".kees-empty")?.remove();
   const el = document.createElement(cls === "tool" ? "span" : "div");
@@ -156,16 +162,19 @@ function paint(cls, text) {
   if (cls === "tool") { el.insertAdjacentHTML("afterbegin", window.brooksIcon("Cog", { size: 14 })); el.append(" " + text.replace(/^\u21b3\s*/, "")); } // old saved lines start with an arrow
   else if (cls === "ai") { el.classList.add("md"); markdown(el, text); }
   else el.textContent = text;
+  const end = atEnd() || cls === "me";
   log.append(el);
-  log.scrollTop = log.scrollHeight;
+  if (end) log.scrollTop = log.scrollHeight;
   return el;
 }
-function busy(on) { document.body.toggleAttribute("data-kees-busy", on); window.dispatchEvent(new CustomEvent("cad-busy", { detail: on })); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on) input.focus(); }
+function busy(on) { document.body.toggleAttribute("data-kees-busy", on); window.dispatchEvent(new CustomEvent("cad-busy", { detail: on })); go.hidden = on; stop.hidden = !on; input.disabled = on; if (!on && document.activeElement === document.body) input.focus({ preventScroll: true }); } // ready for the next question, without pulling a scrolled project down to the chat
 
 // The chat lives under the checks on a Mac and in its normal place elsewhere.
 function keesTo(host) {
   const k = document.querySelector(".kees"); const row = document.querySelector(".stage-row");
+  const end = atEnd(), top = log.scrollTop; // a moved element forgets where it was scrolled to
   if (host) host.append(k); else if (k.parentElement !== row) row.append(k);
+  log.scrollTop = end ? log.scrollHeight : top;
 }
 
 // Sends a question to Kees now. `shown` is the short line in the chat when the real question is long (a button's question).
@@ -246,7 +255,7 @@ window.cad.onEvent((ev) => {
     const tr = run ? run.tr : transcript;
     if (here) bubble ??= add("ai", ""); else if (tr.at(-1)?.cls !== "ai") tr.push({ cls: "ai", text: "" });
     tr[tr.length - 1].text += ev.text;
-    if (here) { markdown(bubble, tr[tr.length - 1].text); log.scrollTop = log.scrollHeight; }
+    if (here) { const end = atEnd(); markdown(bubble, tr[tr.length - 1].text); if (end) log.scrollTop = log.scrollHeight; }
   }
   else if (ev.type === "tool") { put("tool", ev.name); if (here) bubble = null; }
   else if (ev.type === "ask") {
@@ -346,7 +355,13 @@ function usageRows(host, usage, spools, onChange) {
   }
   host.append(msg);
 }
-async function show(view) {
+// Every press on a page gets its own number. A page that is still loading asks here() after each wait: is it still the one he looks at?
+// Without it a slow Projecten landed under the project he had opened meanwhile (22 Dec).
+let pageNo = 0;
+const pageHere = () => { const mine = pageNo; return () => mine === pageNo; };
+/** keep = the same page again with fresh data: it stays scrolled where it was. */
+async function show(view, { keep = false } = {}) {
+  pageNo += 1; const here = pageHere(), top = keep ? stage.scrollTop : 0;
   // a project or its versions sit inside the Chat place: Chat shows as the grey "deeper in" disc
   const place = view === "project" || view === "versies" ? "home" : view;
   document.querySelectorAll("[data-view]").forEach((x) => {
@@ -375,6 +390,7 @@ async function show(view) {
   else if (view === "printer") await viewPrinter();
   else if (view === "versies") await viewVersies();
   else if (project) await viewProject();
+  if (top && here()) stage.scrollTop = top;
 }
 document.querySelectorAll("[data-view]").forEach((x) => { x.onclick = (e) => { e.preventDefault(); show(x.dataset.view); }; });
 
@@ -386,10 +402,10 @@ let curV = 0;
 // Versions: the project's name, every version with its note, and the two ways to put an old one away. Files, photos and "does it fit?" are on the project page.
 async function viewVersies() {
   if (!cwd) return;
-  const path = cwd; let proj = await window.cad.proj.load(path);
-  const redraw = async (p) => { proj = p ?? proj; panel.textContent = ""; await draw(); };
+  const here = pageHere(), path = cwd; let proj = await window.cad.proj.load(path);
+  const redraw = async (p) => { if (!here()) return; proj = p ?? proj; const top = stage.scrollTop; panel.textContent = ""; await draw(); if (here()) stage.scrollTop = top; };
   const draw = async () => {
-    const { label: newest } = await window.cad.stage.view(path);
+    const { label: newest } = await window.cad.stage.view(path); if (!here()) return;
     const top = el("div", "pj-top"); top.append(el("h1", "pj-head", "Versies."), el("p", "pj-say", proj.versions.length ? "De nieuwste staat bovenaan. Elke keer dat je een ontwerp ophaalt, komt er een bij." : "Nog geen versies. Haal eerst je ontwerp op.")); panel.append(top);
     const head = card("Naam van het project");
     const name = el("input", "field is-wide"); name.value = proj.name; name.maxLength = 80; name.setAttribute("aria-label", "Projectnaam");

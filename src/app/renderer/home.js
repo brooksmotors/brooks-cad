@@ -73,7 +73,7 @@
     for (const sp of spools) { const o = el("option", "", spoolName(sp)); o.value = spoolKey(sp); sel.append(o); }
     sel.value = slotMap[slotId] ?? "";
     const msg = el("p", "hint", ""); msg.hidden = true;
-    const apply = async (key) => { await window.cad.slotsSet(slotId, key); closeMenu(); show(document.body.dataset.view); };
+    const apply = async (key) => { await window.cad.slotsSet(slotId, key); closeMenu(); show(document.body.dataset.view, { keep: true }); };
     sel.onchange = () => apply(sel.value);
     const num = el("input", "field"); num.placeholder = "Spoelnummer"; num.setAttribute("aria-label", "Spoelnummer"); num.inputMode = "text";
     num.onkeydown = (e) => {
@@ -187,10 +187,11 @@
   }
 
   window.viewHome = async function viewHome() {
-    const l = await window.cad.printerLast();
+    const here = pageHere(), l = await window.cad.printerLast();
     if (l?.status && (!last || Date.parse(l.at) > Date.parse(last.at))) { last = l; paintPill(); }
     const { projects } = await window.cad.projects();
     const all = await Promise.all(projects.map(async (it) => { const [pr, view] = await Promise.all([window.cad.proj.load(it.path), window.cad.stage.view(it.path)]); return { it, v: modelOf(pr), view }; }));
+    if (!here()) return;
     // Newest project that is not finished yet goes first and big: that is what you were doing.
     // A part you already started wins over one that is still an empty idea.
     const now = all.find((x) => x.view.step > 0 && x.view.step < 4) ?? all.find((x) => x.view.step < 4) ?? null;
@@ -231,7 +232,8 @@
     return [`Printer: ${p.text.toLowerCase()}.`, p.title];
   };
   window.viewPrinter = async function viewPrinter() {
-    if (!last) { const l = await window.cad.printerLast(); if (l?.status) last = l; }
+    const here = pageHere(); if (!last) { const l = await window.cad.printerLast(); if (l?.status) last = l; }
+    if (!here()) return;
     const top = el("div", "pj-top"); panel.append(top);
     const paintTop = () => {
       const s = last?.status ?? null, p = pillOf(s), [h, sub] = wordsOf(p, s);
@@ -241,7 +243,7 @@
       b.onclick = () => { readPrinter(); paintTop(); };
       const row = el("div", "pj-new"); row.append(b); if (last?.at) row.append(el("span", "hint", `Laatst gelezen: ${agoOf(last.at)}`)); top.append(row);
     };
-    const [spools, usage] = await Promise.all([window.cad.filament(), window.cad.usageList()]);
+    const [spools, usage] = await Promise.all([window.cad.filament(), window.cad.usageList()]); if (!here()) return;
     const ams = card("Filament in de printer");
     const paintAms = async () => {
       const s = last?.status, units = s?.units ?? [];
@@ -249,9 +251,9 @@
       ams.textContent = ""; ams.append(a.names, a.wrap, a.labs, el("p", "pj-hint", units.length ? `Tik op een vak om de spoel te kiezen. AMS gelezen: ${agoOf(s.unitsAt ?? last.at)}.` : "Tik op een vak om de spoel te kiezen."));
     };
     const fold = (title) => { const d = el("details", "pj-fold"); d.append(el("summary", "", title)); const b = el("div", "stack"); d.append(b); panel.append(d); return b; };
-    paintTop(); await paintAms();
-    await spoolList(fold(`Alle spoelen (${spools.length})`), spools, paintAms);
-    if (usage.length) usageRows(fold(`Geprint? Trek het filament af van de spoel (${usage.length})`), usage, spools, () => show("printer"));
+    paintTop(); await paintAms(); if (!here()) return;
+    await spoolList(fold(`Alle spoelen (${spools.length})`), spools, paintAms); if (!here()) return;
+    if (usage.length) usageRows(fold(`Geprint? Trek het filament af van de spoel (${usage.length})`), usage, spools, () => show("printer", { keep: true }));
     const again = () => { if (!top.isConnected) { window.removeEventListener("cad-printer", again); return; } paintTop(); paintAms(); };
     window.addEventListener("cad-printer", again);
     if (!last || Date.now() - Date.parse(last.at) > 2 * 60 * 1000) { readPrinter(); paintTop(); }

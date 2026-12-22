@@ -14,14 +14,14 @@
   const nameOf = (e) => (CHATLIKE.has(e.view) ? (e.key === "general" ? "Algemene chat" : nameOfProject(e.cwd)) + (e.view === "versies" ? " · versies" : "") : TITLES[e.view]);
   const sync = () => { back.disabled = stack.length < 2; };
   const orig = show;
-  show = async (view) => {
+  show = async (view, o) => {
     if (!going) {
       const e = { view, key, cwd };
       const top = stack.at(-1);
       if (!top || top.view !== e.view || top.key !== e.key) { stack.push(e); if (stack.length > 50) stack.shift(); }
     }
     sync();
-    return orig(view);
+    return orig(view, o);
   };
   async function restore(e) {
     going = true;
