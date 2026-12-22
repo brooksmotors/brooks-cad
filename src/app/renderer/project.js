@@ -56,7 +56,7 @@ async function viewProject() {
     stepsRow(page);
     const grid = el("div", "pj-grid"); const act = el("div", "pj-act"); const stageCol = el("div", "pj-stage"); grid.append(act, stageCol); page.append(grid);
     nowCard(act); keesTo(act);
-    viewCard(stageCol);
+    viewCard(stageCol); paperCard(stageCol);
     if (phoneOpen) phoneCard(page);
     extras(page);
     stage.scrollTop = top; if (typing) input.focus({ preventScroll: true });
@@ -290,6 +290,19 @@ async function viewProject() {
     body.append(img);
   }
 
+  // ---- The drawing on paper, to hold against the car: the PDFs of the newest version that has one. No PDF = no button. ----
+  function paperCard(host) {
+    const pdfs = (v) => (v.files.drawing ?? []).filter((f) => /\.pdf$/i.test(f));
+    const v = [...proj.versions].reverse().find((x) => x.status !== "ingepakt" && pdfs(x).length); if (!v) return;
+    const c = el("div", "pj-card"), note = el("p", "notice"); note.hidden = true; host.append(c);
+    c.append(el("div", "pj-lbl", "Maattekening op papier"));
+    for (const f of pdfs(v)) {
+      const b = btn(pdfs(v).length > 1 ? `Print ${f}` : "Print maattekening", "btn btn-ghost", async () => { const r = await window.cad.proj.openDrawing(cwd, v.n, f); note.hidden = false; note.textContent = r.ok ? "Hij staat open in Voorvertoning. Druk daar op ⌘P." : r.error; });
+      c.append(b);
+    }
+    c.append(el("p", "hint below", `Kies bij het printen Schaal: 100%, niet passend maken. Meet daarna de liniaal op het papier na. Versie ${lab(v.n)}.`), note);
+  }
+
   // ---- Everything you only need now and then ----
   function extras(host) {
     const fold = (label, open, set, fill) => {
@@ -339,7 +352,7 @@ async function viewProject() {
     }
     if (!any) { const w = el("div", "set-body"); w.append(el("p", "hint", "Nog geen bestanden in dit project.")); g.append(w); }
     const phone = btn("Foto van iPhone", "btn btn-ghost btn-sm", () => { phoneOpen = !phoneOpen; draw(); });
-    const fp = filePick("Bestand toevoegen", ".3mf,image/*", "Bestand of foto toevoegen", true);
+    const fp = filePick("Bestand toevoegen", ".3mf,.pdf,image/*", "Bestand of foto toevoegen", true);
     fp.input.onchange = () => addFiles(fp.input.files);
     const w = el("div", "set-body row2"); w.append(fp, phone); g.append(w);
   }

@@ -248,15 +248,20 @@ session("scroll", PRINTER.idle, SMALL, async ({ app, w, menu, did, put }) => {
   await menu("home"); await w.waitForTimeout(600); await w.getByRole("button", { name: /Tweede/ }).first().click(); await did("een ander project laat zijn eigen onderdeel zien", async () => /tweede\.3mf/.test(await legend()));
 });
 // The filament is not in the printer (Brooks 22 Dec: "geef het wat duidelijker aan"): said before he presses, with what to do, and it lets go once it is in.
-session("filament", PRINTER.idle, MAC, async ({ w, menu, put, stop, tap, did }) => {
+session("filament", PRINTER.idle, MAC, async ({ app, w, menu, put, stop, tap, did }) => {
   const ams = (list) => put("projecten/bambu-tests/ams", `APP-FILAMENT ${JSON.stringify({ in: list, los: ["TPU"] })}\n`), off = (n) => w.getByRole("button", { name: n, exact: true }).isDisabled();
   put("projecten/cad-proefstuk/.brooks-cad/project.json", { name: "Proefstuk", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["proefstuk.3mf"], photo: [], drawing: [], settings: [] } }] }); put("projecten/cad-proefstuk/.brooks-cad/v1/proefstuk.3mf", boxMf());
   ams(["ASA"]); await menu("chat"); await w.waitForTimeout(300); await menu("home"); await w.waitForTimeout(800); await w.getByRole("button", { name: /Proefstuk/ }).first().click();
   await did("zonder PLA staat de knop uit", async () => off("Eerst PLA laden")); await stop("1-geen-pla", /Doe eerst PLA in de printer/, { text: /geen PLA in de AMS[\s\S]*Leg een rol PLA in een vrij vak/ });
   await tap("Ik heb PLA geladen"); await did("nog niet geladen: dat staat er", async () => /Ik zie nog geen PLA/.test(await w.evaluate(() => document.body.innerText))); await stop("2-nog-niet", /Doe eerst PLA/);
+  await did("zonder PDF geen printknop voor de tekening", async () => !(await w.getByRole("button", { name: "Print maattekening" }).count()));
   ams(["ASA", "PLA"]); await tap("Ik heb PLA geladen"); await did("PLA geladen: de knop gaat aan", async () => !(await off("Zet in Bambu Studio"))); await stop("3-geladen", /proefprint/);
   ams(["PLA"]); await w.waitForTimeout(200); await w.getByRole("tab", { name: "Echte print" }).click(); await w.getByLabel("Materiaal").selectOption("PETG"); await did("de echte print noemt zijn eigen materiaal", async () => off("Eerst PETG laden")); await stop("4-geen-petg", /Doe eerst PETG in de printer/, { text: /Je koos PETG/ });
   await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("5-losse-spoel", /ASA-CF08 kan nog niet/); // never through the AMS: no word about loading it there
+  // the drawing on paper (Brooks 22 Dec): a button as soon as there is a PDF, and it opens that file
+  await app.evaluate(({ shell }) => { shell.openPath = async (f) => { globalThis.opened.push(f); return ""; }; });
+  put("projecten/cad-proefstuk/.brooks-cad/v1/tekening-1op1.pdf", "%PDF-1.4"); await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Proefstuk/i }).first().click(); await w.waitForTimeout(700);
+  await tap("Print maattekening"); await did("de tekening gaat open", async () => (await app.evaluate(() => globalThis.opened)).some((f) => f.endsWith("v1/tekening-1op1.pdf"))); await stop("6-tekening", /proefprint/, { text: /Schaal: 100%[\s\S]*⌘P/ });
 });
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])

@@ -406,12 +406,18 @@ ipcMain.handle("fusion:open", async (_e, p) => {
   return err ? { ok: false, error: err } : { ok: true, file };
 });
 
-// Open a drawing (pdf/dxf/svg) kept in a version folder in the default app.
+// Open a drawing kept in a version folder: a PDF always in Preview (it prints at 100% there; a browser would fit it to the page), the rest in the default app.
 ipcMain.handle("proj:open-drawing", async (_e, p, n, name) => {
   if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
   const v = (await V.loadProject(p)).versions.find((x) => x.n === n);
   if (!v || typeof name !== "string" || !(v.files.drawing ?? []).includes(name)) return { ok: false, error: "Onbekend bestand." };
-  const err = await shell.openPath(join(p, ".brooks-cad", `v${n}`, name));
+  const file = join(p, ".brooks-cad", `v${n}`, name);
+  try { await access(file); } catch { return { ok: false, error: "Het bestand staat er niet meer." }; }
+  if (process.platform === "darwin" && extname(name).toLowerCase() === ".pdf") {
+    const code = await new Promise((done) => { const c = spawn("/usr/bin/open", ["-a", "Preview", file], { stdio: "ignore" }); c.on("error", () => done(1)); c.on("close", done); });
+    return code === 0 ? { ok: true } : { ok: false, error: "Voorvertoning ging niet open." };
+  }
+  const err = await shell.openPath(file);
   return err ? { ok: false, error: err } : { ok: true };
 });
 // The Mac account name, for the round initial in the strip (a real name, no login of ours).
