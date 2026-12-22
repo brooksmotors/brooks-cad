@@ -5,25 +5,14 @@ description: "Claude as the Brooks style judge: before ANY screen, change or moc
 
 # The style judge
 
-Brooks, 2026-11-10: "waarom moet ik zeggen van he dit is niet onze stijl of gebruik meer apple doe dit zo. Waarom
-moet ik alles bedenken, jij moet mij hierin gaan vervangen."
-
-So Claude is the judge of the house style, not Brooks. A screen reaches Brooks only after it has passed this
-skill, and Brooks never gets a style question that Apple already answers. If he still has to correct a style
-point, that is a miss of this skill: add the lesson here the same day (step 6).
-
-The one door to every style rule is `docs/agents/apple-way.md` (part 0 says which file holds what and who wins
-when two rules disagree). This skill is the procedure. The rules it checks live in their own files (read the one you need, do not copy):
-`emil-apple-design` (how it feels, Emil's plugin) + `.claude/skills/brooks-apple/SKILL.md` (Apple HIG and our choices on top), `src/app/ui/README.md` + `docs/agents/design-system.md`
-(the pieces and measures), `docs/agents/house-rules.md` (the ten house rules), `docs/agents/writing-style.md` (texts).
-
-When Brooks comments on a look, answer with one of the four answers of `docs/agents/apple-way.md` (part 2, moment 5):
-Apple says the same, Apple says nothing, against Apple but accepted (goes on the list in part 3), or against Apple
-and it harms someone. A choice on that list is never reported or "fixed" again.
+Claude judges the house style, not Brooks. A style point he still has to correct is a miss of this skill: add the lesson
+the same day (step 5). This skill is the procedure; the rules live in `brooks-apple` (the brief), `src/app/ui/README.md`,
+`docs/agents/design-system.md`, `docs/agents/house-rules.md` and `docs/agents/writing-style.md`. Read the one you need.
+A choice listed in `docs/agents/apple-way.md` part 3 is settled: never reported or "fixed" again.
 
 ## When it runs
 
-- Before a mockup, a before/after or a merge question goes to Brooks (no screenshot passes without it).
+- Before a picture goes to Brooks, and before a visible change merges.
 - On every new screen, both shells (`(app)` workshop and `(portal)` customer), iPhone 390 x 844 and Mac 1440 x 900,
   light and dark.
 - Weekly, one Apple chapter by eye over the whole app (the rota in `docs/agents/apple-way.md`, part 2, moment 2), and
@@ -158,35 +147,22 @@ once had to say themselves.
 **Words**
 - [ ] Labels of 1-3 words, in her language (`appT`), never a Dutch word on an English screen or the other way, never
       a staff or debug word on the customer side.
-- [ ] Prices "37.500 €"; car texts follow `writing-style.md`; nothing invented.
+- [ ] Prices "€ 37.500"; car texts follow `writing-style.md`; nothing invented.
 - [ ] Privacy: a customer sees of another customer only her username, else "Owner of <car>".
 
-## Step 3: the bots
+## Step 3: fresh eyes
 
-Then the test bots (`.claude/skills/brooks-kopers/`; Imme has no brief file in the repo yet): Willemijn (design), Imme (speed, simple), Gijsbert (SEO,
-bugs), Mariette (texts), and for long reading pages Lotte, Henk, Ria (`lezers.md`). Their findings count; when one
-clashes with a rule of Brooks, name it. Each gives a mark and what it misses for a 10; the MERGE question goes to
-Brooks only when every mark is 10, or after three rounds with the reason (`docs/agents/definition-of-10.md`). Showing a
-picture mid-build needs Voorcheck 9/10 (brooks-werkwijze rule 7), scored ONLY on the 10 points of
-`docs/agents/voorcheck-rubric.md` with proof per deduction and the previous round carried forward (Brooks 2026-12-16:
-rounds contradicted each other); an honest 8 after 3+ rounds may be shown, never below 8.
+A visible change gets the human review of skill `mens-route` before merge (only GROEN merges); in the app `brooks-tester`
+runs it. The website's test buyers (`brooks-kopers`) run after the deploy. A finding that clashes with a choice Brooks
+made does not count.
 
-## Step 4: decide yourself
+## Step 4: decide and ship
 
-Brooks does not decide style. Pick Apple's answer and build it. Ask him only about money, legal, publishing outside
-the app, or a direction with no Apple precedent at all, and then with ONE recommended option. Never send an
-"A or B?" on a look.
+Style is never a question to Brooks: pick Apple's answer and build it. A new screen or other look is one picture, once,
+before building, through the coordinator; money, legal and publishing outside the app are his too. The rest ships on
+green CI, with before/after screenshots (iPhone + Mac) and `Stijlcheck: 0 must` in the PR.
 
-## Step 5: show it
+## Step 5: learn
 
-A visible change goes to Brooks with before/after screenshots (iPhone + Mac, the change-overview format: red goes,
-blue moves, purple new, and a list of what is gone), plus one line "Stijlcheck: 0 must, bots: …", and opens with the honest mark: "Dit is een N. Voor een 10: … Is dit de
-richting?" (`docs/agents/definition-of-10.md`, 1b). An invisible fix
-(contrast, names, tap areas that look the same) merges itself on green CI.
-
-## Step 6: learn
-
-When Brooks (or Renk, or Tom) still corrects a look:
-1. Fix it everywhere it occurs (grep both shells), not only on the screen he named.
-2. Add the lesson to step 2 here, with his words and the date, in the same PR.
-3. If a browser can measure it, add the rule to `style-audit.mjs`.
+When Brooks, Renk or Tom still corrects a look: fix it everywhere it occurs (both shells), add the lesson to step 2 in the
+same PR, and add a rule to `style-audit.mjs` when a browser can measure it.

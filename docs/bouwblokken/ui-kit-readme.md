@@ -8,7 +8,7 @@ How every screen of the Brooks app is built. Brooks, 2026-10-15: "als ik ergens 
 het dan ook ergens anders aanpast", and "het is vooral voor jou, hoe bouw jij? Maar het moet wel gestructureerd
 zijn". So: read this before you draw anything. Every subject below has its **one** piece, its rules, and a check
 in CI (`scripts/check-design-system.mjs`) that fails when a page builds its own copy. The live sheet is
-Settings > Design system (`/settings/design`): every piece drawn by the real component.
+Settings > Building blocks (`/settings/design`): every piece drawn by the real component.
 
 Import from `@/app/ui` (the door, `index.ts`). If a piece almost fits, extend it (a prop, a variant) here;
 never copy it into a page.
@@ -40,7 +40,7 @@ never copy it into a page.
   `ROUND.small`'s invisible layer).
 - Round buttons: `size-btn-nav` 44 (the phone bar's navigation: back, bell, Settings; `ROUND.nav`), `size-btn` 40
   (a glass circle over a photo or a map, `ROUND.bar`), `size-btn-round` 36 (everywhere else, and a page's corner
-  buttons in the phone bar's capsule, the toolbar), `size-btn-small` 28 (in a row), `h-btn-mac` 28 (Mac toolbar).
+  buttons in the phone bar's capsule, the toolbar), `size-btn-small` 28 (in a row), `h-btn-mac` 32 (Mac toolbar).
 - Buttons with a word: `--spacing-btn-text` 36, `--spacing-btn-text-small` 30. Chips: `h-chip` 32.
 - Motion: `--ease-move` (travels, grows, is pressed) and `--ease-fade` (colour, opacity); Tailwind's transition
   classes take move by default. Never a curve of a page's own; the style audit reports it (`odd-curve`).
@@ -113,8 +113,7 @@ then add `export const Name = (p) => <Drawn n="Name" {...p} />` in icons.tsx.
 - Colour is the text's (`currentColor`): an icon takes its control's colour.
 - Decorative: `icons.tsx` sets `aria-hidden`. The control says what it does (its word, or `aria-label`).
 - One idea, one icon: the same thing wears the same icon everywhere.
-- Icons stand on doors, never on fields (AGENTS.md "Icons on a page of doors"). App icons on Apps follow
-  Apple's app-icon guideline (AGENTS.md "App icons").
+- Icons stand on doors, never on fields. App icons: the pitfalls in `docs/agents/design-system.md`.
 
 ## 6. Selected
 
@@ -151,8 +150,8 @@ Two kinds on a Mac, no third (spec in `app-nalopen/spec-inspector.md`, Brooks 20
   the page making room beside it (`.app-shell[data-inspector]`), no shade, no focus trap; its left edge drags
   the width (`--ui-inspector-w`). One at a time; going deeper happens inside it (‹ back, ✕ closes all).
 - **Modal** (the card in the middle): making something new (an `action`, `NewPopup`), a picker, a question or
-  something too wide; say `side={false}` for those without an `action`. A popup with an `action` or `hang` is
-  never an inspector. A new popup is the inspector unless it says otherwise, so none can be forgotten.
+  something too wide. This is the default: a popup is an
+  inspector only when it says `side`. Which popup for what: the table in `docs/agents/design-system.md`.
 A phone shows both as the sheet from the bottom.
 - **Zoom card** (`ZoomCard`, `zoom-card.tsx`, Brooks 2026-10-21): a tool or story opened from a card on the page
   (VIN decode, Service history). The card grows into the whole screen (Mac: a window of at most 720 in the
@@ -163,7 +162,7 @@ A phone shows both as the sheet from the bottom.
 A confirmation is `useConfirm`, a photo the `Lightbox`. A page that is itself the whole phone screen, under the
 app's bars (the Shoot map), is `ScreenLayer`: not a popup, it sits below the bars and closes nothing. A piece
 that grows to full screen and must stay mounted (the 3D Mini editor's Full screen) takes the classes `FULL_SCREEN`. Never a
-`fixed inset-0` layer of your own, and never a `fixed right-0` side panel of your own (own-overlay). Rules: house rule 5 and 6 in AGENTS.md.
+`fixed inset-0` layer of your own, and never a `fixed right-0` side panel of your own (own-overlay). Rules: house rules 4 to 6 (`docs/agents/house-rules.md`).
 
 ## 9. Search
 
@@ -171,7 +170,7 @@ that grows to full screen and must stay mounted (the 3D Mini editor's Full scree
 
 ## 10. Forms
 
-Cards of rows from `form-rows.tsx` (AGENTS.md "Forms are rows on cards"). What you type saves itself
+Cards of rows from `form-rows.tsx`. What you type saves itself
 (`auto-save.tsx`, `auto-form.tsx`).
 
 ## 11. Empty
@@ -189,7 +188,7 @@ via `page="bag"` until Brooks says to make bag and checkout one).
 
 1. Put the piece here (or extend one), export it from `index.ts`.
 2. Draw it on `/settings/design`.
-3. Add its line to the table above and to AGENTS.md "One design system".
+3. Add its line to the table above, to "The blocks" in `docs/agents/design-system.md` and to `scripts/kit-twins.json`.
 4. If a page could copy it by hand, add a rule to `check-design-system.mjs` with today's count as baseline.
    After you remove hand-built copies, `--update-baseline`. Never to let a new one pass.
 5. Never name a file in `src/app` after a Next.js route file (`icon.*`, `apple-icon.*`, `opengraph-image.*`,
