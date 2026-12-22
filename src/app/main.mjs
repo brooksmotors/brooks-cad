@@ -25,6 +25,7 @@ import { extname } from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
+import { prepareProef } from "./proef.mjs";
 import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -303,6 +304,17 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   const src = m1 && pr.versions.find((x) => x.n === Number(m1[1]));
   if (src && (src.files.threemf.includes(m1[2]) || src.files.f3d.includes(m1[2]))) v = { n: src.n, files: { f3d: src.files.f3d.filter((f) => f === m1[2]), threemf: src.files.threemf.filter((f) => f === m1[2]), photo: [] } };
   return P.printPrompt({ eisen: ST.eisenLines(await ST.loadStage(p)), name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
+});
+// The test print without Kees: one at a time. "kees" = there is no .3mf to slice yet, so that needs him.
+/** @type {Promise<any> | null} */ let proefBusy = null;
+ipcMain.handle("print:proef", async (_e, p) => {
+  if (!inRoot(p)) return { ok: false, error: "Dit project staat niet in de map projecten." };
+  if (proefBusy) return { ok: false, error: "Er wordt al een proefprint klaargezet." };
+  const { pr } = await latest(p);
+  const v = [...pr.versions].reverse().find((/** @type {any} */ x) => x.status !== "ingepakt" && x.files.threemf.length + x.files.f3d.length);
+  const file = P.printFile(p, /** @type {any} */ (v));
+  if (!file || !/\.3mf$/i.test(file)) return { ok: false, kees: true };
+  try { return await (proefBusy = prepareProef(file, homedir())); } finally { proefBusy = null; }
 });
 ipcMain.handle("prompt:finish", async (_e, p, kind, photo, material) => {
   if (!inRoot(p)) return "";

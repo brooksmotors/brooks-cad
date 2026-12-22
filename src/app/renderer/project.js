@@ -10,6 +10,7 @@ let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newe
 const phoneFotos = [];
 window.addEventListener("cad-photo", (e) => { phoneFotos.push(e.detail); window.__pjPhone?.(); });
 let phoneOpen = false;
+let proef = null; // the test print that is being prepared or was just prepared: { cwd, busy, result }; it runs on when you look at another page
 
 // Look at a project's photos large; arrows or the buttons go to the next one, Esc closes.
 function lightbox(cwd, shots, start) {
@@ -103,10 +104,29 @@ async function viewProject() {
       window.__pjStatus();
       return b;
     };
+    // the test print is prepared by the app itself (src/app/proef.mjs); Kees only when there is no .3mf yet or when it went wrong and Brooks asks him
+    const proefByKees = async () => { const prompt = await window.cad.prompt.print(cwd, "proef", chosen(), undefined); if (prompt) askKees(prompt, "Zet een proefprint klaar"); };
+    const proefBtn = () => {
+      const b = btn("Proefprint klaarzetten", "btn btn-primary", async () => {
+        const job = proef = { cwd, busy: true, result: null }; note.hidden = true; paint();
+        try { job.result = await window.cad.proef(job.cwd); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
+        job.busy = false; window.__pjProef?.();
+        if (job.result.kees && cwd === job.cwd) { proef = null; proefByKees(); }
+      });
+      const paint = () => {
+        const mine = proef?.cwd === cwd, kees = document.body.hasAttribute("data-kees-busy");
+        b.disabled = !!proef?.busy || kees; b.textContent = proef?.busy ? "Bezig met klaarzetten…" : kees ? "Kees is bezig…" : "Proefprint klaarzetten";
+        const r = mine && !proef.busy ? proef.result : null; if (!r || r.kees) return;
+        say(r.ok ? `Staat klaar in Bambu Studio. ${r.slotKnown ? "Kijk het na en druk daar op Print." : "Het AMS-vak is nog onbekend: kies daar eerst het vak met PLA, dan pas Print."}` : `${r.error} Probeer het nog eens, of laat Kees kijken.`);
+        if (!r.ok) note.append(btn("Vraag Kees", "btn btn-ghost btn-sm", () => { proef = null; note.hidden = true; proefByKees(); }));
+      };
+      window.__pjStatus = window.__pjProef = paint; paint();
+      return b;
+    };
     const offHint = () => (window.brooksPrinterOff?.() ? [el("p", "pj-hint", "De printer staat uit of is niet bereikbaar. Zet hem liever eerst aan: dan staat het goede AMS-vak meteen klaar.")] : []);
     const openDesign = async () => { const r = await window.cad.design.open(cwd); if (!r.ok) say(r.error); };
-    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; await reload(); draw(); };
-    window.__pjStatus = null;
+    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!proef?.busy) proef = null; await reload(); draw(); };
+    window.__pjStatus = window.__pjProef = null;
     if (view.step === 0) {
       title.textContent = "Ontwerp eerst in Claude.";
       text.textContent = "Druk op de knop. Claude gaat open en je vraag staat klaar om te plakken.";
@@ -125,7 +145,7 @@ async function viewProject() {
     } else if (view.step === 2) {
       title.textContent = "Maak nu een proefprint.";
       text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(printBtn("Proefprint klaarzetten", "proef", "Zet een proefprint klaar"), el("p", "pj-hint", "Proefprint in PLA"), ...offHint());
+      go.append(proefBtn(), el("p", "pj-hint", "Proefprint in PLA, duurt ongeveer een minuut"), ...offHint());
       also.append(el("span", "pj-ask", "Geprint? Past hij?"),
         btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
