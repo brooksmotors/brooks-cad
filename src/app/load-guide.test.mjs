@@ -13,10 +13,10 @@ test("found in a spool's name, never on a material that only looks like it", () 
   assert.equal(guideFor("PPS-GF20")?.loose, false);
   for (const x of ["ASA", "PolyLite ASA zwart", "PLA-CF", "", null]) assert.equal(guideFor(x), null);
 });
-test("the holder follows the nozzle: upper = right, lower = left", () => {
+test("the inlet follows the nozzle: upper = right, lower = left", () => {
   const text = (/** @type {string | null} */ side) => guideFor("ASA-CF08", side)?.steps.map((s) => s.text).join(" ") ?? "";
-  assert.match(text(null), /bovenste spoelhouder.*rechter nozzle.*korte slang.*bovenste ingang/);
-  assert.match(text("links"), /onderste spoelhouder.*linker nozzle.*lange slang.*onderste ingang/);
+  assert.match(text(null), /bovenste ingang.*rechter nozzle.*AMS HT.*bovenste ingang.*Load.*6 uur/);
+  assert.match(text("links"), /onderste ingang.*linker nozzle.*AMS HT.*onderste ingang/);
   assert.doesNotMatch(text("rechts"), /[{}]/);
 });
 test("the nozzle in the printer: right one passes, wrong one is named, unknown blocks nothing", () => {

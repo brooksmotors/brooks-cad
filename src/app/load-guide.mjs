@@ -9,23 +9,26 @@
  * @typedef {{ key: string, loose: boolean, side?: string, steps: Step[], notes: string[], sources: string[] }} Guide */
 
 const BAMBU = "https://wiki.bambulab.com/nl/filament/asacf_pahtcf (text sent by Brooks, 22 Dec 2026; page of 8 Dec 2026)";
-/** Upper inlet = right extruder, lower = left; a short tube for the upper holder, a long one for the lower. */
+/** Upper inlet = right extruder, lower = left. */
 const H2D = ["https://wiki.bambulab.com/en/h2/manual/h2d-first-print", "https://wiki.bambulab.com/en/h2/manual/unboxing-h2d", "https://wiki.bambulab.com/en/h2/manual/screen-operation", "https://wiki.bambulab.com/en/ams/manual/multi-model-ams-compatibility-guide (two AMS units and a loose spool: only with a 4-in-1 adapter)"];
-const SIDE = { rechts: { houder: "bovenste", slang: "korte", nozzle: "rechter" }, links: { houder: "onderste", slang: "lange", nozzle: "linker" } };
+const SIDE = { rechts: { houder: "bovenste", nozzle: "rechter" }, links: { houder: "onderste", nozzle: "linker" } };
 
 /** @type {Guide[]} */
 export const GUIDES = [
   {
     key: "ASA-CF08", loose: true,
-    steps: [
-      { when: "laden", text: "Was de rol al open? Droog hem eerst in de AMS HT: 85 °C, 12 uur." },
-      { when: "laden", text: "Zit er een slang van een AMS in de {houder} ingang? Haal die er eerst uit. Met een 4-in-1 adapter hoeft dat niet.", tube: "Haal de slang van de AMS uit de {houder} ingang. Met een 4-in-1 adapter hoeft dat niet." },
-      { when: "laden", text: "Hang hem op de {houder} spoelhouder achter op de printer, niet in de AMS. Die houder hoort bij de {nozzle} nozzle." },
-      { when: "laden", text: "Steek de {slang} slang van die houder in de {houder} ingang. Duw het filament er nog niet helemaal in." },
+    steps: [ // the order Brooks works in (22 Dec 2026): spool in the AMS HT as a drying box, out at the back, straight into the printer
+      { when: "laden", text: "Haal de slang van de AMS uit de {houder} ingang achter op de printer. Dat is de ingang van de {nozzle} nozzle. Met een 4-in-1 adapter hoeft dat niet.", tube: "Haal de slang van de AMS uit de {houder} ingang achter op de printer. Dat is de ingang van de {nozzle} nozzle. Met een 4-in-1 adapter hoeft dat niet." },
+      { when: "laden", text: "Leg de rol in de AMS HT. Steek een slang in de TPU-uitgang achter in het deksel en voer het filament daar doorheen, niet door de gewone invoer." },
+      { when: "laden", text: "Steek het andere eind van die slang in de {houder} ingang. Geen scherpe bochten: dit filament breekt snel. Duw het er nog niet helemaal in." },
       { when: "laden", text: "Tik op het printerscherm bij Filaments op de losse spoel en kies ASA-CF van Polymaker. Staat die niet in de lijst, kies dan ASA." },
       { when: "laden", text: "Druk eerst op Load. De kop gaat naar de zijkant en maakt zich klaar. Duw het filament daarna pas helemaal door, dan zie je het laadscherm." }, // Brooks at the printer, 22 Dec 2026
-      { when: "printen", text: "Kies in Bambu Studio de losse spoel (Ext). Staat die op ASA, dan meldt hij een ander filamenttype: ga door." },
+      { when: "laden", text: "Droog de rol in de AMS HT: 80 °C, minstens 6 uur. Zet het draaien van de rol uit. Was de rol al langer open, neem dan 85 °C en 12 uur." }, // 80/6: Brooks; 85/12: Bambu
+      { when: "printen", text: "Wacht tot het drogen klaar is. Drogen en printen tegelijk kan niet via deze uitgang." },
       { when: "printen", text: "Maak de bouwplaat schoon en doe er lijmstift op. Dat moet bij dit materiaal." },
+      { when: "printen", text: "Kijk in Bambu Studio of alles in het witte deel van de plaat ligt, zo dicht mogelijk bij het midden. Dan hoeft de kop minder ver heen en weer." }, // Brooks, 22 Dec 2026
+      { when: "printen", text: "Kies de losse spoel (Ext) van de {nozzle} nozzle. Meldt hij een ander filamenttype, ga dan door." },
+      { when: "printen", text: "Is het bestand al geslicet? Druk dan meteen op Print en niet op Slice, anders rekent hij opnieuw." },
       { when: "printen", text: "Deur en klep dicht, en lucht de ruimte: er komt schadelijke damp vrij." },
     ],
     notes: [
@@ -33,7 +36,7 @@ export const GUIDES = [
       "Draag handschoenen en een bril: het filament en de randen kunnen prikken.",
       "Boven 50% vulling of 6 wanden trekt hij eerder krom.",
     ],
-    sources: [BAMBU, ...H2D, "https://forum.bambulab.com/t/unable-to-print-fiberon-pet-gf15-on-h2d/261742 (no ASA-CF on the screen; seen by Brooks on ours, 22 Dec 2026)", "https://github.com/bambulab/BambuStudio/blob/master/src/slic3r/GUI/SelectMachine.cpp (another type on the external spool: a warning, not a stop)", "https://us.store.bambulab.com/products/h2d (hardened steel nozzle)", "https://wiki.polymaker.com/polymaker-products/polymaker-filaments/fiberon-tm/fiberon-tm-asa-cf08"],
+    sources: [BAMBU, ...H2D, "https://wiki.bambulab.com/en/ams-ht/manual/intro-and-connection-guide (TPU outlet in the lid, the AMS HT as a drying box)", "https://wiki.bambulab.com/en/ams/manual/ams-2-pro-ams-ht-faq (no drying while printing through that outlet)", "https://forum.bambulab.com/t/printing-while-drying-with-ams-ht-for-cf-filaments/194342 (spool rotation off; a user, not Bambu)", "https://forum.bambulab.com/t/unable-to-print-fiberon-pet-gf15-on-h2d/261742 (no ASA-CF on the screen; seen by Brooks on ours, 22 Dec 2026)", "https://github.com/bambulab/BambuStudio/blob/master/src/slic3r/GUI/SelectMachine.cpp (another type on the external spool: a warning, not a stop)", "https://us.store.bambulab.com/products/h2d (hardened steel nozzle)", "https://wiki.polymaker.com/polymaker-products/polymaker-filaments/fiberon-tm/fiberon-tm-asa-cf08"],
   },
   {
     key: "PPS-GF20", loose: false,
