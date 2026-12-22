@@ -19,11 +19,17 @@ const run = (/** @type {string} */ bin, /** @type {string[]} */ args, /** @type 
 export function readOutput(/** @type {string} */ out) {
   const missing = out.match(/STOP[^\n]*?: ([A-Z0-9-]+) zit niet in de AMS/)?.[1];
   const dry = out.match(/\| drogen ([^|\n]+)$/m)?.[1]?.trim();
-  const made = out.match(/gecontroleerd in de slice: wanden (\d+), infill (\d+)%/);
-  return { missing: missing ?? null, dry: dry && !/niet nodig/i.test(dry) ? dry : null, walls: made ? Number(made[1]) : null, infill: made ? Number(made[2]) : null };
+  return { missing: missing ?? null, dry: dry && !/niet nodig/i.test(dry) ? dry : null, checked: /^APP-KEUZES GECONTROLEERD$/m.test(out), wrong: out.match(/APP-KEUZE NIET GELUKT: ([\w,]+)/)?.[1] ?? null };
 }
 
 /** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, dry: string | null } | { ok: false, error: string }} Prepared */
+
+/** Brooks's choices in the slicer's own words. The leather look is the start values of print-quality/finishes.json ("leather"; prepare.test.mjs compares them). */
+export const LEATHER = { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin", fuzzy_skin_thickness: "0.12", fuzzy_skin_point_distance: "0.3" };
+export const slicerKeys = (/** @type {import("./stage.mjs").Vast} */ v) => ({
+  ...(v.wanden ? { wall_loops: String(v.wanden) } : {}), ...(v.vulling ? { sparse_infill_density: `${v.vulling}%` } : {}),
+  ...(v.laag ? { layer_height: v.laag } : {}), ...(v.leder ? LEATHER : {}), ...(v.aantal > 1 ? { copies: v.aantal } : {}),
+});
 
 /**
  * @param {string} file the .3mf of the project version (only read)
@@ -40,13 +46,16 @@ export async function preparePrint(file, home, vast) {
   const env = { ...process.env, PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? "/usr/bin:/bin"}` };
   // the wrapper goes in as text (python cannot read inside the app's archive); --offline only matters when the printer does not answer
   const args = vast
-    ? ["-c", await readFile(new URL("./print-vast.py", import.meta.url), "utf8"), work, String(vast.wanden), String(vast.vulling), file, "--echt", vast.materiaal, "--type", vast.type, "--offline", ...(vast.kant ? ["--zichtvlak", vast.kant] : [])]
+    ? ["-c", await readFile(new URL("./print-vast.py", import.meta.url), "utf8"), work, JSON.stringify(slicerKeys(vast)), file, "--echt", vast.materiaal, "--type", vast.type, "--offline", ...(vast.kant ? ["--zichtvlak", vast.kant] : [])]
     : [script, file, "--proef"];
+  const quiet = process.env.BROOKS_CAD_NO_STUDIO === "1"; // for a test on the Mac: slice and check, open nothing in front of Brooks
+  args.push("--no-open"); // the script may open it too; one press = Bambu Studio opens once, and only when the file is right
   const { code, out } = await run(python, args, { env, maxMs: 15 * 60 * 1000 });
   const said = readOutput(out);
   if (said.missing) return { ok: false, error: `Er zit geen ${said.missing} in de AMS. Leg een rol ${said.missing} in een vrij vak.` };
+  if (said.wrong) return { ok: false, error: /copies/.test(said.wrong) ? `${vast?.aantal} stuks passen niet samen op de plaat. Kies een kleiner aantal.` : "Een van je keuzes kwam niet goed in het printbestand. Er is niets klaargezet." };
   if (code !== 0) return { ok: false, error: "Het klaarzetten lukte niet." };
-  if (vast && (said.walls !== vast.wanden || said.infill !== vast.vulling)) return { ok: false, error: "De vaste instelling kwam niet goed in het printbestand. Print het bestand in Bambu Studio niet." };
+  if (vast && !said.checked) return { ok: false, error: "Je keuzes zijn niet te controleren in het printbestand. Print het niet." };
   let newest = "", at = from;
   for (const f of await readdir(ready).catch(() => [])) {
     if (!(vast ? /ECHT.*\.3mf$/i : /PROEF.*\.3mf$/i).test(f)) continue;
@@ -54,8 +63,7 @@ export async function preparePrint(file, home, vast) {
     if (t >= at) { newest = f; at = t; }
   }
   if (!newest) return { ok: false, error: "Er kwam geen printbestand uit." };
-  // The script opens the file itself; only when Bambu Studio is not there we open it.
-  if (process.platform === "darwin" && (await run("/usr/bin/pgrep", ["-x", "BambuStudio"])).code !== 0 && (await run("/usr/bin/open", ["-a", "BambuStudio", join(ready, newest)])).code !== 0)
+  if (!quiet && process.platform === "darwin" && (await run("/usr/bin/open", ["-a", "BambuStudio", join(ready, newest)])).code !== 0)
     return { ok: false, error: "Het printbestand is klaar, maar Bambu Studio ging niet open." };
   const use = await readFile(join(ready, newest.replace(/\.gcode\.3mf$/i, ".verbruik.json")), "utf8").then(JSON.parse, () => null);
   const grams = (Array.isArray(use?.filamenten) ? use.filamenten : []).reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (Number(x.used_g) || 0), 0);

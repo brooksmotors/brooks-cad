@@ -321,7 +321,8 @@ ipcMain.handle("print:prepare", async (_e, p, kind) => {
   const v = kind === "bewaard" ? live.find((x) => x.n === st.bewaard?.v && x.files.threemf.includes(st.bewaard.file)) : [...live].reverse().find((/** @type {any} */ x) => x.files.threemf.length + x.files.f3d.length);
   const name = kind === "bewaard" ? st.bewaard?.file : v && P.printFile(p, /** @type {any} */ (v))?.split("/").pop();
   const eisen = kind === "bewaard" ? st.bewaard?.eisen ?? {} : st.eisen, vast = ST.vast(eisen);
-  if (!v || !name || !/\.3mf$/i.test(name) || (kind !== "proef" && !vast)) return { ok: false, kees: true };
+  if (!v || !name || !/\.3mf$/i.test(name)) return { ok: false, kees: true };
+  if (kind !== "proef" && !vast) return { ok: false, error: "Kies eerst het materiaal." };
   try {
     const r = await (printBusy = preparePrint(join(p, ".brooks-cad", `v${v.n}`, name), homedir(), kind === "proef" ? undefined : vast ?? undefined));
     if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { v: v.n, file: name, eisen } });

@@ -5,12 +5,13 @@
 // Own fake world in a temp folder (never ~/projecten), no browser opens, nothing is sent to Kees, nothing is printed.
 // Usage (Linux): xvfb-run -a npm run walk     Out: work/walk/report.md + a picture per stop. Exit 1 = a stop is ROOD.
 // The human half (read every picture, the real door project on the Mac): docs/agents/walk-as-brooks.md
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, availableParallelism } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { loadPlaywright } from "./poka-yoke-walk.mjs";
 import { boxMf } from "./walk-model.mjs";
+import { contrast } from "./contrast.mjs";
 
 const ROOT = process.cwd(), OUT = path.join(ROOT, "work", "walk");
 const electron = createRequire(import.meta.url)("electron");
@@ -32,7 +33,7 @@ function makeWorld() {
   put("projecten/bambu-tests/prepare_print.py", ""); put("projecten/bambu-tests/ready/oud.txt", "");
   const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, `#!/bin/sh
 sleep 2
-if [ "$1" = -c ]; then D="$3"; N=ECHT-ASA; echo "Nozzle 260 | drogen 70 °C / 7 u"; echo "Keuzes (buiten), gecontroleerd in de slice: wanden $4, infill $5%, laag 0.2"; else D="$(dirname "$1")"; N=AMS-ONBEKEND-PROEF-PLA; fi
+if [ "$1" = -c ]; then D="$3"; echo "$4" > "$D/keuzes"; N=ECHT-ASA; echo "Nozzle 260 | drogen 70 °C / 7 u"; echo "APP-KEUZES GECONTROLEERD"; else D="$(dirname "$1")"; N=AMS-ONBEKEND-PROEF-PLA; fi
 [ -e "$D/kapot" ] && exit 3
 echo x > "$D/ready/deurbak-$N.gcode.3mf"; echo '{"tijd_s": 4500, "filamenten": [{"used_g": 12.4}]}' > "$D/ready/deurbak-$N.verbruik.json"
 `); chmodSync(path.join(world, py), 0o755);
@@ -79,7 +80,8 @@ const VIEWER = /^(Passend|Inzoomen|Uitzoomen|Groot scherm|Breedte van .*)$/; // 
 
 const rows = []; let red = 0;
 const jobs = []; // sessions wait here and run a few at a time
-const session = (...a) => jobs.push(() => runSession(...a));
+const only = process.argv.slice(2); // names of sessions to run again after a fix: npm run walk -- donker klein
+const session = (...a) => { if (!only.length || only.some((o) => a[0].startsWith(o))) jobs.push(() => runSession(...a)); };
 async function runSession(name, printer, size, run, dark = false) {
   const { world, put } = makeWorld();
   if (printer) put(`.config/brooks-cad/printer-last.json`, { status: printer, at: new Date().toISOString() });
@@ -93,6 +95,10 @@ async function runSession(name, printer, size, run, dark = false) {
   }, printer);
   const w = await app.firstWindow(); await w.setViewportSize(size); if (dark) await w.emulateMedia({ colorScheme: "dark" });
   const errors = []; w.on("pageerror", (e) => errors.push(e.message)); w.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // Every stop is measured in both looks: a field that melts into its background was Brooks's find, not ours (22 Dec)
+  const seeing = async (bad) => {
+    for (const look of dark ? ["light", "dark"] : ["dark", "light"]) { await w.emulateMedia({ colorScheme: look }); await w.waitForTimeout(350); const c = await w.evaluate(contrast); if (c.length) bad.push(`${look === "dark" ? "donker" : "licht"}, slecht te zien: ${c.join(" | ")}`); }
+  };
   const stop = async (id, want, o = {}) => {
     await w.waitForTimeout(700); const s = await w.evaluate(look), bad = [];
     if (!s.head && !o.noHead) bad.push("geen kop: je weet niet waar je bent");
@@ -105,6 +111,7 @@ async function runSession(name, printer, size, run, dark = false) {
     if (s.small.length) bad.push(`te klein om te raken: ${s.small.join(" | ")}`);
     const m = s.text.match(BAD_WORDS); if (m) bad.push(`techniek in beeld: "${m[0]}"`);
     if (o.text && !o.text.test(s.text)) bad.push(`mist op het scherm: ${o.text}`);
+    await seeing(bad);
     if (errors.length) bad.push(`fout in de app: ${errors.splice(0).join(" / ").slice(0, 200)}`);
     const file = `${name}-${id}.png`; await w.screenshot({ path: path.join(OUT, file) });
     rows.push(`| ${name} ${id} | ${s.head || "-"} | ${s.primary.join(", ") || "-"} | ${bad.length ? "ROOD: " + bad.join("; ") : "GROEN"} | ${file} |`); if (bad.length) red++;
@@ -124,8 +131,8 @@ async function runSession(name, printer, size, run, dark = false) {
       const busy = () => app.evaluate(() => globalThis.opened.length + globalThis.asked.length);
       const before = await w.evaluate(state), out0 = await busy();
       try { await w.locator(`[data-walk="${hit.i}"]`).click({ timeout: 2500 }); } catch { bad.push(`"${n}" is niet in te drukken`); continue; }
-      await w.waitForTimeout(400);
-      if (before === await w.evaluate(state) && out0 === await busy() && !VIEWER.test(n)) bad.push(`"${n}" doet niets`);
+      let same = !VIEWER.test(n); for (let i = 0; same && i < 10; i++) { await w.waitForTimeout(200); same = before === await w.evaluate(state) && out0 === await busy(); } // some answers take a moment on a busy machine
+      if (same) bad.push(`"${n}" doet niets`);
     }
     if (errors.length) bad.push(`fout in de app: ${errors.splice(0).join(" / ").slice(0, 200)}`);
     rows.push(`| knoppen ${id} | ${names.length} knoppen | ${[...new Set(names)].join(", ")} | ${bad.length ? "ROOD: " + bad.join("; ") : "GROEN"} | - |`); if (bad.length) red++;
@@ -152,9 +159,9 @@ session("weg", PRINTER.off, MAC, async ({ w, app, world, put, stop, tap, did, me
   await tap("Haal ontwerp op"); await stop("06-niets-gevonden", /Haal je ontwerp op/);
   put("Downloads/deurbak.3mf", boxMf()); await tap("Haal ontwerp op"); await w.waitForTimeout(1500);
   await stop("07-proefprint", /proefprint/, { text: /printer staat uit[\s\S]*0\.1 · deurbak/ });
-  await tap("Proefprint klaarzetten"); await stop("08-bezig", /proefprint/, { text: /Bezig met klaarzetten/ });
+  await tap("Zet in Bambu Studio"); await stop("08-bezig", /proefprint/, { text: /Bezig met klaarzetten/ });
   await did("de proefprint staat klaar", async () => /Staat klaar in Bambu Studio[\s\S]*kies daar eerst het vak met PLA/.test(await w.evaluate(() => document.body.innerText))); await stop("08a-klaargezet", /proefprint/);
-  put("projecten/bambu-tests/kapot", ""); await tap("Proefprint klaarzetten"); await did("een mislukte proef zegt dat", async () => /lukte niet[\s\S]*Vraag Kees/.test(await w.evaluate(() => document.body.innerText))); await stop("08a2-mislukt", /proefprint/); await tap("Vraag Kees"); await stop("08a3-kees-kijkt", /proefprint/, { text: /Staat klaar in Bambu Studio\./ });
+  put("projecten/bambu-tests/kapot", ""); await tap("Zet in Bambu Studio"); await did("een mislukte proef zegt dat", async () => /lukte niet[\s\S]*Vraag Kees/.test(await w.evaluate(() => document.body.innerText))); await stop("08a2-mislukt", /proefprint/); await tap("Vraag Kees"); await stop("08a3-kees-kijkt", /proefprint/, { text: /Staat klaar in Bambu Studio\./ });
   // Kees asks for permission: in words, with the command one tap away
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send("chat:event", { type: "ask", id: 1, tool: "Bash", input: { command: "rm ~/projecten/x/oud.json", description: "oude proef weghalen" } }));
   await w.evaluate(() => { document.body.setAttribute("data-kees-busy", ""); window.__pjStatus?.(); }); // as in real life: he is still working
@@ -162,14 +169,17 @@ session("weg", PRINTER.off, MAC, async ({ w, app, world, put, stop, tap, did, me
   await did("Kees krijgt de vraag om te printen", async () => (await app.evaluate(() => globalThis.asked)).length > 0);
   await tap("Nee"); await w.getByLabel("Wat klopte niet aan de print").fill("gat te krap"); await tap("Kopieer en ga naar Claude"); await stop("09-past-niet", /proefprint/, { text: /Gekopieerd/ });
   put("Downloads/deurbak-2.3mf", boxMf(24)); await tap("Haal nieuwe versie op"); await w.waitForTimeout(1500); await stop("10-nieuwe-versie", /proefprint/);
-  await tap("Ja, past"); await stop("11-echte-print", /echte print/);
-  await w.getByText("Instellingen voor de print").click(); await w.getByLabel("Materiaal").selectOption("ASA"); await w.getByLabel("Wanden").selectOption("4"); await w.getByLabel("Vulling").selectOption("40%"); await stop("12-instellingen", /echte print/, { text: /ASA, 4 wanden, 40% vulling/ });
-  rmSync(path.join(world, "projecten/bambu-tests/kapot")); await tap("Echte print klaarzetten"); await did("de echte print staat klaar", async () => /Staat klaar in Bambu Studio \(ASA\)[\s\S]*Droog het filament eerst[\s\S]*1 u 15 min, 12 g/.test(await w.evaluate(() => document.body.innerText))); await stop("12b-echt-klaar", /echte print/);
-  await w.getByText("Instellingen voor de print").click(); await w.getByText("Meer: bestanden en foto's").click(); await stop("13-bestanden", /echte print/);
+  await tap("Ja, past"); await stop("11-echte-print", /echte print/, { text: /Kies eerst het materiaal/ });
+  await did("zonder materiaal gaat er niets naar Bambu Studio", () => w.getByRole("button", { name: "Zet in Bambu Studio" }).isDisabled());
+  await w.getByLabel("Materiaal").selectOption("ASA"); await w.getByLabel("Aantal").selectOption("2"); await w.getByText("Meer instellingen").click(); await w.getByLabel("Wanden").selectOption("4"); await w.getByLabel("Vulling").selectOption("40%"); await stop("12-instellingen", /echte print/, { text: /ASA, 4 wanden, 40% vulling, 2 keer/ });
+  rmSync(path.join(world, "projecten/bambu-tests/kapot")); await tap("Zet in Bambu Studio"); await did("de echte print staat klaar", async () => /Staat klaar in Bambu Studio \(ASA\)[\s\S]*Droog het filament eerst[\s\S]*1 u 15 min, 12 g/.test(await w.evaluate(() => document.body.innerText))); await stop("12b-echt-klaar", /echte print/);
+  await did("de keuzes gaan mee naar de slicer", async () => readFileSync(path.join(world, "projecten/bambu-tests/keuzes"), "utf8").trim() === '{"wall_loops":"4","sparse_infill_density":"40%","copies":2}');
+  await w.getByText("Meer instellingen").click(); await w.getByText("Meer: bestanden en foto's").click(); await stop("13-bestanden", /echte print/);
   await menu("home"); await stop("14-verder-waar-je-was", /Deurbak/);
   await tap("Verder met Deurbak steunbeugel"); await stop("15-terug-in-project", /echte print/);
   await tap("Ja, klaar"); await stop("16-klaar", /Klaar/);
-  await tap("Opnieuw klaarzetten"); await did("later opnieuw: dezelfde print", async () => /Staat klaar in Bambu Studio \(ASA\)/.test(await w.evaluate(() => document.body.innerText))); await stop("16b-opnieuw", /Klaar/);
+  await w.getByRole("tab", { name: "Proefprint" }).click(); await stop("16a-bewaard", /Klaar/, { text: /Bewaarde print: versie 1\.0, ASA/ });
+  await tap("Zet opnieuw klaar"); await did("later opnieuw: dezelfde print", async () => /Staat klaar in Bambu Studio \(ASA\)/.test(await w.evaluate(() => document.body.innerText))); await stop("16b-opnieuw", /Klaar/);
   await tap("Verder in Claude"); await did("alles gaat mee naar Claude", async () => /Deurbak steunbeugel[\s\S]*ASA, 4 wanden, 40% vulling/.test(await app.evaluate(({ clipboard }) => clipboard.readText()))); await stop("16c-verder-in-claude", /Klaar/, { text: /Plak het in Claude/ });
   await menu("chat"); await stop("17-chat", null, { noHead: true, noButton: true });
   await tap("Naar het project"); await stop("18-van-chat-naar-project", /Klaar/);
@@ -190,7 +200,7 @@ session("printer-timeout", { state: "error", nozzle: null, bed: null, job: { err
 session("printer-stil", null, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /Geen antwoord/); }); // the read gives nothing at all
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });
-session("donker", PRINTER.idle, MAC, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); }, true);
+session("donker", PRINTER.idle, MAC, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); }, true);
 
 // 4. Every button of every screen, once
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
