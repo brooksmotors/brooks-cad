@@ -69,7 +69,7 @@ async function viewProject() {
   };
   const addFiles = async (files) => { const v = await ensureVersion(); for (const x of files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; await reload(); draw(); };
   const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
-  const chosen = () => { const m = view.stage.eisen.materiaal; return m && m !== "Kies" ? m : undefined; };
+  const chosen = () => { if (view.klaar) return view.klaar.material; const m = view.stage.eisen.materiaal; return m && m !== "Kies" ? m : undefined; };
 
   // ---- A photo from the iPhone: scan the code, the photos land here, one tap adds them to this project ----
   function phoneCard(host) {
@@ -91,13 +91,14 @@ async function viewProject() {
   }
 
   // Which print is being set: his own choice, else what fits the step. The headline, the steps and the question below all follow it.
-  const isReal = () => real ?? (view.step > 2 || !!view.bewaard?.same);
+  // A file that is already sliced is always the real print: nothing left to set.
+  const isReal = () => !!view.klaar || (real ?? (view.step > 2 || !!view.bewaard?.same));
 
   // The real print is being set in a material this file never fitted in.
-  const toFit = () => isReal() && !!view.vast && !view.echt.fits;
+  const toFit = () => !view.klaar && isReal() && !!view.vast && !view.echt.fits;
   // The material this print needs, when the printer says it is not in it: said before he presses, not after.
   const needs = () => (isReal() ? chosen() : "PLA");
-  const absent = () => { const m = needs(), r = inside.r; return m && r && !r.in.includes(m) && !r.los.includes(m) ? m : null; };
+  const absent = () => { const m = needs(), r = inside.r; if (view.klaar && !view.eisen[0].options.includes(m)) return null; return m && r && !r.in.includes(m) && !r.los.includes(m) ? m : null; };
   // The nozzle in the printer cannot do this material (read from the printer): said before he presses, with why.
   const wrongNozzle = () => { const m = needs(), n = inside.r?.nozzle; return (m && n && (n[m] ?? n[""])) || null; };
   // Look again when the last look is old (or he says he loaded it). The page is only drawn again when the answer changed, and never while he types what was wrong.
@@ -173,7 +174,8 @@ async function viewProject() {
       for (const [on, label] of [[false, "Proefprint"], [true, "Echte print"]]) {
         const t = el("button", echt === on ? "is-active" : "", label); t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", String(echt === on)); t.onclick = () => { real = on; draw(); }; seg.append(t);
       }
-      go.append(seg); if (echt) settings(go); else if (view.files.length > 1) { const f = el("div", "pj-card"); fileRow(f); go.append(f); }
+      if (view.klaar) { text.textContent = "Dit bestand is al helemaal ingesteld. In Bambu Studio druk je alleen nog op Print."; if (view.files.length > 1) { const f = el("div", "pj-card"); fileRow(f); go.append(f); } }
+      else if (go.append(seg), echt) settings(go); else if (view.files.length > 1) { const f = el("div", "pj-card"); fileRow(f); go.append(f); }
       const m = chosen(), first = echt && toFit(); // no piece in this material has fitted yet: try one before the real print
       if (echt && view.nietKlaar) text.textContent = view.nietKlaar;
       else if (first) text.textContent = `Deze maat is nog niet gepast in ${m}. Elk materiaal krimpt anders, dus print eerst één stuk.`;
@@ -186,7 +188,7 @@ async function viewProject() {
       const nozzle = view.nietKlaar && echt ? null : wrongNozzle();
       if (nozzle) { if (view.step < 4) title.textContent = "Eerst een andere nozzle."; text.textContent = nozzle; }
       go.append(prepBtn(first ? "Zet proef in Bambu Studio" : "Zet in Bambu Studio", first ? "pas" : echt ? "vast" : "proef"),
-        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...(gone || guide?.loose ? [] : offHint()));
+        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.klaar ? `${view.vast}. Gaat precies zo naar Bambu Studio.` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...(gone || guide?.loose ? [] : offHint()));
       if (nozzle) { const again = btn("Ik heb de nozzle gewisseld", "btn btn-ghost btn-sm", async () => { again.disabled = true; again.textContent = "Even kijken…"; await look(true); if (again.isConnected) { again.disabled = false; again.textContent = "Ik heb de nozzle gewisseld"; } }); go.append(again); }
       else if (gone) go.append(loadBox(gone));
       if (guide) go.append(window.brooksGuide(guide, { open: first, ams: inside.r?.ams }));

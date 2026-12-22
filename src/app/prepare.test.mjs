@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { filamentIn, LEATHER, notReady, preparePrint, readOutput, slicerKeys } from "./prepare.mjs";
+import { filamentIn, isSliced, LEATHER, notReady, openSliced, preparePrint, readOutput, slicedFacts, slicerKeys } from "./prepare.mjs";
 
 /** A home with a stand-in python that does what `body` says. */
 async function home(/** @type {string} */ body) {
@@ -124,4 +124,19 @@ test("ASA-CF08 waits for the maker's own profile, skips the AMS and is never sli
   await writeFile(join(at, "uit"), "ECHT-ASA-CF08");
   assert.equal(await said(), "a-AMS-ONBEKEND-ECHT-ASA-CF08.gcode.3mf"); assert.match(await readFile(join(at, "args"), "utf8"), /--echt ASA-CF08 .*--no-ams/);
   assert.equal(await notReady(h, "ASA"), null);
+});
+
+test("a file that is already sliced goes as it is: its own material, time and grams; without a print in it nothing opens", async () => {
+  assert.equal(isSliced("a.gcode.3mf"), true); assert.equal(isSliced("a.3mf"), false); assert.equal(isSliced(undefined), false);
+  const h = await mkdtemp(join(tmpdir(), "klaar-")), f = join(h, "deur leder.gcode.3mf"), zip = (/** @type {string} */ to, /** @type {object} */ x) => spawnSync("python3", ["-c", "import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w')\nfor n,d in json.loads(sys.argv[2]).items(): z.writestr(n,d)", to, JSON.stringify(x)]);
+  await mkdir(join(h, "projecten/bambu-tests"), { recursive: true }); await writeFile(join(h, "projecten/bambu-tests/materials.json"), JSON.stringify({ _uitleg: "x", "ASA-CF08": { filament_profile: "user:filament/base/Maker CF.json" } }));
+  const info = '<metadata key="prediction" value="26263"/><metadata key="weight" value="89.91"/><filament id="1" type="ASA-CF" color="#C2B280"/><nozzle id="1" extruder_id="2"/>';
+  zip(f, { "Metadata/slice_info.config": info, "Metadata/project_settings.config": JSON.stringify({ filament_settings_id: ["Maker CF"] }) });
+  assert.deepEqual(await slicedFacts(f, h), { material: "ASA-CF08", seconds: 26263, grams: 89.91, side: "rechts", line: "ASA-CF08, 7 u 18 min, 90 g" });
+  zip(f, { "Metadata/slice_info.config": info }); assert.equal((await slicedFacts(f, h))?.material, "ASA-CF"); // a profile we do not know: the slicer's own word, never a guess
+  const before = process.env.BROOKS_CAD_NO_STUDIO; process.env.BROOKS_CAD_NO_STUDIO = "1";
+  try {
+    const r = await openSliced(f, h); assert.equal(r.ok && r.file, "deur leder.gcode.3mf");
+    const leeg = join(h, "leeg.gcode.3mf"); zip(leeg, { "3D/3dmodel.model": "x" }); assert.equal((await openSliced(leeg, h)).ok, false);
+  } finally { if (before === undefined) delete process.env.BROOKS_CAD_NO_STUDIO; else process.env.BROOKS_CAD_NO_STUDIO = before; }
 });

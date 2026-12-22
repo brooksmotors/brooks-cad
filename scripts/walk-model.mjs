@@ -1,13 +1,13 @@
 // A small .3mf (an L-shaped bracket, stored zip) for the walk: a made-up test shape, not a real part.
 import { crc32 } from "node:zlib";
 /** @param {number} [h] height in mm, so two models differ */
-export function boxMf(h = 12) {
+export function boxMf(h = 12, extra = /** @type {string[][]} */ ([])) {
   const pts = [[0, 0], [120, 0], [120, 14], [14, 14], [14, 70], [0, 70]], n = pts.length;
   const vs = [0, h].flatMap((z) => pts.map(([x, y]) => `<vertex x="${x}" y="${y}" z="${z}"/>`)).join("");
   const flat = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]];
   const tri = [...flat.map(([a, b, c]) => [a, c, b]), ...flat.map((t) => t.map((i) => i + n)), ...pts.flatMap((_, i) => { const j = (i + 1) % n; return [[i, j, j + n], [i, j + n, i + n]]; })];
   const model = `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${vs}</vertices><triangles>${tri.map((t) => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join("")}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
-  const files = [["3D/3dmodel.model", model], ["[Content_Types].xml", `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`]];
+  const files = [["3D/3dmodel.model", model], ["[Content_Types].xml", `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`], ...extra];
   const local = [], central = []; let at = 0;
   for (const [name, text] of files) {
     const nb = Buffer.from(name), d = Buffer.from(text), head = Buffer.alloc(30), dir = Buffer.alloc(46), crc = crc32(d);
