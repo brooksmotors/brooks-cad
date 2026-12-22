@@ -169,6 +169,7 @@ session("weg", PRINTER.off, MAC, async ({ w, app, world, put, stop, tap, did, me
   await did("Kees krijgt de vraag om te printen", async () => (await app.evaluate(() => globalThis.asked)).length > 0);
   await tap("Nee"); await w.getByLabel("Wat klopte niet aan de print").fill("gat te krap"); await tap("Kopieer en ga naar Claude"); await stop("09-past-niet", /proefprint/, { text: /Gekopieerd/ });
   put("Downloads/deurbak-2.3mf", boxMf(24)); await tap("Haal nieuwe versie op"); await w.waitForTimeout(1500); await stop("10-nieuwe-versie", /proefprint/);
+  await w.getByRole("tab", { name: "Echte print" }).click(); await stop("10b-meteen-echt", /echte print/, { text: /nu · instellen en printen[\s\S]*Goed geprint/ }); await w.getByRole("tab", { name: "Proefprint" }).click(); // the headline follows the choice
   await tap("Ja, past"); await stop("11-echte-print", /echte print/, { text: /Kies eerst het materiaal/ });
   await did("zonder materiaal gaat er niets naar Bambu Studio", () => w.getByRole("button", { name: "Zet in Bambu Studio" }).isDisabled());
   await w.getByLabel("Materiaal").selectOption("ASA"); await w.getByLabel("Aantal").selectOption("2"); await w.getByText("Meer instellingen").click(); await w.getByLabel("Wanden").selectOption("4"); await w.getByLabel("Vulling").selectOption("40%"); await stop("12-instellingen", /echte print/, { text: /ASA, 4 wanden, 40% vulling, 2 keer/ });
