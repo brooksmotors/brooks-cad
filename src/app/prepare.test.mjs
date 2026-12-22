@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { LEATHER, notReady, preparePrint, readOutput, slicerKeys } from "./prepare.mjs";
+import { filamentIn, LEATHER, notReady, preparePrint, readOutput, slicerKeys } from "./prepare.mjs";
 
 /** A home with a stand-in python that does what `body` says. */
 async function home(/** @type {string} */ body) {
@@ -45,6 +45,29 @@ test("the choices in the slicer's words; leather is the one of finishes.json", a
   assert.deepEqual(slicerKeys({ ...ASA, laag: "0.16", leder: true, aantal: 3 }), { wall_loops: "4", sparse_infill_density: "40%", layer_height: "0.16", ...LEATHER, copies: 3 });
   assert.deepEqual(slicerKeys({ ...ASA, wanden: null, vulling: 100 }), { sparse_infill_density: "100%", sparse_infill_pattern: "zig-zag" });
   assert.deepEqual(LEATHER, JSON.parse(await readFile(new URL("../../print-quality/finishes.json", import.meta.url), "utf8")).leather.keys);
+});
+test("what is in the AMS: read by name, and not known is never the same as empty", { skip: process.platform === "darwin" }, async () => {
+  assert.deepEqual(await filamentIn(await home(`echo 'APP-FILAMENT {"in": ["ASA"], "los": ["TPU"]}'`)), { in: ["ASA"], los: ["TPU", "ASA-CF08"] });
+  for (const body of ["exit 0", "exit 3", "echo 'APP-FILAMENT kapot'"]) assert.equal(await filamentIn(await home(body)), null);
+  const r = await preparePrint("/x/a.3mf", await home("echo 'STOP PROEF PLA: PLA zit niet in de AMS. Laad een PLA-spoel.'; exit 2"));
+  assert.equal(!r.ok && r.missing, "PLA");
+});
+test("filament-in.py: loaded trays only, the script's own names, silent when the printer does not answer", async () => {
+  const code = await readFile(new URL("./filament-in.py", import.meta.url), "utf8");
+  const read = async (/** @type {string} */ answer) => {
+    const d = await mkdtemp(join(tmpdir(), "ams-"));
+    await writeFile(join(d, "prepare_print.py"), `import sys
+MATERIALS = {"_uitleg": "x", "PLA": {}, "ASA": {}, "TPU": {"no_ams": True}}
+def match_tray_material(t): return t.get("tray_type") if t.get("tray_type") in MATERIALS else None
+class MCP:
+    def tool(self, name, args): ${answer}
+    def close(self): print("dicht")
+`);
+    return spawnSync("python3", ["-c", code, d, "--filament"], { encoding: "utf8" }).stdout;
+  };
+  assert.match(await read(`return {"trays": [{"loaded": True, "tray_type": "ASA"}, {"loaded": False, "tray_type": "PLA"}, {"loaded": True, "tray_type": "??"}]}`), /^APP-FILAMENT \{"in": \["ASA"\], "los": \["TPU"\]\}\ndicht/);
+  assert.equal(await read(`return {"trays": []}`), "dicht\n");
+  assert.equal(await read("sys.exit(2)"), "dicht\n");
 });
 /** A stand-in prepare_print.py whose "slicer" writes what it was told (walls as `walls`) and `n` objects. */
 async function wrapper(/** @type {object} */ keys, walls = "4", n = 2, plates = 1) {

@@ -25,7 +25,7 @@ import { extname } from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
-import { notReady, preparePrint } from "./prepare.mjs";
+import { filamentIn, notReady, preparePrint } from "./prepare.mjs";
 import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -314,6 +314,9 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
 // A print without Kees, one at a time: "proef" = the test print, "pas" = one piece in the chosen material to try the fit, "vast" = the real print with the settings chosen now (saved when it
 // worked), "bewaard" = that saved print again. "kees" = there is no .3mf to slice or a choice is still open, so that needs him.
 /** @type {Promise<any> | null} */ let printBusy = null;
+// What is in the AMS now. One read at a time, never next to a print that is being prepared (that one reads the printer itself).
+/** @type {ReturnType<typeof filamentIn> | null} */ let filamentRead = null;
+ipcMain.handle("print:filament", () => printBusy ? null : filamentRead ??= filamentIn(homedir()).finally(() => { filamentRead = null; }));
 ipcMain.handle("print:prepare", async (_e, p, kind) => {
   if (!inRoot(p)) return { ok: false, error: "Dit project staat niet in de map projecten." };
   if (printBusy) return { ok: false, error: "Er wordt al een print klaargezet." };
@@ -327,7 +330,7 @@ ipcMain.handle("print:prepare", async (_e, p, kind) => {
   if (!pick) return { ok: false, kees: true };
   if (kind !== "proef" && !vast) return { ok: false, error: "Kies eerst het materiaal." };
   try {
-    const r = await (printBusy = preparePrint(join(p, ".brooks-cad", `v${pick.v}`, pick.file), homedir(), kind === "proef" ? undefined : vast ?? undefined));
+    const r = await (printBusy = Promise.resolve(filamentRead).then(() => preparePrint(join(p, ".brooks-cad", `v${pick.v}`, pick.file), homedir(), kind === "proef" ? undefined : vast ?? undefined)));
     if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { ...pick, eisen } });
     return r;
   } finally { printBusy = null; }
@@ -403,12 +406,18 @@ ipcMain.handle("fusion:open", async (_e, p) => {
   return err ? { ok: false, error: err } : { ok: true, file };
 });
 
-// Open a drawing (pdf/dxf/svg) kept in a version folder in the default app.
+// Open a drawing kept in a version folder: a PDF always in Preview (it prints at 100% there; a browser would fit it to the page), the rest in the default app.
 ipcMain.handle("proj:open-drawing", async (_e, p, n, name) => {
   if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
   const v = (await V.loadProject(p)).versions.find((x) => x.n === n);
   if (!v || typeof name !== "string" || !(v.files.drawing ?? []).includes(name)) return { ok: false, error: "Onbekend bestand." };
-  const err = await shell.openPath(join(p, ".brooks-cad", `v${n}`, name));
+  const file = join(p, ".brooks-cad", `v${n}`, name);
+  try { await access(file); } catch { return { ok: false, error: "Het bestand staat er niet meer." }; }
+  if (process.platform === "darwin" && extname(name).toLowerCase() === ".pdf") {
+    const code = await new Promise((done) => { const c = spawn("/usr/bin/open", ["-a", "Preview", file], { stdio: "ignore" }); c.on("error", () => done(1)); c.on("close", done); });
+    return code === 0 ? { ok: true } : { ok: false, error: "Voorvertoning ging niet open." };
+  }
+  const err = await shell.openPath(file);
   return err ? { ok: false, error: err } : { ok: true };
 });
 // The Mac account name, for the round initial in the strip (a real name, no login of ours).
