@@ -43,6 +43,7 @@ test("a print that is not what was asked is never called ready; a missing spool 
 });
 test("the choices in the slicer's words; leather is the one of finishes.json", async () => {
   assert.deepEqual(slicerKeys({ ...ASA, laag: "0.16", leder: true, aantal: 3 }), { wall_loops: "4", sparse_infill_density: "40%", layer_height: "0.16", ...LEATHER, copies: 3 });
+  assert.deepEqual(slicerKeys({ ...ASA, wanden: null, vulling: 100 }), { sparse_infill_density: "100%", sparse_infill_pattern: "zig-zag" });
   assert.deepEqual(LEATHER, JSON.parse(await readFile(new URL("../../print-quality/finishes.json", import.meta.url), "utf8")).leather.keys);
 });
 /** A stand-in prepare_print.py whose "slicer" writes what it was told (walls as `walls`) and `n` objects. */

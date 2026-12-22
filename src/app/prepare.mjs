@@ -38,6 +38,7 @@ export async function notReady(/** @type {string} */ home, /** @type {string | u
 export const LEATHER = { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin", fuzzy_skin_thickness: "0.12", fuzzy_skin_point_distance: "0.3" };
 export const slicerKeys = (/** @type {import("./stage.mjs").Vast} */ v) => ({
   ...(v.wanden ? { wall_loops: String(v.wanden) } : {}), ...(v.vulling ? { sparse_infill_density: `${v.vulling}%` } : {}),
+  ...(v.vulling === 100 ? { sparse_infill_pattern: "zig-zag" } : {}), // solid: the slicer refuses gyroid at 100%
   ...(v.laag ? { layer_height: v.laag } : {}), ...(v.leder ? LEATHER : {}), ...(v.aantal > 1 ? { copies: v.aantal } : {}),
 });
 
