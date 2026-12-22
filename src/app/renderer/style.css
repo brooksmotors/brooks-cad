@@ -205,6 +205,7 @@ body[data-view="project"] .pj-view .viewer { height: max(20rem, 52vh); } /* own-
 .pj-new .btn { min-height: var(--spacing-hit); } /* own-variant: the one button of the page is 44 high */
 .pj-hint { color: var(--stone); font-size: var(--text-caption); margin: 0; text-align: center; }
 body[data-view="project"] .pj-act .kees { width: 100%; border: 0; padding: var(--sp-8) var(--sp-12); border-radius: var(--radius-card); background: var(--card); box-shadow: 0 0 0 0.5px var(--sep); flex: none; } /* own-variant: the chat is small under the action */
+.pj-go > .btn-primary:disabled { opacity: 1; color: var(--stone); background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); } /* own-variant: it floats over the settings, so never see-through */
 .pj-go > .btn-primary { position: sticky; bottom: var(--sp-8); z-index: 1; } /* own-variant: the one button stays in sight, also in a small window */
 :is(.pj-view, .pj-go) .segmented > button { min-height: calc(var(--sp-16) * 2); } /* own-variant: 3D and Foto are easy to hit */
 .pj-act .kees-log { max-height: 16rem; } /* own-variant: the chat never pushes the button away */

@@ -31,6 +31,7 @@ async function viewProject() {
   window.__projFiles = proj.versions.at(-1)?.files ?? null;
   let view = await window.cad.stage.view(cwd);
   let misfit = false; // "Nee, past niet" tapped: ask what was wrong
+  let asking = false; // "Ja, past" with more files: which one has that size
   let settingsOpen = false, moreOpen = false;
   let real = null; // true = the real print is being set, false = the test print; null = what fits the step
   let picks = 0, saving = Promise.resolve(); // the print choices being saved
@@ -82,6 +83,10 @@ async function viewProject() {
   // Which print is being set: his own choice, else what fits the step. The headline, the steps and the question below all follow it.
   const isReal = () => real ?? (view.step > 2 || !!view.bewaard?.same);
 
+  // The real print is being set in a material this file never fitted in.
+  const toFit = () => isReal() && !!view.vast && !view.echt.fits;
+  const pickFile = async (f) => { if (!prep?.busy) prep = null; picked3mf = { n: f.v, file: f.file }; asking = false; await saveStage({ kies: { ...f, model: view.model } }); draw(); };
+
   // ---- Four steps, each says where it happens ----
   function stepsRow(host) {
     const row = el("ol", "pj-steps"); host.append(row);
@@ -114,7 +119,7 @@ async function viewProject() {
         if (job.result.kees) { prep = null; if (cwd === job.cwd) byKees(kind); }
         window.__pjPrep?.();
       });
-      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || (kind === "vast" && !view.vast); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
+      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
       return b;
     };
     const sayPrep = () => {
@@ -144,10 +149,29 @@ async function viewProject() {
       for (const [on, label] of [[false, "Proefprint"], [true, "Echte print"]]) {
         const t = el("button", echt === on ? "is-active" : "", label); t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", String(echt === on)); t.onclick = () => { real = on; draw(); }; seg.append(t);
       }
-      go.append(seg); if (echt) settings(go);
-      go.append(prepBtn("Zet in Bambu Studio", echt ? "vast" : "proef"), el("p", "pj-hint", echt ? view.vast ?? "Kies eerst het materiaal." : "Proefprint in PLA, klaarzetten duurt ongeveer een minuut"), ...offHint());
+      go.append(seg); if (echt) settings(go); else if (view.files.length > 1) { const f = el("div", "pj-card"); fileRow(f); go.append(f); }
+      const m = chosen(), first = echt && toFit(); // no piece in this material has fitted yet: try one before the real print
+      if (echt && view.nietKlaar) text.textContent = view.nietKlaar;
+      else if (first) text.textContent = `Deze maat is nog niet gepast in ${m}. Elk materiaal krimpt anders, dus print eerst één stuk.`;
+      go.append(prepBtn(first ? "Zet proef in Bambu Studio" : "Zet in Bambu Studio", first ? "pas" : echt ? "vast" : "proef"),
+        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...offHint());
+      if (first && !view.nietKlaar) {
+        const o = view.echt.older;
+        if (o) { const p = el("p", "pj-change", `Versie ${lab(o.v)} paste al in ${m}. `); p.append(btn(`Neem versie ${lab(o.v)}`, "btn btn-ghost btn-sm", () => pickFile(o))); go.append(p); }
+        go.append(prepBtn("Toch meteen de echte print", "vast", "btn btn-ghost btn-sm"));
+      }
       // the last real print, when it is not the one that is set above
       if (b && !(echt && b.same)) { const p = el("p", "pj-change", `Bewaarde print: versie ${lab(b.v)}, ${b.line} `); p.append(prepBtn("Zet opnieuw klaar", "bewaard", "btn btn-ghost btn-sm")); c.append(p); }
+    };
+    // "Ja, past" in the real material: this file fits in it. With more files in the project (a set of test rings) he says which one has that size.
+    const fitted = async (f) => { const m = chosen(), had = view.stage.past[m] ?? []; misfit = asking = false; real = true; if (!prep?.busy) prep = null; await saveStage({ proef: view.model, past: { ...view.stage.past, [m]: [f, ...had.filter((x) => x.v !== f.v || x.file !== f.file)] }, kies: { ...f, model: view.model } }); draw(); };
+    const askFit = () => {
+      const m = chosen(), mine = view.files.filter((f) => f.v === view.echt.pick.v);
+      if (!asking) {
+        also.append(el("span", "pj-ask", `Proef geprint? Past hij in ${m}?`), btn("Ja, past", "btn btn-ghost btn-sm", () => { if (mine.length > 1) { asking = true; misfit = false; draw(); } else fitted(mine[0]); }),
+          btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
+      } else also.append(el("span", "pj-ask", `Welk bestand heeft de goede maat voor ${m}?`), ...mine.map((f) => btn(f.file, "btn btn-ghost btn-sm", () => fitted(f))), btn("Staat er niet bij", "btn btn-ghost btn-sm", () => { asking = false; misfit = true; draw(); }));
+      if (misfit) misfitBox(c);
     };
     if (view.step === 0) {
       title.textContent = "Ontwerp eerst in Claude.";
@@ -171,12 +195,15 @@ async function viewProject() {
         btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; real = null; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
       if (misfit) misfitBox(c);
+    } else if (toFit()) {
+      title.textContent = view.nietKlaar ? `${chosen()} kan nog niet.` : `Maak eerst een proef in ${chosen()}.`;
+      printBox(); if (!view.nietKlaar) askFit();
     } else if (view.step < 4) {
       title.textContent = "Maak de echte print.";
       printBox();
       also.append(el("span", "pj-ask", "Goed geprint?"),
-        btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: view.model }); draw(); }),
-        view.step === 3 && btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; real = null; draw(); }) || "");
+        btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { const m = chosen(); await saveStage({ released: view.model }); if (m) await fitted(view.echt.pick); else draw(); }),
+        view.step === 3 && btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { const m = chosen(), f = view.echt.pick, past = { ...view.stage.past }; if (m && past[m]) past[m] = past[m].filter((x) => x.v !== f.v || x.file !== f.file); await saveStage({ proef: null, past }); misfit = true; real = null; draw(); }) || "");
     } else {
       title.textContent = "Klaar.";
       printBox();
@@ -200,7 +227,7 @@ async function viewProject() {
     const next = btn("Kopieer en ga naar Claude", "btn btn-ghost", async () => {
       const w = await ensureVersion();
       proj = await window.cad.proj.update(cwd, w.n, { feedback: t.value });
-      await navigator.clipboard.writeText(`De proefprint van ${lab(w.n)} klopt niet: ${t.value.trim()}. Pas het ontwerp aan.`);
+      await navigator.clipboard.writeText(`De proefprint van ${isReal() && view.echt.pick ? `${lab(view.echt.pick.v)} in ${chosen()}` : lab(w.n)} klopt niet: ${t.value.trim()}. Pas het ontwerp aan.`);
       const r = await window.cad.design.open(cwd);
       c.append(el("p", "hint", r.ok ? "Gekopieerd. Plak het in Claude, exporteer daarna opnieuw." : `Gekopieerd. ${r.error}`));
     });
@@ -282,6 +309,16 @@ async function viewProject() {
     const w = el("div", "set-body row2"); w.append(fp, phone); g.append(w);
   }
 
+  // Which file is printed: only a question when there is more than one.
+  function fileRow(box) {
+    const now = (isReal() ? view.echt : view.proef).pick, id = (f) => `${f.v}/${f.file}`;
+    const row = el("label", "pj-row"); row.append(el("span", "", "Bestand"));
+    const sel = el("select", "pj-select"); sel.setAttribute("aria-label", "Bestand");
+    for (const f of view.files) { const op = el("option", "", `${lab(f.v)} · ${f.file}`); op.value = id(f); sel.append(op); }
+    sel.value = id(now); sel.onchange = () => pickFile(view.files.find((f) => id(f) === sel.value));
+    row.append(sel); box.append(row);
+  }
+
   // ---- The settings of the real print: four that matter every time, the rest one tap away ----
   function settings(host) {
     const rows = (list, box) => {
@@ -298,7 +335,9 @@ async function viewProject() {
       }
     };
     const c = el("div", "pj-card"); host.append(c);
+    if (view.files.length > 1) fileRow(c);
     rows(view.eisen.filter((e) => e.main), c);
+    if (view.weet) c.append(el("p", "pj-hint", view.weet));
     const d = el("details", "pj-fold"); d.open = settingsOpen; const sum = el("summary", "", "Meer instellingen"); sum.onclick = () => { settingsOpen = !d.open; };
     d.append(sum); rows(view.eisen.filter((e) => !e.main), d); c.append(d);
   }

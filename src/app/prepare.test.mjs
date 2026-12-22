@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { LEATHER, preparePrint, readOutput, slicerKeys } from "./prepare.mjs";
+import { LEATHER, notReady, preparePrint, readOutput, slicerKeys } from "./prepare.mjs";
 
 /** A home with a stand-in python that does what `body` says. */
 async function home(/** @type {string} */ body) {
@@ -79,4 +79,18 @@ test("print-vast.py reads the sliced file back: other walls or too few copies = 
   const few = await wrapper({ copies: 3 }, "4", 2); assert.match(few.out, /NIET GELUKT: copies/); assert.equal(few.kept, false);
   const over = await wrapper({ copies: 3 }, "4", 6, 2); assert.match(over.out, /NIET GELUKT: copies/); // a second plate
   const all = await wrapper({ copies: 3 }, "4", 6); assert.ok(all.out.includes(INST(0, 7) + INST(1, 8) + INST(2, 9)) && all.out.includes(BUILD('<item objectid="2" transform="1"/><item objectid="4" transform="2"/>'.repeat(2))) && all.out.includes("--slice 0 --arrange 1 in.3mf"), all.out + all.err); assert.match(all.out, /GECONTROLEERD/); assert.equal(all.kept, true);
+});
+
+test("ASA-CF08 waits for the maker's own profile, skips the AMS and is never sliced as plain ASA", { skip: process.platform === "darwin" }, async () => {
+  const cf = { ...ASA, materiaal: "ASA-CF08" }, h = await home(`shift 2; echo "$*" > "$R/args"; printf '%b\\n' '${SLICED}'; echo x > "$R/ready/a-AMS-ONBEKEND-$(cat "$R/uit").gcode.3mf"`), at = join(h, "projecten/bambu-tests");
+  const said = async () => { const r = await preparePrint("/x/a.3mf", h, cf); return r.ok ? r.file : r.error; };
+  await writeFile(join(at, "uit"), "ECHT-ASA");
+  assert.match(await said(), /printprofiel van de maker/); // no list at all
+  await writeFile(join(at, "materials.json"), JSON.stringify({ ASA: { filament_profile: "x" }, "ASA-CF08": { missing_profile: "nog niet" } }));
+  assert.match(await said(), /printprofiel van de maker/); assert.equal(await readFile(join(at, "args"), "utf8").catch(() => null), null); // nothing ran
+  await writeFile(join(at, "materials.json"), JSON.stringify({ "ASA-CF08": { filament_profile: "x" } }));
+  assert.match(await said(), /geen printbestand/); // the script made plain ASA of it
+  await writeFile(join(at, "uit"), "ECHT-ASA-CF08");
+  assert.equal(await said(), "a-AMS-ONBEKEND-ECHT-ASA-CF08.gcode.3mf"); assert.match(await readFile(join(at, "args"), "utf8"), /--echt ASA-CF08 .*--no-ams/);
+  assert.equal(await notReady(h, "ASA"), null);
 });
