@@ -19,10 +19,6 @@ export const EISEN = [
   { key: "vulling", label: "Vulling", options: ["Standaard", "15%", "20%", "30%", "40%", "60%", "100%"] },
   { key: "kant", label: "Mooie kant", options: ["Maakt niet uit", "Boven", "Onder", "Voor", "Achter"] },
 ];
-/** What Brooks has to know before he picks this material. Only what the maker says; source: Polymaker's wiki and shop page of Fiberon ASA-CF08 (22 Dec 2026). */
-export const WEET = /** @type {Record<string, string>} */ ({
-  "ASA-CF08": "Bros en schurend. Alleen met een geharde nozzle. Polymaker raadt voorzichtigheid aan met de AMS: hang de rol liever op de losse spoelhouder. Vochtig geworden? Droog 6 uur op 90 °C. Lucht de ruimte.",
-});
 /** Layer heights of Bambu's own 0.4 presets: 0.16 Optimal and 0.24 Draft. Normal = the script's choice for the material. */
 const LAYER = /** @type {Record<string, string>} */ ({ Fijn: "0.16", Snel: "0.24" });
 

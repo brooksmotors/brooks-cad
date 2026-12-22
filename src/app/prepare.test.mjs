@@ -17,7 +17,7 @@ async function home(/** @type {string} */ body) {
 
 test("runs the fixed command and finds the new file; an unknown slot is said", { skip: process.platform === "darwin" }, async () => {
   const h = await home('echo "$2|$3|$#" > "$R/args"; echo x > "$R/ready/a-AMS-ONBEKEND-PROEF-PLA.gcode.3mf"');
-  assert.deepEqual(await preparePrint("/x/deur bak/a.3mf", h), { ok: true, file: "a-AMS-ONBEKEND-PROEF-PLA.gcode.3mf", slotKnown: false, material: "PLA", seconds: null, grams: null, dry: null });
+  assert.deepEqual(await preparePrint("/x/deur bak/a.3mf", h), { ok: true, file: "a-AMS-ONBEKEND-PROEF-PLA.gcode.3mf", slotKnown: false, material: "PLA", seconds: null, grams: null, guide: null, dry: null });
   assert.equal((await readFile(join(h, "projecten/bambu-tests/args"), "utf8")).trim(), "/x/deur bak/a.3mf|--proef|4");
 });
 test("a failing script, no new file and a missing script each say so, never ready", async () => {
@@ -30,7 +30,7 @@ const ASA = /** @type {import("./stage.mjs").Vast} */ ({ materiaal: "ASA", wande
 const SLICED = "Nozzle 260 | bed 100 | kamer 55 | drogen 70 °C / 7 u\\nAPP-KEUZES GECONTROLEERD";
 test("the fixed print: right command, time and grams read, drying said", { skip: process.platform === "darwin" }, async () => {
   const h = await home(`shift 2; echo "$*" > "$R/args"; printf '%b\\n' '${SLICED}'; echo x > "$R/ready/a-ECHT-ASA.gcode.3mf"; echo '{"tijd_s": 3600, "filamenten": [{"used_g": 12.4}]}' > "$R/ready/a-ECHT-ASA.verbruik.json"`);
-  assert.deepEqual(await preparePrint("/x/a.3mf", h, ASA), { ok: true, file: "a-ECHT-ASA.gcode.3mf", slotKnown: true, material: "ASA", seconds: 3600, grams: 12.4, dry: "70 °C / 7 u" });
+  assert.deepEqual(await preparePrint("/x/a.3mf", h, ASA), { ok: true, file: "a-ECHT-ASA.gcode.3mf", slotKnown: true, material: "ASA", seconds: 3600, grams: 12.4, guide: null, dry: "70 °C / 7 u" });
   assert.equal((await readFile(join(h, "projecten/bambu-tests/args"), "utf8")).trim(), `${h}/projecten/bambu-tests {"wall_loops":"4","sparse_infill_density":"40%"} /x/a.3mf --echt ASA --type buiten --offline --zichtvlak boven --no-open`);
 });
 test("a print that is not what was asked is never called ready; a missing spool and a full plate are named", { skip: process.platform === "darwin" }, async () => {
@@ -47,7 +47,9 @@ test("the choices in the slicer's words; leather is the one of finishes.json", a
   assert.deepEqual(LEATHER, JSON.parse(await readFile(new URL("../../print-quality/finishes.json", import.meta.url), "utf8")).leather.keys);
 });
 test("what is in the AMS: read by name, and not known is never the same as empty", { skip: process.platform === "darwin" }, async () => {
-  assert.deepEqual(await filamentIn(await home(`echo 'APP-FILAMENT {"in": ["ASA"], "los": ["TPU"]}'`)), { in: ["ASA"], los: ["TPU", "ASA-CF08"] });
+  assert.deepEqual(await filamentIn(await home(`echo 'APP-FILAMENT {"in": ["ASA"], "los": ["TPU"]}'`)), { in: ["ASA"], los: ["TPU", "ASA-CF08"], nozzle: {}, ams: null });
+  const soft = await filamentIn(await home(`echo 'APP-FILAMENT {"in": ["ASA"], "los": [], "nozzles": [{"kant": "rechts", "type": "HS00", "maat": 0.4}]}'`));
+  assert.deepEqual(Object.keys(soft?.nozzle ?? {}), ["ASA-CF08", "PPS-GF20"]); // plain filaments may go through stainless steel
   for (const body of ["exit 0", "exit 3", "echo 'APP-FILAMENT kapot'"]) assert.equal(await filamentIn(await home(body)), null);
   const r = await preparePrint("/x/a.3mf", await home("echo 'STOP PROEF PLA: PLA zit niet in de AMS. Laad een PLA-spoel.'; exit 2"));
   assert.equal(!r.ok && r.missing, "PLA");
@@ -66,6 +68,8 @@ class MCP:
     return spawnSync("python3", ["-c", code, d, "--filament"], { encoding: "utf8" }).stdout;
   };
   assert.match(await read(`return {"trays": [{"loaded": True, "tray_type": "ASA"}, {"loaded": False, "tray_type": "PLA"}, {"loaded": True, "tray_type": "??"}]}`), /^APP-FILAMENT \{"in": \["ASA"\], "los": \["TPU"\]\}\ndicht/);
+  const both = await read(`return {"trays": [{"loaded": True, "tray_type": "ASA"}]} if name == "get_printer_filaments" else {"raw": {"secret": "x", "device": {"nozzle": {"info": [{"id": 0, "type": "HS01", "diameter": 0.4}]}}, "ams": {"ams": [{"info": "10942023"}, {"info": "11942124"}]}}}`);
+  assert.match(both, /"nozzles": \[\{"kant": "rechts", "type": "HS01", "maat": 0.4\}\], "ams": \{"rechts": \["AMS 2 Pro"\], "links": \["AMS HT"\]\}/); assert.doesNotMatch(both, /secret/);
   assert.equal(await read(`return {"trays": []}`), "dicht\n");
   assert.equal(await read("sys.exit(2)"), "dicht\n");
 });

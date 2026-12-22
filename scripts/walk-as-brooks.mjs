@@ -5,7 +5,7 @@
 // Own fake world in a temp folder (never ~/projecten), no browser opens, nothing is sent to Kees, nothing is printed.
 // Usage (Linux): xvfb-run -a npm run walk     Out: work/walk/report.md + a picture per stop. Exit 1 = a stop is ROOD.
 // The human half (read every picture, the real door project on the Mac): docs/agents/walk-as-brooks.md
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, availableParallelism } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -34,7 +34,7 @@ function makeWorld() {
   const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, `#!/bin/sh
 [ "$4" = --filament ] && { cat "$3/ams" 2>/dev/null; exit 0; }
 sleep 2
-if [ "$1" = -c ]; then D="$3"; echo "$4" > "$D/keuzes"; N=ECHT-ASA; echo "Nozzle 260 | drogen 70 °C / 7 u"; echo "APP-KEUZES GECONTROLEERD"; else D="$(dirname "$1")"; N=AMS-ONBEKEND-PROEF-PLA; fi
+if [ "$1" = -c ]; then D="$3"; echo "$4" > "$D/keuzes"; N=ECHT-ASA; case "$*" in *"--echt ASA-CF08"*) N=AMS-ONBEKEND-ECHT-ASA-CF08;; esac; echo "Nozzle 260 | drogen 70 °C / 7 u"; echo "APP-KEUZES GECONTROLEERD"; else D="$(dirname "$1")"; N=AMS-ONBEKEND-PROEF-PLA; fi
 [ -e "$D/kapot" ] && exit 3
 echo x > "$D/ready/deurbak-$N.gcode.3mf"; echo '{"tijd_s": 4500, "filamenten": [{"used_g": 12.4}]}' > "$D/ready/deurbak-$N.verbruik.json"
 `); chmodSync(path.join(world, py), 0o755);
@@ -195,7 +195,7 @@ session("weg", PRINTER.off, MAC, async ({ w, app, world, put, stop, tap, did, me
   await tap("Ja, past"); await stop("11-echte-print", /echte print/, { text: /Kies eerst het materiaal/ });
   await did("zonder materiaal gaat er niets naar Bambu Studio", () => w.getByRole("button", { name: "Zet in Bambu Studio" }).isDisabled());
   await w.getByLabel("Materiaal").selectOption("ASA"); await w.getByLabel("Aantal").selectOption("2"); await w.getByText("Meer instellingen").click(); await w.getByLabel("Wanden").selectOption("4"); await w.getByLabel("Vulling").selectOption("40%"); await stop("12-instellingen", /proef in ASA/, { text: /nog niet gepast in ASA[\s\S]*Eén stuk in ASA/ });
-  await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("12a-asa-cf08", /ASA-CF08 kan nog niet/, { text: /printprofiel van de maker[\s\S]*losse spoelhouder/ });
+  await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("12a-asa-cf08", /ASA-CF08 kan nog niet/, { text: /printprofiel van de maker/ });
   await did("zonder het profiel van de maker gaat er niets naar Bambu Studio", () => w.getByRole("button", { name: "Zet proef in Bambu Studio" }).isDisabled()); await w.getByLabel("Materiaal").selectOption("ASA"); await w.waitForTimeout(400);
   rmSync(path.join(world, "projecten/bambu-tests/kapot")); await tap("Zet proef in Bambu Studio"); await did("de pasproef in ASA staat klaar", async () => /Staat klaar in Bambu Studio \(ASA\)/.test(await w.evaluate(() => document.body.innerText)));
   await did("de pasproef is één stuk", async () => readFileSync(path.join(world, "projecten/bambu-tests/keuzes"), "utf8").trim() === '{"wall_loops":"4","sparse_infill_density":"40%"}'); await stop("12c-pasproef", /proef in ASA/, { text: /Past hij in ASA/ });
@@ -222,13 +222,13 @@ for (const [k, want] of [["off", /staat uit/], ["idle", /Klaar om te printen/], 
     await menu("printer"); await stop("1", want);
     if (k !== "off") return;
     await w.getByRole("button", { name: "AMS 2 Pro vak 1: spoel wijzigen" }).click(); await stop("2-vak-kiezen", want);
-    await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("spool-2"); await stop("3-spoel-gekozen", want, { text: /Test ASA rood/ });
-    await w.getByText(/Alle spoelen/).click(); await tap("Nr 2 · Test ASA rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Nr 2 · Test ASA rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
+    await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("spool-2"); await stop("3-spoel-gekozen", want, { text: /ASA · Test rood/ });
+    await w.getByText(/Alle spoelen/).click(); await tap("Nr 2 · ASA · Test rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Nr 2 · ASA · Test rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
   });
 session("printer-timeout", { state: "error", nozzle: null, bed: null, job: { error: "Printer connection timed out. Check the printer and the local network." }, units: [] }, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /staat uit/); }); // as the Mac really answered on 22 Dec
 session("printer-stil", null, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /Geen antwoord/); }); // the read gives nothing at all
 // The new roll: QR, two photos from the "phone", check, save; then it stands in the list.
-session("rol", PRINTER.off, MAC, async ({ w, stop, tap, did, menu }) => {
+session("rol", PRINTER.off, MAC, async ({ app, w, stop, tap, did, menu }) => {
   await menu("printer"); await stop("1", /staat uit/, { text: /Rol toevoegen/ });
   await w.evaluate(() => { const start = window.cad.roll.start; window.walkRoll = null; window.cad.roll.start = async () => (window.walkRoll = await start()); }).catch(() => {});
   await tap("Rol toevoegen"); await stop("2-qr", /staat uit/, { text: /Scan met de camera/, noButton: true });
@@ -240,8 +240,13 @@ session("rol", PRINTER.off, MAC, async ({ w, stop, tap, did, menu }) => {
   await did("het controlescherm komt", async () => w.getByRole("button", { name: "Bewaar de rol" }).isVisible());
   await stop("3-controle", /staat uit/, { text: /Kijk het na/ });
   await tap("Bewaar de rol"); await did("de rol staat erin", async () => /Spoel 3 staat erin/.test(await w.evaluate(() => document.body.innerText)));
-  await stop("4-bewaard", /staat uit/, { text: /naar de Zebra/, noButton: true });
-  await tap("Klaar"); await did("de lijst staat open met de nieuwe rol", () => w.getByText(/Nr 3 · Polymaker/).first().isVisible()); await stop("5-in-de-lijst", /staat uit/, { text: /Nr 3 · Polymaker Fiberon PPS-GF20 Grey/ });
+  await stop("4-bewaard", /staat uit/, { text: /naar de Zebra[\s\S]*Zo laad je PPS-GF20[\s\S]*geharde nozzle/, noButton: true });
+  await tap("Klaar"); await did("de lijst staat open met de nieuwe rol", () => w.getByText(/Nr 3 · PPS-GF20/).first().isVisible()); await stop("5-in-de-lijst", /staat uit/, { text: /Nr 3 · PPS-GF20 · Grey/ });
+  // a filament for the loose holder, put in an AMS slot: said before it is stored
+  const stock = await app.evaluate(() => process.env.BROOKS_APP_URL); await fetch(stock, { method: "POST", body: JSON.stringify({ action: "add", brand: "Polymaker", material: "ASA-CF08", colour: "Sand", weightG: 500 }) });
+  await w.waitForTimeout(5200); // the app keeps one stock read for 5 s
+  await menu("home"); await menu("printer"); await w.getByText("Alle spoelen (4)").waitFor({ timeout: 8000 }); await w.getByRole("button", { name: "AMS 2 Pro vak 1: spoel wijzigen" }).click(); await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption({ label: (await w.getByLabel("Spoel in AMS 2 Pro vak 1").locator("option").allTextContents()).find((x) => /ASA-CF08/.test(x)) });
+  await did("ASA-CF08 in de AMS: eerst een waarschuwing", async () => /ASA-CF08 hoort op de losse spoelhouder/.test(await w.evaluate(() => document.body.innerText)) && w.evaluate(() => { const b = [...document.querySelectorAll(".slot-menu button")].find((x) => x.textContent === "Toch in dit vak"); return b.getBoundingClientRect().bottom <= innerHeight; })); await stop("6-niet-in-ams", /staat uit/);
 });
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });
@@ -286,7 +291,7 @@ session("scroll", PRINTER.idle, SMALL, async ({ app, w, menu, did, put }) => {
 });
 // The filament is not in the printer (Brooks 22 Dec: "geef het wat duidelijker aan"): said before he presses, with what to do, and it lets go once it is in.
 session("filament", PRINTER.idle, MAC, async ({ world, w, menu, put, stop, tap, did }) => {
-  const ams = (list) => put("projecten/bambu-tests/ams", `APP-FILAMENT ${JSON.stringify({ in: list, los: ["TPU"] })}\n`), off = (n) => w.getByRole("button", { name: n, exact: true }).isDisabled();
+  const ams = (list, more = {}) => put("projecten/bambu-tests/ams", `APP-FILAMENT ${JSON.stringify({ in: list, los: ["TPU"], ...more })}\n`), off = (n) => w.getByRole("button", { name: n, exact: true }).isDisabled();
   put("projecten/cad-proefstuk/.brooks-cad/project.json", { name: "Proefstuk", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["proefstuk.3mf"], photo: [], drawing: [], settings: [] } }] }); put("projecten/cad-proefstuk/.brooks-cad/v1/proefstuk.3mf", boxMf());
   ams(["ASA"]); await menu("chat"); await w.waitForTimeout(300); await menu("home"); await w.waitForTimeout(800); await w.getByRole("button", { name: /Proefstuk/ }).first().click();
   await did("zonder PLA staat de knop uit", async () => off("Eerst PLA laden")); await stop("1-geen-pla", /Doe eerst PLA in de printer/, { text: /geen PLA in de AMS[\s\S]*Leg een rol PLA in een vrij vak/ });
@@ -295,9 +300,18 @@ session("filament", PRINTER.idle, MAC, async ({ world, w, menu, put, stop, tap, 
   ams(["ASA", "PLA"]); await tap("Ik heb PLA geladen"); await did("PLA geladen: de knop gaat aan", async () => !(await off("Zet in Bambu Studio"))); await stop("3-geladen", /proefprint/);
   ams(["PLA"]); await w.waitForTimeout(200); await w.getByRole("tab", { name: "Echte print" }).click(); await w.getByLabel("Materiaal").selectOption("PETG"); await did("de echte print noemt zijn eigen materiaal", async () => off("Eerst PETG laden")); await stop("4-geen-petg", /Doe eerst PETG in de printer/, { text: /Je koos PETG/ });
   await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("5-losse-spoel", /ASA-CF08 kan nog niet/); // never through the AMS: no word about loading it there
+  // the manual stands with the button the moment the material needs it (Brooks 22 Dec), and Bambu Studio is told: the loose spool, no AMS slot
+  put("projecten/bambu-tests/materials.json", { "ASA-CF08": { filament_profile: "x" } }); await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: /Proefstuk/ }).first().click(); await w.waitForTimeout(500); await w.getByRole("tab", { name: "Echte print" }).click();
+  await stop("5b-handleiding", /proef in ASA-CF08/, { text: /Zo print je met ASA-CF08[\s\S]*AMS HT: 85 °C, 12 uur[\s\S]*bovenste spoelhouder[\s\S]*lijmstift/ });
+  await tap("Zet proef in Bambu Studio"); await did("na het klaarzetten: de losse spoel, geen AMS-vak", async () => { const t = await w.evaluate(() => document.body.innerText); return /losse spoel met ASA-CF08, dan pas Print/.test(t) && !/AMS-vak/.test(t); }); await stop("5c-klaargezet", /proef in ASA-CF08/);
+  // the nozzle is read from the printer: a wrong one stops him with the reason, the right one lets go
+  const nozzle = (type) => ams(["PLA"], { nozzles: [{ kant: "rechts", type, maat: 0.4 }], ams: { rechts: ["AMS 2 Pro"], links: ["AMS HT"] } });
+  nozzle("HS00"); await menu("home"); await w.getByRole("button", { name: /Proefstuk/ }).first().click(); await w.waitForTimeout(500); await w.evaluate(() => window.__pjLook(true)); await w.getByRole("tab", { name: "Echte print" }).click();
+  await did("verkeerde nozzle: de knop staat uit", async () => off("Eerst een andere nozzle")); await stop("5d-nozzle", /Eerst een andere nozzle/, { text: /roestvrij staal[\s\S]*slang van de AMS 2 Pro uit de bovenste ingang/ });
+  nozzle("HS01"); await tap("Ik heb de nozzle gewisseld"); await did("goede nozzle: de knop gaat aan", async () => !(await off("Zet proef in Bambu Studio")));
   // the drawing on paper (Brooks 22 Dec): a button as soon as there is a PDF; it goes out at its real size, the sheet he chose
   put("projecten/cad-proefstuk/.brooks-cad/v1/tekening-1op1.pdf", "%PDF-1.4 /Type /Page /Type /Page "); await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Proefstuk/i }).first().click(); await w.waitForTimeout(700);
-  await w.getByLabel("Welk blad").selectOption("Blad 2"); await tap("Print op ware grootte"); await did("de tekening gaat op 100% naar de printer", async () => /-d HP_OfficeJet -n 1 -P 2 .*print-scaling=none.*tekening-1op1\.pdf/.test(readFileSync(path.join(world, "lp-args"), "utf8"))); await stop("6-tekening", /proefprint/, { text: /Verstuurd naar HP OfficeJet/ });
+  await w.getByLabel("Welk blad").selectOption("Blad 2"); await tap("Print op ware grootte"); await did("de tekening gaat op 100% naar de printer", async () => existsSync(path.join(world, "lp-args")) && /-d HP_OfficeJet -n 1 -P 2 .*print-scaling=none.*tekening-1op1\.pdf/.test(readFileSync(path.join(world, "lp-args"), "utf8"))); await stop("6-tekening", /proefprint/, { text: /Verstuurd naar HP OfficeJet/ });
 });
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])

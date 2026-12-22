@@ -98,11 +98,13 @@ async function viewProject() {
   // The material this print needs, when the printer says it is not in it: said before he presses, not after.
   const needs = () => (isReal() ? chosen() : "PLA");
   const absent = () => { const m = needs(), r = inside.r; return m && r && !r.in.includes(m) && !r.los.includes(m) ? m : null; };
+  // The nozzle in the printer cannot do this material (read from the printer): said before he presses, with why.
+  const wrongNozzle = () => { const m = needs(), n = inside.r?.nozzle; return (m && n && (n[m] ?? n[""])) || null; };
   // Look again when the last look is old (or he says he loaded it). The page is only drawn again when the answer changed, and never while he types what was wrong.
   const look = async (now) => {
-    if (view.step < 2 || prep?.busy || (!now && Date.now() - inside.at < (absent() ? 5_000 : 60_000))) return;
-    const was = absent(); await lookInside();
-    if (here() && (now || !misfit) && was !== absent()) draw(); else window.__pjStatus?.();
+    if (view.step < 2 || prep?.busy || (!now && Date.now() - inside.at < (absent() || wrongNozzle() ? 5_000 : 60_000))) return;
+    const seen = () => `${absent()} ${wrongNozzle()} ${JSON.stringify(inside.r?.ams ?? null)}`, was = seen(); await lookInside();
+    if (here() && (now || !misfit) && was !== seen()) draw(); else window.__pjStatus?.();
   };
   const pickFile = async (f) => { if (!prep?.busy) prep = null; picked3mf = null; asking = false; await saveStage({ kies: { ...f, model: view.model } }); draw(); };
 
@@ -140,7 +142,7 @@ async function viewProject() {
         if (job.result.kees) { prep = null; if (here()) byKees(kind); }
         window.__pjPrep?.();
       });
-      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)) || (kind !== "bewaard" && !!absent()); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : cls.includes("primary") && absent() ? `Eerst ${absent()} laden` : label; });
+      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)) || (kind !== "bewaard" && (!!absent() || !!wrongNozzle())); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : cls.includes("primary") && wrongNozzle() ? "Eerst een andere nozzle" : cls.includes("primary") && absent() ? `Eerst ${absent()} laden` : label; });
       return b;
     };
     const sayPrep = () => {
@@ -149,7 +151,7 @@ async function viewProject() {
       if (!r.ok) { say(`${r.error} Probeer het nog eens, of laat Kees kijken.`); const kind = prep.kind; note.append(btn("Vraag Kees", "btn btn-ghost btn-sm", () => { prep = null; note.hidden = true; byKees(kind); })); return; }
       const min = r.seconds ? Math.round(r.seconds / 60) : 0, time = min >= 60 ? `${Math.floor(min / 60)} u ${min % 60} min` : min ? `${min} min` : "";
       const facts = [time && `Duurt ongeveer ${time}`, r.grams && `${Math.round(r.grams)} g filament`].filter(Boolean).join(", ");
-      say([`Staat klaar in Bambu Studio (${r.material}).`, r.dry && `Droog het filament eerst: ${r.dry}.`, r.slotKnown ? "Kijk het na en druk daar op Print." : `Het AMS-vak is nog onbekend: kies daar eerst het vak met ${r.material}, dan pas Print.`, facts && `${facts}.`].filter(Boolean).join(" "));
+      say([`Staat klaar in Bambu Studio (${r.material}).`, r.dry && !r.guide?.loose && `Droog het filament eerst: ${r.dry}.`, r.guide?.loose ? `Kies daar eerst de losse spoel met ${r.material}, dan pas Print.` : r.slotKnown ? "Kijk het na en druk daar op Print." : `Het AMS-vak is nog onbekend: kies daar eerst het vak met ${r.material}, dan pas Print.`, facts && `${facts}.`].filter(Boolean).join(" "));
     };
     window.__pjStatus = () => painters.forEach((f) => f());
     window.__pjPrep = async () => { if (!c.isConnected) return; await reload(); draw(); }; // a print that worked is now the saved one
@@ -176,13 +178,18 @@ async function viewProject() {
       if (echt && view.nietKlaar) text.textContent = view.nietKlaar;
       else if (first) text.textContent = `Deze maat is nog niet gepast in ${m}. Elk materiaal krimpt anders, dus print eerst één stuk.`;
       const gone = view.nietKlaar && echt ? null : absent();
+      const guide = echt && !view.nietKlaar ? (prep?.cwd === cwd && prep.result?.material === m && prep.result.guide) || view.guide : null; // the sliced print knows its nozzle
       if (gone) {
         if (view.step < 4) title.textContent = `Doe eerst ${gone} in de printer.`;
         text.textContent = echt ? `Je koos ${gone}, maar dat zit nu niet in de AMS. Daarom kan deze print nog niet klaargezet worden.` : "Een proefprint is altijd in PLA, en er zit nu geen PLA in de AMS. Daarom kan hij nog niet klaargezet worden.";
       }
+      const nozzle = view.nietKlaar && echt ? null : wrongNozzle();
+      if (nozzle) { if (view.step < 4) title.textContent = "Eerst een andere nozzle."; text.textContent = nozzle; }
       go.append(prepBtn(first ? "Zet proef in Bambu Studio" : "Zet in Bambu Studio", first ? "pas" : echt ? "vast" : "proef"),
-        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...(gone ? [] : offHint()));
-      if (gone) go.append(loadBox(gone));
+        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...(gone || guide?.loose ? [] : offHint()));
+      if (nozzle) { const again = btn("Ik heb de nozzle gewisseld", "btn btn-ghost btn-sm", async () => { again.disabled = true; again.textContent = "Even kijken…"; await look(true); if (again.isConnected) { again.disabled = false; again.textContent = "Ik heb de nozzle gewisseld"; } }); go.append(again); }
+      else if (gone) go.append(loadBox(gone));
+      if (guide) go.append(window.brooksGuide(guide, { open: first, ams: inside.r?.ams }));
       if (first && !view.nietKlaar) {
         const o = view.echt.older;
         if (o) { const p = el("p", "pj-change", `Versie ${lab(o.v)} paste al in ${m}. `); p.append(btn(`Neem versie ${lab(o.v)}`, "btn btn-ghost btn-sm", () => pickFile(o))); go.append(p); }
@@ -394,7 +401,6 @@ async function viewProject() {
     const c = el("div", "pj-card"); host.append(c);
     if (view.files.length > 1) fileRow(c);
     rows(view.eisen.filter((e) => e.main), c);
-    if (view.weet) c.append(el("p", "pj-hint", view.weet));
     const d = el("details", "pj-fold"); d.open = settingsOpen; const sum = el("summary", "", "Meer instellingen"); sum.onclick = () => { settingsOpen = !d.open; };
     d.append(sum); rows(view.eisen.filter((e) => !e.main), d); c.append(d);
   }
