@@ -15,25 +15,37 @@ export const EISEN = [
   { key: "kleur", label: "Kleur", options: ["Zwart", "Wit", "Grijs", "Kleur van foto"] },
   { key: "afwerking", label: "Afwerking", options: ["Glad", "Lederlook", "Afbakken in de oven", "Kees adviseert"] },
   { key: "sterkte", label: "Sterkte", options: ["Decoratief", "Normaal", "Draagt gewicht"] },
+  { key: "wanden", label: "Wanden", options: ["Kees kiest", "2", "3", "4", "5", "6"] },
+  { key: "vulling", label: "Vulling", options: ["Kees kiest", "15%", "20%", "30%", "40%", "60%", "100%"] },
+  { key: "kant", label: "Mooie kant", options: ["Maakt niet uit", "Boven", "Onder", "Voor", "Achter"] },
   { key: "besparen", label: "Filament besparen", options: ["Uit", "Aan"] },
 ];
 
+/** The settings of a real print the app can prepare without Kees (prepare.mjs).
+ * @typedef {{ materiaal: string, wanden: number, vulling: number, kant: string | null, type: "buiten" | "warm" | "functioneel" }} Vast */
+/** The last real print that was prepared: exactly this file with exactly these choices, to do again later.
+ * @typedef {{ v: number, file: string, eisen: Record<string, string> }} Bewaard */
 /** proef = the version whose test print fitted; released = the version that was printed well. */
-/** @typedef {{ eisen: Record<string, string>, kg: string, proef: number | null, released: number | null }} Stage */
+/** @typedef {{ eisen: Record<string, string>, kg: string, proef: number | null, released: number | null, bewaard: Bewaard | null }} Stage */
 
-export const emptyStage = () => /** @type {Stage} */ ({ eisen: {}, kg: "", proef: null, released: null });
+export const emptyStage = () => /** @type {Stage} */ ({ eisen: {}, kg: "", proef: null, released: null, bewaard: null });
+
+const cleanEisen = (/** @type {any} */ raw) => {
+  /** @type {Record<string, string>} */ const out = {};
+  for (const e of EISEN) if (typeof raw?.[e.key] === "string" && e.options.includes(raw[e.key])) out[e.key] = raw[e.key];
+  return out;
+};
 
 export function clean(/** @type {any} */ raw) {
   const s = emptyStage();
   if (!raw || typeof raw !== "object") return s;
-  for (const e of EISEN) {
-    const v = raw.eisen?.[e.key];
-    if (typeof v === "string" && e.options.includes(v)) s.eisen[e.key] = v;
-  }
+  s.eisen = cleanEisen(raw.eisen);
   s.kg = typeof raw.kg === "string" ? raw.kg.replace(/[^0-9.,]/g, "").slice(0, 6) : "";
   const version = (/** @type {any} */ v) => (Number.isInteger(v) && v > 0 ? v : null);
   s.proef = version(raw.proef);
   s.released = version(raw.released);
+  const b = raw.bewaard, eisen = cleanEisen(b?.eisen);
+  if (version(b?.v) && typeof b.file === "string" && /^[^/\\]+\.3mf$/i.test(b.file) && vast(eisen)) s.bewaard = { v: b.v, file: b.file, eisen };
   return s;
 }
 
@@ -73,3 +85,15 @@ export const stepTitle = (/** @type {number} */ step) => ["Ontwerp in Claude", "
 export function eisenLines(/** @type {Stage} */ stage) {
   return EISEN.filter((e) => stage.eisen[e.key]).map((e) => `- ${e.label}: ${stage.eisen[e.key]}${e.key === "sterkte" && stage.kg ? ` (belasting ${stage.kg} kg)` : ""}`);
 }
+
+/** The fixed settings in these choices, or null when something is still open (then Kees chooses). @returns {Vast | null} */
+export function vast(/** @type {Record<string, string>} */ eisen) {
+  const wanden = Number(eisen.wanden), vulling = Number(eisen.vulling?.replace("%", ""));
+  if (!eisen.materiaal || eisen.materiaal === "Kees adviseert" || !wanden || !vulling) return null;
+  const kant = eisen.kant && eisen.kant !== "Maakt niet uit" ? eisen.kant.toLowerCase() : null;
+  const type = /warm/i.test(eisen.gebruik ?? "") ? "warm" : /^buiten/i.test(eisen.gebruik ?? "") ? "buiten" : "functioneel";
+  return { materiaal: eisen.materiaal, wanden, vulling, kant, type };
+}
+
+/** The same in words, as Brooks reads it. */
+export const vastLine = (/** @type {Vast} */ v) => `${v.materiaal}, ${v.wanden} wanden, ${v.vulling}% vulling${v.kant ? `, mooie kant ${v.kant}` : ""}`;

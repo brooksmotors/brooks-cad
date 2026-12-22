@@ -30,7 +30,12 @@ function makeWorld() {
   for (const s of [{ sku: "T-PLA", name: "Test PLA zwart", material: "PLA", color: "#1a1a1a" }, { sku: "T-ASA", name: "Test ASA rood", material: "ASA", color: "#b3261e" }]) put(`projecten/brooks-cad/filament-labels/spools/${s.sku}.json`, s);
   // a stand-in for the slicer: the app really runs it, it only writes a file
   put("projecten/bambu-tests/prepare_print.py", ""); put("projecten/bambu-tests/ready/oud.txt", "");
-  const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, '#!/bin/sh\nsleep 2\n[ -e "$(dirname "$1")/kapot" ] && exit 3\necho x > "$(dirname "$1")/ready/deurbak-AMS-ONBEKEND-PROEF-PLA.gcode.3mf"\n'); chmodSync(path.join(world, py), 0o755);
+  const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, `#!/bin/sh
+sleep 2
+if [ "$1" = -c ]; then D="$3"; N=ECHT-ASA; echo "Nozzle 260 | drogen 70 °C / 7 u"; echo "Keuzes (buiten), gecontroleerd in de slice: wanden $4, infill $5%, laag 0.2"; else D="$(dirname "$1")"; N=AMS-ONBEKEND-PROEF-PLA; fi
+[ -e "$D/kapot" ] && exit 3
+echo x > "$D/ready/deurbak-$N.gcode.3mf"; echo '{"tijd_s": 4500, "filamenten": [{"used_g": 12.4}]}' > "$D/ready/deurbak-$N.verbruik.json"
+`); chmodSync(path.join(world, py), 0o755);
   return { world, put };
 }
 const units = [{ name: "AMS HT", slots: [{ slot: "HT-A", material: "PPS", color: "#333333", remain: 80 }] }, { name: "AMS 2 Pro", slots: [["PETG", "#f4f4f4", 60], ["ASA", "#1a1a1a", 35], [null, null, null], ["PLA", "#b3261e", 90]].map(([material, color, remain], i) => ({ slot: `A${i + 1}`, material, color, remain })) }];
@@ -128,14 +133,14 @@ async function runSession(name, printer, size, run, dark = false) {
   };
   const did = async (what, check) => { let ok = false; for (let i = 0; i < 20 && !(ok = await check()); i++) await w.waitForTimeout(150); if (!ok) { red++; rows.push(`| ${name} | ${what} | - | ROOD: gebeurde niet | - |`); console.log("ROOD ", name, what); } };
   const tap = (n, exact = true) => w.getByRole("button", { name: n, exact }).first().click({ timeout: 5000 });
-  try { await w.locator("#panel .pj-head").first().waitFor({ timeout: 15000 }); await run({ w, app, put, stop, tap, did, round, menu: (v) => w.locator(`.strip-row[data-view="${v}"]`).click({ timeout: 5000 }) }); }
+  try { await w.locator("#panel .pj-head").first().waitFor({ timeout: 15000 }); await run({ w, app, world, put, stop, tap, did, round, menu: (v) => w.locator(`.strip-row[data-view="${v}"]`).click({ timeout: 5000 }) }); }
   catch (e) { red++; rows.push(`| ${name} | vastgelopen | - | ROOD: ${e.message.replace(/\s+/g, " ").slice(0, 400)} | - |`); console.log("ROOD ", name, "vastgelopen:", e.message.slice(0, 300)); await w.screenshot({ path: path.join(OUT, `${name}-vast.png`) }).catch(() => {}); }
   await app.close(); rmSync(world, { recursive: true, force: true });
 }
 const MAC = { width: 1280, height: 800 }, SMALL = { width: 800, height: 520 };
 
 // 1. The whole road with the printer off, as it is on an evening: idea -> Claude -> fetch -> test print -> does not fit -> new version -> real print -> done
-session("weg", PRINTER.off, MAC, async ({ w, app, put, stop, tap, did, menu }) => {
+session("weg", PRINTER.off, MAC, async ({ w, app, world, put, stop, tap, did, menu }) => {
   await stop("01-begin", /Alles is klaar/);
   await tap("Nieuw project"); await w.getByLabel("Naam van het nieuwe project").fill("Deurbak steunbeugel"); await tap("Maak project");
   await stop("02-ontwerpen", /Ontwerp eerst in Claude/);
@@ -158,11 +163,14 @@ session("weg", PRINTER.off, MAC, async ({ w, app, put, stop, tap, did, menu }) =
   await tap("Nee"); await w.getByLabel("Wat klopte niet aan de print").fill("gat te krap"); await tap("Kopieer en ga naar Claude"); await stop("09-past-niet", /proefprint/, { text: /Gekopieerd/ });
   put("Downloads/deurbak-2.3mf", boxMf(24)); await tap("Haal nieuwe versie op"); await w.waitForTimeout(1500); await stop("10-nieuwe-versie", /proefprint/);
   await tap("Ja, past"); await stop("11-echte-print", /echte print/);
-  await w.getByText("Instellingen voor de print").click(); await w.getByLabel("Materiaal").selectOption("ASA"); await stop("12-instellingen", /echte print/, { text: /ASA/ });
-  await w.getByText("Meer: bestanden en foto's").click(); await stop("13-bestanden", /echte print/);
+  await w.getByText("Instellingen voor de print").click(); await w.getByLabel("Materiaal").selectOption("ASA"); await w.getByLabel("Wanden").selectOption("4"); await w.getByLabel("Vulling").selectOption("40%"); await stop("12-instellingen", /echte print/, { text: /ASA, 4 wanden, 40% vulling/ });
+  rmSync(path.join(world, "projecten/bambu-tests/kapot")); await tap("Echte print klaarzetten"); await did("de echte print staat klaar", async () => /Staat klaar in Bambu Studio \(ASA\)[\s\S]*Droog het filament eerst[\s\S]*1 u 15 min, 12 g/.test(await w.evaluate(() => document.body.innerText))); await stop("12b-echt-klaar", /echte print/);
+  await w.getByText("Instellingen voor de print").click(); await w.getByText("Meer: bestanden en foto's").click(); await stop("13-bestanden", /echte print/);
   await menu("home"); await stop("14-verder-waar-je-was", /Deurbak/);
   await tap("Verder met Deurbak steunbeugel"); await stop("15-terug-in-project", /echte print/);
   await tap("Ja, klaar"); await stop("16-klaar", /Klaar/);
+  await tap("Opnieuw klaarzetten"); await did("later opnieuw: dezelfde print", async () => /Staat klaar in Bambu Studio \(ASA\)/.test(await w.evaluate(() => document.body.innerText))); await stop("16b-opnieuw", /Klaar/);
+  await tap("Verder in Claude"); await did("alles gaat mee naar Claude", async () => /Deurbak steunbeugel[\s\S]*ASA, 4 wanden, 40% vulling/.test(await app.evaluate(({ clipboard }) => clipboard.readText()))); await stop("16c-verder-in-claude", /Klaar/, { text: /Plak het in Claude/ });
   await menu("chat"); await stop("17-chat", null, { noHead: true, noButton: true });
   await tap("Naar het project"); await stop("18-van-chat-naar-project", /Klaar/);
   await w.locator("#back").click(); await stop("19-terug", null, { noHead: true, noButton: true });
