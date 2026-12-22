@@ -74,21 +74,27 @@
     sel.value = slotMap[slotId] ?? "";
     const msg = el("p", "hint", ""); msg.hidden = true;
     const apply = async (key) => { const r = await window.cad.slotsSet(slotId, key); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } closeMenu(); show(document.body.dataset.view, { keep: true }); };
-    sel.onchange = () => apply(sel.value);
+    // A filament for the loose spool holder does not belong in the AMS: said here, before it is in the slot (Brooks 22 Dec).
+    const anyway = el("button", "btn btn-ghost btn-sm", "Toch in dit vak"); anyway.type = "button"; anyway.hidden = true;
+    const choose = async (key) => {
+      const sp = spools.find((x) => spoolKey(x) === key), g = sp && await window.cad.guideFor(spoolName(sp));
+      msg.hidden = anyway.hidden = !g?.loose; if (!g?.loose) return apply(key);
+      msg.textContent = `${g.key} hoort op de losse spoelhouder achter op de printer, niet in de AMS.`; anyway.onclick = () => apply(key); place();
+    };
+    sel.onchange = () => choose(sel.value);
     const num = el("input", "field"); num.placeholder = "Spoelnummer"; num.setAttribute("aria-label", "Spoelnummer"); num.inputMode = "text";
     num.onkeydown = (e) => {
       if (e.key !== "Enter" || !num.value.trim()) return;
       const q = num.value.trim().toLowerCase();
       const hit = spools.find((sp) => [sp.number, sp.nummer, sp.sku, sp.name].some((v) => v != null && String(v).toLowerCase() === q));
-      if (hit) apply(spoolKey(hit)); else { msg.hidden = false; msg.textContent = "Geen spoel met dit nummer. Kies hierboven uit de lijst of scan het label."; }
+      if (hit) choose(spoolKey(hit)); else { msg.hidden = false; msg.textContent = "Geen spoel met dit nummer. Kies hierboven uit de lijst of scan het label."; }
     };
     const fp = filePick("Label fotograferen", "image/*", `Foto van het label van ${title}`);
     fp.input.onchange = () => { const f = fp.input.files[0]; if (!f) return; closeMenu(); askKees(`Lees dit filamentlabel en zeg wat het is (merk, materiaal, kleur, nummer): ${window.cad.pathOf(f)}. Het gaat in ${title}.`, `Welk filament is dit? Het gaat in ${title}.`); };
-    const body = el("div", "stack slot-menu-body"); body.append(sel, num, msg, fp);
+    const body = el("div", "stack slot-menu-body"); body.append(sel, num, msg, anyway, fp);
     menu.append(body);
-    const r = anchor.getBoundingClientRect();
-    menu.style.setProperty("left", Math.max(8, Math.min(r.left, innerWidth - 300)) + "px"); menu.style.setProperty("top", r.bottom + 8 + "px");
-    document.body.append(menu);
+    const r = anchor.getBoundingClientRect(), place = () => menu?.style.setProperty("top", Math.max(8, Math.min(r.bottom + 8, innerHeight - menu.offsetHeight - 8)) + "px"); // never past the edge of the window
+    menu.style.setProperty("left", Math.max(8, Math.min(r.left, innerWidth - 300)) + "px"); document.body.append(menu); place();
     sel.focus();
   }
 

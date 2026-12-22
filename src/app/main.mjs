@@ -11,6 +11,7 @@ import { parseStatus, STATUS_PROMPT } from "./status.mjs";
 import { parseGrams } from "./spools.mjs";
 import { appSlot, asSpools, pair, spoolNumber, stock } from "./brooks-link.mjs";
 import { greyOf, readBarcode } from "./barcode.mjs";
+import { guideFor } from "./load-guide.mjs";
 import { kindOf, LABEL_PROMPT, parseLabel } from "./roll.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
@@ -184,6 +185,7 @@ ipcMain.handle("roll:start", async () => {
   rollPhone = server;
   return { ok: true, qr: server.url ? await QRCode.toDataURL(server.url, { margin: 1, width: 260 }) : null, ...(process.env.BROOKS_APP_URL ? { url: server.url } : {}) };
 });
+ipcMain.handle("guide:for", (_e, name) => guideFor(String(name ?? "")));
 ipcMain.handle("roll:stop", () => stopRoll());
 ipcMain.handle("roll:save", (_e, o) => writeStock({ ...o, action: "add" }));
 app.on("before-quit", stopRoll);
@@ -341,7 +343,7 @@ ipcMain.handle("stage:view", async (_e, p) => {
   const files = ST.printFiles(pr.versions), echt = ST.fileFor(pr.versions, stage, nu?.materiaal ?? ""), proef = ST.fileFor(pr.versions, stage, "PLA");
   // the saved print only counts while its file is still there
   const bewaard = b && oud && files.some((x) => x.v === b.v && x.file === b.file) ? { v: b.v, line: ST.vastLine(oud), same: b.v === echt.pick?.v && b.file === echt.pick.file && !!nu && ST.vastLine(nu) === ST.vastLine(oud) } : null;
-  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step), files, echt, proef, weet: ST.WEET[nu?.materiaal ?? ""] ?? null, nietKlaar: await notReady(homedir(), nu?.materiaal) };
+  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step), files, echt, proef, guide: guideFor(nu?.materiaal), nietKlaar: await notReady(homedir(), nu?.materiaal) };
 });
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.

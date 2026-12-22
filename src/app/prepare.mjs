@@ -5,6 +5,7 @@
 import { spawn } from "node:child_process";
 import { access, readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { GUIDES, guideFor, nozzleProblem } from "./load-guide.mjs";
 
 /** Runs a program without a shell. Its output may name the printer: it is only searched for the known lines below, never shown or kept. */
 const run = (/** @type {string} */ bin, /** @type {string[]} */ args, /** @type {{ env?: NodeJS.ProcessEnv, maxMs?: number }} */ o = {}) =>
@@ -34,18 +35,21 @@ export async function notReady(/** @type {string} */ home, /** @type {string | u
 
 /** What is in the AMS now, read straight from the printer (no Kees, no tokens): the materials in it and those that never go through it.
  * null = not known (printer off, script missing): then nothing is blocked.
- * @returns {Promise<{ in: string[], los: string[] } | null>} */
+ * nozzle = per material why the nozzle in the printer cannot do it ("" = the rest); ams = which units feed each side.
+ * @returns {Promise<{ in: string[], los: string[], nozzle: Record<string, string>, ams: Record<string, string[]> | null } | null>} */
 export async function filamentIn(/** @type {string} */ home) {
   const root = join(home, "projecten"), python = join(root, "brooks-cad", "filament-labels", ".venv", "bin", "python");
   const env = { ...process.env, PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? "/usr/bin:/bin"}` };
   const { out } = await run(python, ["-c", await readFile(new URL("./filament-in.py", import.meta.url), "utf8"), join(root, "bambu-tests"), "--filament"], { env, maxMs: 40_000 });
   try {
     const r = JSON.parse(out.match(/^APP-FILAMENT (.+)$/m)?.[1] ?? "null");
-    return r && Array.isArray(r.in) ? { in: r.in.map(String), los: [...(Array.isArray(r.los) ? r.los.map(String) : []), ...OWN_PROFILE] } : null;
+    /** @type {Record<string, string>} */ const nozzle = {};
+    for (const m of ["", ...GUIDES.map((g) => g.key)]) { const no = nozzleProblem(m, Array.isArray(r?.nozzles) ? r.nozzles : undefined); if (no) nozzle[m] = no; }
+    return r && Array.isArray(r.in) ? { nozzle, ams: r.ams ?? null, in: r.in.map(String), los: [...(Array.isArray(r.los) ? r.los.map(String) : []), ...OWN_PROFILE] } : null;
   } catch { return null; }
 }
 
-/** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, dry: string | null } | { ok: false, error: string, missing?: string }} Prepared */
+/** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, guide: import("./load-guide.mjs").Guide | null, dry: string | null } | { ok: false, error: string, missing?: string }} Prepared */
 
 /** Brooks's choices in the slicer's own words. The leather look is the start values of print-quality/finishes.json ("leather"; prepare.test.mjs compares them). */
 export const LEATHER = { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin", fuzzy_skin_thickness: "0.12", fuzzy_skin_point_distance: "0.3" };
@@ -92,5 +96,5 @@ export async function preparePrint(file, home, vast) {
     return { ok: false, error: "Het printbestand is klaar, maar Bambu Studio ging niet open." };
   const use = await readFile(join(ready, newest.replace(/\.gcode\.3mf$/i, ".verbruik.json")), "utf8").then(JSON.parse, () => null);
   const grams = (Array.isArray(use?.filamenten) ? use.filamenten : []).reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (Number(x.used_g) || 0), 0);
-  return { ok: true, file: newest, slotKnown: !/ONBEKEND/i.test(newest), material: vast?.materiaal ?? "PLA", seconds: Number(use?.tijd_s) || null, grams: grams || null, dry: vast ? said.dry : null };
+  return { ok: true, file: newest, slotKnown: !/ONBEKEND/i.test(newest), material: vast?.materiaal ?? "PLA", seconds: Number(use?.tijd_s) || null, grams: grams || null, guide: guideFor(vast?.materiaal, use?.nozzle), dry: vast ? said.dry : null };
 }

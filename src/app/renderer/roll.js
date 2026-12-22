@@ -17,6 +17,18 @@
     s.value = value; l.append(s); l.input = s; return l;
   };
 
+  /** The short manual of a filament (load-guide.mjs): what to do, in order, and what to know. only = just the steps of that moment. */
+  window.brooksGuide = (g, { open: isOpen = true, only, ams } = {}) => {
+    const d = el("details", "pj-card pj-fold guide"); d.open = isOpen; d.append(el("summary", "", only ? `Zo laad je ${g.key}` : `Zo print je met ${g.key}`));
+    const ol = el("ol", "guide-steps"); const on = ams?.[g.side]; // the AMS units on that inlet, when the printer told it
+    for (const s of g.steps) {
+      if ((only && s.when !== only) || (s.tube && on && !on.length)) continue;
+      ol.append(el("li", "", s.tube && on ? s.tube.replace("de AMS", `de ${on.join(" en de ")}`) : s.text));
+    }
+    const ul = el("ul", "guide-notes"); for (const n of g.notes) ul.append(el("li", "", n));
+    d.append(ol, ul); return d;
+  };
+
   /** The check screen: what was read, he corrects, one button. */
   function check(sheet, ev, saved) {
     const l = ev.label, b = el("div", "stack");
@@ -37,8 +49,9 @@
         weightG: Number(String(weight.input.value).replace(/[^\d]/g, "")) || null, nozzle: nozzle.input.value, bed: bed.input.value, kind: kind.input.value, counted: !counted.hidden && tick.checked,
       });
       if (r.error) { msg.hidden = false; msg.textContent = r.error; save.disabled = false; return; }
+      const guide = await window.cad.guideFor(r.name);
       sheet.body.textContent = "";
-      const done = el("div", "stack"); done.append(note(`Spoel ${r.number} staat erin: ${r.name}. Het label gaat naar de Zebra: plak het op de rol.`, "notice-success"), button("Klaar", "btn-primary", () => sheet.close())); sheet.body.append(done);
+      const done = el("div", "stack"); done.append(note(`Spoel ${r.number} staat erin: ${r.name}. Het label gaat naar de Zebra: plak het op de rol.`, "notice-success"), ...(guide ? [window.brooksGuide(guide, { only: "laden" })] : []), button("Klaar", "btn-primary", () => sheet.close())); sheet.body.append(done);
       saved();
     });
     // A product that exists keeps its own name: only a new one takes the fields.

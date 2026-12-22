@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("cad", {
   filament: () => ipcRenderer.invoke("filament:list"),
   stockState: () => ipcRenderer.invoke("stock:state"),
   stockLink: () => ipcRenderer.invoke("stock:link"),
+  guideFor: (name) => ipcRenderer.invoke("guide:for", name),
   roll: {
     start: () => ipcRenderer.invoke("roll:start"),
     stop: () => ipcRenderer.invoke("roll:stop"),
