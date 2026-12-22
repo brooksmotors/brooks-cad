@@ -22,9 +22,9 @@ export const GUIDES = [
       { when: "laden", text: "Zit er een slang van een AMS in de {houder} ingang? Haal die er eerst uit. Met een 4-in-1 adapter hoeft dat niet.", tube: "Haal de slang van de AMS uit de {houder} ingang. Met een 4-in-1 adapter hoeft dat niet." },
       { when: "laden", text: "Hang hem op de {houder} spoelhouder achter op de printer, niet in de AMS. Die houder hoort bij de {nozzle} nozzle." },
       { when: "laden", text: "Steek de {slang} slang van die houder in de {houder} ingang. Duw het filament er nog niet helemaal in." },
-      { when: "laden", text: "Tik op het printerscherm bij Filaments op de losse spoel en kies ASA. ASA-CF staat daar niet in de lijst." },
+      { when: "laden", text: "Tik op het printerscherm bij Filaments op de losse spoel en kies ASA-CF van Polymaker. Staat die niet in de lijst, kies dan ASA." },
       { when: "laden", text: "Druk eerst op Load. De kop gaat naar de zijkant en maakt zich klaar. Duw het filament daarna pas helemaal door, dan zie je het laadscherm." }, // Brooks at the printer, 22 Dec 2026
-      { when: "printen", text: "Kies in Bambu Studio de losse spoel (Ext). De melding dat het filamenttype anders is klopt hier: ga door." },
+      { when: "printen", text: "Kies in Bambu Studio de losse spoel (Ext). Staat die op ASA, dan meldt hij een ander filamenttype: ga door." },
       { when: "printen", text: "Maak de bouwplaat schoon en doe er lijmstift op. Dat moet bij dit materiaal." },
       { when: "printen", text: "Deur en klep dicht, en lucht de ruimte: er komt schadelijke damp vrij." },
     ],

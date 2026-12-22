@@ -54,6 +54,8 @@ export async function filamentIn(/** @type {string} */ home) {
 /** Brooks's choices in the slicer's own words. The leather look is the start values of print-quality/finishes.json ("leather"; prepare.test.mjs compares them). */
 export const LEATHER = { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin", fuzzy_skin_thickness: "0.12", fuzzy_skin_point_distance: "0.3" };
 export const slicerKeys = (/** @type {import("./stage.mjs").Vast} */ v) => ({
+  // Long solid ASA-CF08 parts warp in a cold chamber. Polymaker's profile leaves it off; Bambu's own H2D profile for ASA-CF heats it to 60.
+  ...(v.materiaal === "ASA-CF08" ? { chamber_temperatures: ["60"] } : {}),
   ...(v.wanden ? { wall_loops: String(v.wanden) } : {}), ...(v.vulling ? { sparse_infill_density: `${v.vulling}%` } : {}),
   ...(v.vulling === 100 ? { sparse_infill_pattern: "zig-zag" } : {}), // solid: the slicer refuses gyroid at 100%
   ...(v.laag ? { layer_height: v.laag } : {}), ...(v.leder ? LEATHER : {}), ...(v.aantal > 1 ? { copies: v.aantal } : {}),

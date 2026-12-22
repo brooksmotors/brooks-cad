@@ -43,6 +43,7 @@ test("a print that is not what was asked is never called ready; a missing spool 
 });
 test("the choices in the slicer's words; leather is the one of finishes.json", async () => {
   assert.deepEqual(slicerKeys({ ...ASA, laag: "0.16", leder: true, aantal: 3 }), { wall_loops: "4", sparse_infill_density: "40%", layer_height: "0.16", ...LEATHER, copies: 3 });
+  assert.deepEqual(slicerKeys({ ...ASA, materiaal: "ASA-CF08", wanden: null, vulling: null }), { chamber_temperatures: ["60"] });
   assert.deepEqual(slicerKeys({ ...ASA, wanden: null, vulling: 100 }), { sparse_infill_density: "100%", sparse_infill_pattern: "zig-zag" });
   assert.deepEqual(LEATHER, JSON.parse(await readFile(new URL("../../print-quality/finishes.json", import.meta.url), "utf8")).leather.keys);
 });
@@ -84,7 +85,7 @@ def box(p, n, walls):
         z.writestr("3D/3dmodel.model", '<build><item objectid="2" p:UUID="a" transform="1"/><item objectid="4" p:UUID="b" transform="2"/></build>')
         for i in range(2, ${plates} + 1): z.writestr("Metadata/plate_%d.gcode" % i, "")
         z.writestr("Metadata/slice_info.config", '<object identify_id="1"/>' * n)
-        z.writestr("Metadata/plate_1.gcode", "; wall_loops = %s\\n; sparse_infill_density = 40%%\\n; layer_height = 0.2\\nG1\\n" % walls)
+        z.writestr("Metadata/plate_1.gcode", "; wall_loops = %s\\n; sparse_infill_density = 40%%\\n; layer_height = 0.2\\n; chamber_temperatures = 60\\nG1\\n" % walls)
 def plan_settings(mat, typ, zicht): return {"wall_loops": "5", "layer_height": "0.2"}, 2, ["gids"]
 def apply_and_reslice(src, changes, nozzle, dest):
     print(sorted(changes.items()), nozzle, zipfile.ZipFile(src).read("Metadata/model_settings.config").decode(), zipfile.ZipFile(src).read("3D/3dmodel.model").decode(), flush=True)
@@ -104,6 +105,8 @@ test("print-vast.py puts the app's choices in, also over a part's own, and leave
 });
 test("print-vast.py reads the sliced file back: other walls or too few copies = no file left to print", async () => {
   const walls = await wrapper({ wall_loops: "4" }, "3"); assert.match(walls.out, /NIET GELUKT: wall_loops/); assert.equal(walls.kept, false);
+  const warm = await wrapper({ chamber_temperatures: ["60"] }); assert.equal(warm.kept, true, warm.err); // a filament setting is a list
+  const cold = await wrapper({ chamber_temperatures: ["0"] }); assert.match(cold.out, /NIET GELUKT: chamber_temperatures/);
   const few = await wrapper({ copies: 3 }, "4", 2); assert.match(few.out, /NIET GELUKT: copies/); assert.equal(few.kept, false);
   const over = await wrapper({ copies: 3 }, "4", 6, 2); assert.match(over.out, /NIET GELUKT: copies/); // a second plate
   const all = await wrapper({ copies: 3 }, "4", 6); assert.ok(all.out.includes(INST(0, 7) + INST(1, 8) + INST(2, 9)) && all.out.includes(BUILD('<item objectid="2" transform="1"/><item objectid="4" transform="2"/>'.repeat(2))) && all.out.includes("--slice 0 --arrange 1 in.3mf"), all.out + all.err); assert.match(all.out, /GECONTROLEERD/); assert.equal(all.kept, true);
