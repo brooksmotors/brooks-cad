@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clean, versionLabel, currentStep, stepTitle, eisenLines, emptyStage, vast, vastLine, EISEN } from "./stage.mjs";
+import { clean, versionLabel, currentStep, stepTitle, eisenLines, emptyStage, vast, vastLine, EISEN, WEET, fileFor } from "./stage.mjs";
 
 test("version label: 0.n while building, 1.0 at the first good print, then 1.1", () => {
   assert.equal(versionLabel(3, null), "0.3");
@@ -43,3 +43,18 @@ test("a material is enough to print; the rest is the script's own choice; the sa
   assert.equal(clean({ bewaard: { v: 1, file: "../a.3mf", eisen: e } }).bewaard, null);
   assert.equal(clean({ bewaard: { v: 1, file: "a.3mf", eisen: {} } }).bewaard, null);
 });
+
+const V = (/** @type {number} */ n, /** @type {string[]} */ threemf, status = "concept") => ({ n, status, files: { threemf } });
+test("a fit counts for one file in one material; a new version has to be tried again, the old fit is only named", () => {
+  const st = clean({ past: { ASA: [{ v: 1, file: "b.3mf" }], Goud: [{ v: 1, file: "b.3mf" }], PLA: [{ v: 1, file: "../b.3mf" }] } });
+  assert.deepEqual(st.past, { ASA: [{ v: 1, file: "b.3mf" }] });
+  const one = [V(1, ["a.3mf", "b.3mf"])], two = [...one, V(2, ["c.3mf"])];
+  assert.deepEqual(fileFor(one, st, "ASA"), { pick: { v: 1, file: "b.3mf" }, fits: true, older: null });
+  assert.deepEqual(fileFor(one, st, "ASA-CF08"), { pick: { v: 1, file: "a.3mf" }, fits: false, older: null }); // ASA says nothing about ASA-CF08
+  assert.deepEqual(fileFor(two, st, "ASA"), { pick: { v: 2, file: "c.3mf" }, fits: false, older: { v: 1, file: "b.3mf" } });
+  const own = clean({ ...st, kies: { v: 1, file: "a.3mf", model: 1 } });
+  assert.deepEqual(fileFor(one, own, "ASA").pick, { v: 1, file: "a.3mf" }); assert.equal(fileFor(one, own, "ASA").fits, false);
+  assert.deepEqual(fileFor(two, own, "ASA").pick, { v: 2, file: "c.3mf" }); // his pick was made before the new version came
+  assert.equal(fileFor([V(1, ["a.3mf"], "ingepakt")], st, "ASA").pick, null);
+});
+test("what is told about a material belongs to a material that can be picked", () => { for (const m of Object.keys(WEET)) assert.ok(EISEN[0].options.includes(m)); });

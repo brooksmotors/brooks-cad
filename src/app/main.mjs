@@ -25,7 +25,7 @@ import { extname } from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
-import { preparePrint } from "./prepare.mjs";
+import { notReady, preparePrint } from "./prepare.mjs";
 import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -288,9 +288,10 @@ ipcMain.handle("stage:view", async (_e, p) => {
   const step = ST.currentStep({ hasDesign: !!pr.designUrl, model, stage });
   const label = ST.versionLabel(model || 1, stage.released);
   const nu = ST.vast(stage.eisen), b = stage.bewaard, oud = b && ST.vast(b.eisen);
+  const files = ST.printFiles(pr.versions), echt = ST.fileFor(pr.versions, stage, nu?.materiaal ?? ""), proef = ST.fileFor(pr.versions, stage, "PLA");
   // the saved print only counts while its file is still there
-  const bewaard = b && oud && pr.versions.some((x) => x.n === b.v && x.status !== "ingepakt" && x.files.threemf.includes(b.file)) ? { v: b.v, line: ST.vastLine(oud), same: b.v === model && !!nu && ST.vastLine(nu) === ST.vastLine(oud) } : null;
-  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step) };
+  const bewaard = b && oud && files.some((x) => x.v === b.v && x.file === b.file) ? { v: b.v, line: ST.vastLine(oud), same: b.v === echt.pick?.v && b.file === echt.pick.file && !!nu && ST.vastLine(nu) === ST.vastLine(oud) } : null;
+  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step), files, echt, proef, weet: ST.WEET[nu?.materiaal ?? ""] ?? null, nietKlaar: await notReady(homedir(), nu?.materiaal) };
 });
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
@@ -310,7 +311,7 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   if (src && (src.files.threemf.includes(m1[2]) || src.files.f3d.includes(m1[2]))) v = { n: src.n, files: { f3d: src.files.f3d.filter((f) => f === m1[2]), threemf: src.files.threemf.filter((f) => f === m1[2]), photo: [] } };
   return P.printPrompt({ eisen: ST.eisenLines(await ST.loadStage(p)), name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
 });
-// A print without Kees, one at a time: "proef" = the test print, "vast" = the real print with the settings chosen now (saved when it
+// A print without Kees, one at a time: "proef" = the test print, "pas" = one piece in the chosen material to try the fit, "vast" = the real print with the settings chosen now (saved when it
 // worked), "bewaard" = that saved print again. "kees" = there is no .3mf to slice or a choice is still open, so that needs him.
 /** @type {Promise<any> | null} */ let printBusy = null;
 ipcMain.handle("print:prepare", async (_e, p, kind) => {
@@ -318,14 +319,16 @@ ipcMain.handle("print:prepare", async (_e, p, kind) => {
   if (printBusy) return { ok: false, error: "Er wordt al een print klaargezet." };
   const { pr } = await latest(p); const st = await ST.loadStage(p);
   const live = pr.versions.filter((/** @type {any} */ x) => x.status !== "ingepakt");
-  const v = kind === "bewaard" ? live.find((x) => x.n === st.bewaard?.v && x.files.threemf.includes(st.bewaard.file)) : [...live].reverse().find((/** @type {any} */ x) => x.files.threemf.length + x.files.f3d.length);
-  const name = kind === "bewaard" ? st.bewaard?.file : v && P.printFile(p, /** @type {any} */ (v))?.split("/").pop();
-  const eisen = kind === "bewaard" ? st.bewaard?.eisen ?? {} : st.eisen, vast = ST.vast(eisen);
-  if (!v || !name || !/\.3mf$/i.test(name)) return { ok: false, kees: true };
+  const eisen = kind === "bewaard" ? st.bewaard?.eisen ?? {} : st.eisen, chosen = ST.vast(eisen);
+  const vast = chosen && kind === "pas" ? { ...chosen, aantal: 1 } : chosen; // a fit test: the same settings, one piece
+  const newest = [...live].reverse().find((/** @type {any} */ x) => x.files.threemf.length + x.files.f3d.length); // only a Fusion file yet: it has to be exported first
+  const saved = ST.printFiles(live).find((x) => x.v === st.bewaard?.v && x.file === st.bewaard.file);
+  const pick = kind === "bewaard" ? saved : newest?.files.threemf.length ? ST.fileFor(live, st, kind === "proef" ? "PLA" : vast?.materiaal ?? "").pick : null;
+  if (!pick) return { ok: false, kees: true };
   if (kind !== "proef" && !vast) return { ok: false, error: "Kies eerst het materiaal." };
   try {
-    const r = await (printBusy = preparePrint(join(p, ".brooks-cad", `v${v.n}`, name), homedir(), kind === "proef" ? undefined : vast ?? undefined));
-    if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { v: v.n, file: name, eisen } });
+    const r = await (printBusy = preparePrint(join(p, ".brooks-cad", `v${pick.v}`, pick.file), homedir(), kind === "proef" ? undefined : vast ?? undefined));
+    if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { ...pick, eisen } });
     return r;
   } finally { printBusy = null; }
 });

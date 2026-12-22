@@ -22,6 +22,16 @@ export function readOutput(/** @type {string} */ out) {
   return { missing: missing ?? null, dry: dry && !/niet nodig/i.test(dry) ? dry : null, checked: /^APP-KEUZES GECONTROLEERD$/m.test(out), wrong: out.match(/APP-KEUZE NIET GELUKT: ([\w,]+)/)?.[1] ?? null };
 }
 
+/** Materials that print from the loose spool holder and only with the maker's own profile: until that is on this Mac nothing is sliced,
+ * and never with the profile of a material that looks like it. */
+const OWN_PROFILE = ["ASA-CF08"];
+/** Why this material cannot be printed yet, or null. */
+export async function notReady(/** @type {string} */ home, /** @type {string | undefined} */ materiaal) {
+  if (!materiaal || !OWN_PROFILE.includes(materiaal)) return null;
+  const all = await readFile(join(home, "projecten", "bambu-tests", "materials.json"), "utf8").then(JSON.parse, () => null);
+  return all?.[materiaal]?.filament_profile ? null : `Het printprofiel van de maker voor ${materiaal} staat nog niet op deze Mac. Tot die tijd zet de app niets klaar.`;
+}
+
 /** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, dry: string | null } | { ok: false, error: string }} Prepared */
 
 /** Brooks's choices in the slicer's own words. The leather look is the start values of print-quality/finishes.json ("leather"; prepare.test.mjs compares them). */
@@ -41,12 +51,13 @@ export async function preparePrint(file, home, vast) {
   const root = join(home, "projecten"), work = join(root, "bambu-tests"), ready = join(work, "ready");
   const python = join(root, "brooks-cad", "filament-labels", ".venv", "bin", "python"), script = join(work, "prepare_print.py");
   for (const need of [python, script]) if (!(await access(need).then(() => true, () => false))) return { ok: false, error: "Het printprogramma staat niet op deze Mac." };
+  const no = await notReady(home, vast?.materiaal); if (no) return { ok: false, error: no };
   const from = Date.now() - 1000; // file times can be a little coarse
   // an app started from the Dock has a bare PATH; the script's helpers live in Homebrew
   const env = { ...process.env, PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? "/usr/bin:/bin"}` };
   // the wrapper goes in as text (python cannot read inside the app's archive); --offline only matters when the printer does not answer
   const args = vast
-    ? ["-c", await readFile(new URL("./print-vast.py", import.meta.url), "utf8"), work, JSON.stringify(slicerKeys(vast)), file, "--echt", vast.materiaal, "--type", vast.type, "--offline", ...(vast.kant ? ["--zichtvlak", vast.kant] : [])]
+    ? ["-c", await readFile(new URL("./print-vast.py", import.meta.url), "utf8"), work, JSON.stringify(slicerKeys(vast)), file, "--echt", vast.materiaal, "--type", vast.type, "--offline", ...(OWN_PROFILE.includes(vast.materiaal) ? ["--no-ams"] : []), ...(vast.kant ? ["--zichtvlak", vast.kant] : [])]
     : [script, file, "--proef"];
   const quiet = process.env.BROOKS_CAD_NO_STUDIO === "1"; // for a test on the Mac: slice and check, open nothing in front of Brooks
   args.push("--no-open"); // the script may open it too; one press = Bambu Studio opens once, and only when the file is right
@@ -58,7 +69,7 @@ export async function preparePrint(file, home, vast) {
   if (vast && !said.checked) return { ok: false, error: "Je keuzes zijn niet te controleren in het printbestand. Print het niet." };
   let newest = "", at = from;
   for (const f of await readdir(ready).catch(() => [])) {
-    if (!(vast ? /ECHT.*\.3mf$/i : /PROEF.*\.3mf$/i).test(f)) continue;
+    if (!(vast ? f.endsWith(`-ECHT-${vast.materiaal}.gcode.3mf`) : /PROEF.*\.3mf$/i.test(f))) continue; // the material is in the name: another one never counts
     const t = (await stat(join(ready, f)).catch(() => null))?.mtimeMs ?? 0;
     if (t >= at) { newest = f; at = t; }
   }
