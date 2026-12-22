@@ -13,6 +13,10 @@ window.addEventListener("cad-photo", (e) => { phoneFotos.push(e.detail); window.
 let phoneOpen = false;
 let prep = null; // the print that is being prepared or was just prepared: { cwd, kind, busy, result }; it runs on when you look at another page
 
+let inside = { r: null, at: 0 }; // what the printer said is in the AMS: { in, los }, null = not known (then nothing is blocked)
+let looking = null; // that read, while it runs
+const lookInside = () => looking ??= window.cad.filamentIn().catch(() => null).then((r) => { inside = { r, at: Date.now() }; looking = null; });
+
 // Look at a project's photos large; arrows or the buttons go to the next one, Esc closes.
 function lightbox(cwd, shots, start) {
   let i = start; const box = el("div", "pj-light"); box.tabIndex = -1; const img = el("img"); const cap = el("div", "pj-light-cap");
@@ -91,6 +95,15 @@ async function viewProject() {
 
   // The real print is being set in a material this file never fitted in.
   const toFit = () => isReal() && !!view.vast && !view.echt.fits;
+  // The material this print needs, when the printer says it is not in it: said before he presses, not after.
+  const needs = () => (isReal() ? chosen() : "PLA");
+  const absent = () => { const m = needs(), r = inside.r; return m && r && !r.in.includes(m) && !r.los.includes(m) ? m : null; };
+  // Look again when the last look is old (or he says he loaded it). The page is only drawn again when the answer changed, and never while he types what was wrong.
+  const look = async (now) => {
+    if (view.step < 2 || prep?.busy || (!now && Date.now() - inside.at < (absent() ? 5_000 : 60_000))) return;
+    const was = absent(); await lookInside();
+    if (here() && (now || !misfit) && was !== absent()) draw(); else window.__pjStatus?.();
+  };
   const pickFile = async (f) => { if (!prep?.busy) prep = null; picked3mf = null; asking = false; await saveStage({ kies: { ...f, model: view.model } }); draw(); };
 
   // ---- Four steps, each says where it happens ----
@@ -122,14 +135,17 @@ async function viewProject() {
         const job = prep = { cwd, kind, busy: true, result: null }; note.hidden = true; window.__pjStatus();
         try { job.result = await window.cad.prepare(job.cwd, kind); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
         job.busy = false;
+        const gone = job.result.missing; // the printer said so just now: the page itself tells what to do
+        if (gone) { inside = { r: { los: [], ...inside.r, in: (inside.r?.in ?? []).filter((x) => x !== gone) }, at: Date.now() }; if (kind !== "bewaard") prep = null; }
         if (job.result.kees) { prep = null; if (here()) byKees(kind); }
         window.__pjPrep?.();
       });
-      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
+      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)) || (kind !== "bewaard" && !!absent()); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : cls.includes("primary") && absent() ? `Eerst ${absent()} laden` : label; });
       return b;
     };
     const sayPrep = () => {
       const r = prep?.cwd === cwd && !prep.busy ? prep.result : null; if (!r) return;
+      if (r.missing) { say(`${r.error} Druk daarna nog eens.`); return; }
       if (!r.ok) { say(`${r.error} Probeer het nog eens, of laat Kees kijken.`); const kind = prep.kind; note.append(btn("Vraag Kees", "btn btn-ghost btn-sm", () => { prep = null; note.hidden = true; byKees(kind); })); return; }
       const min = r.seconds ? Math.round(r.seconds / 60) : 0, time = min >= 60 ? `${Math.floor(min / 60)} u ${min % 60} min` : min ? `${min} min` : "";
       const facts = [time && `Duurt ongeveer ${time}`, r.grams && `${Math.round(r.grams)} g filament`].filter(Boolean).join(", ");
@@ -159,8 +175,14 @@ async function viewProject() {
       const m = chosen(), first = echt && toFit(); // no piece in this material has fitted yet: try one before the real print
       if (echt && view.nietKlaar) text.textContent = view.nietKlaar;
       else if (first) text.textContent = `Deze maat is nog niet gepast in ${m}. Elk materiaal krimpt anders, dus print eerst één stuk.`;
+      const gone = view.nietKlaar && echt ? null : absent();
+      if (gone) {
+        if (view.step < 4) title.textContent = `Doe eerst ${gone} in de printer.`;
+        text.textContent = echt ? `Je koos ${gone}, maar dat zit nu niet in de AMS. Daarom kan deze print nog niet klaargezet worden.` : "Een proefprint is altijd in PLA, en er zit nu geen PLA in de AMS. Daarom kan hij nog niet klaargezet worden.";
+      }
       go.append(prepBtn(first ? "Zet proef in Bambu Studio" : "Zet in Bambu Studio", first ? "pas" : echt ? "vast" : "proef"),
-        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...offHint());
+        el("p", "pj-hint", !echt ? "Proefprint in PLA, klaarzetten duurt ongeveer een minuut" : view.nietKlaar ? "Kies een ander materiaal, of wacht op het profiel" : (first ? `Eén stuk in ${m}, met deze instellingen` : view.vast ? `${view.vast}. Deze maat past in ${m}.` : "Kies eerst het materiaal.")), ...(gone ? [] : offHint()));
+      if (gone) go.append(loadBox(gone));
       if (first && !view.nietKlaar) {
         const o = view.echt.older;
         if (o) { const p = el("p", "pj-change", `Versie ${lab(o.v)} paste al in ${m}. `); p.append(btn(`Neem versie ${lab(o.v)}`, "btn btn-ghost btn-sm", () => pickFile(o))); go.append(p); }
@@ -168,6 +190,14 @@ async function viewProject() {
       }
       // the last real print, when it is not the one that is set above
       if (b && !(echt && b.same)) { const p = el("p", "pj-change", `Bewaarde print: versie ${lab(b.v)}, ${b.line} `); p.append(prepBtn("Zet opnieuw klaar", "bewaard", "btn btn-ghost btn-sm")); c.append(p); }
+    };
+    // What to do at the printer, and one press to look again.
+    const loadBox = (m) => {
+      const box = el("div", "notice notice-warning stack");
+      const again = btn(`Ik heb ${m} geladen`, "btn btn-ghost btn-sm", async () => { again.disabled = true; again.textContent = "Even kijken…"; await look(true); if (!again.isConnected) return; again.disabled = false; again.textContent = `Ik heb ${m} geladen`; still.hidden = false; });
+      const still = el("p", "", `Ik zie nog geen ${m}. Kijk op het scherm van de printer of het vak op ${m} staat.`); still.hidden = true;
+      box.append(el("p", "", `Leg een rol ${m} in een vrij vak van de AMS. Zit hij er al in? Kies dan op de printer ${m} bij dat vak.`), still, again);
+      return box;
     };
     // "Ja, past" in the real material: this file fits in it. With more files in the project (a set of test rings) he says which one has that size.
     const fitted = async (f) => { const m = chosen(), had = view.stage.past[m] ?? []; misfit = asking = false; real = true; if (!prep?.busy) prep = null; await saveStage({ proef: view.model, past: { ...view.stage.past, [m]: [f, ...had.filter((x) => x.v !== f.v || x.file !== f.file)] }, kies: { ...f, model: view.model } }); draw(); };
@@ -221,7 +251,7 @@ async function viewProject() {
       change.append(btn("Haal nieuwe versie op", "btn btn-ghost btn-sm", pickUp));
       c.append(change);
     }
-    window.__pjStatus(); sayPrep();
+    window.__pjStatus(); sayPrep(); window.__pjLook = look; if (inside.at < Date.now() - 60_000) look();
   }
 
   // ---- The print did not fit: note it, take the words along to Claude ----
@@ -399,6 +429,9 @@ function fileCard(name, sub, open) {
   const body = el("span", "row-body"); body.append(top, bottom); b.append(av, body); b.onclick = open;
   log.append(b); log.scrollTop = log.scrollHeight;
 }
+
+// back from the printer or from another app: is the filament in now?
+window.addEventListener("focus", () => { if (document.body.dataset.view === "project") window.__pjLook?.(); });
 
 // Kees starts or stops: the status line shows who is on turn
 window.addEventListener("cad-busy", () => window.__pjStatus?.());

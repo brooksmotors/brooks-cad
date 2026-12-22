@@ -32,7 +32,20 @@ export async function notReady(/** @type {string} */ home, /** @type {string | u
   return all?.[materiaal]?.filament_profile ? null : `Het printprofiel van de maker voor ${materiaal} staat nog niet op deze Mac. Tot die tijd zet de app niets klaar.`;
 }
 
-/** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, dry: string | null } | { ok: false, error: string }} Prepared */
+/** What is in the AMS now, read straight from the printer (no Kees, no tokens): the materials in it and those that never go through it.
+ * null = not known (printer off, script missing): then nothing is blocked.
+ * @returns {Promise<{ in: string[], los: string[] } | null>} */
+export async function filamentIn(/** @type {string} */ home) {
+  const root = join(home, "projecten"), python = join(root, "brooks-cad", "filament-labels", ".venv", "bin", "python");
+  const env = { ...process.env, PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH ?? "/usr/bin:/bin"}` };
+  const { out } = await run(python, ["-c", await readFile(new URL("./filament-in.py", import.meta.url), "utf8"), join(root, "bambu-tests"), "--filament"], { env, maxMs: 40_000 });
+  try {
+    const r = JSON.parse(out.match(/^APP-FILAMENT (.+)$/m)?.[1] ?? "null");
+    return r && Array.isArray(r.in) ? { in: r.in.map(String), los: [...(Array.isArray(r.los) ? r.los.map(String) : []), ...OWN_PROFILE] } : null;
+  } catch { return null; }
+}
+
+/** @typedef {{ ok: true, file: string, slotKnown: boolean, material: string, seconds: number | null, grams: number | null, dry: string | null } | { ok: false, error: string, missing?: string }} Prepared */
 
 /** Brooks's choices in the slicer's own words. The leather look is the start values of print-quality/finishes.json ("leather"; prepare.test.mjs compares them). */
 export const LEATHER = { fuzzy_skin: "external", fuzzy_skin_noise_type: "perlin", fuzzy_skin_thickness: "0.12", fuzzy_skin_point_distance: "0.3" };
@@ -64,7 +77,7 @@ export async function preparePrint(file, home, vast) {
   args.push("--no-open"); // the script may open it too; one press = Bambu Studio opens once, and only when the file is right
   const { code, out } = await run(python, args, { env, maxMs: 15 * 60 * 1000 });
   const said = readOutput(out);
-  if (said.missing) return { ok: false, error: `Er zit geen ${said.missing} in de AMS. Leg een rol ${said.missing} in een vrij vak.` };
+  if (said.missing) return { ok: false, missing: said.missing, error: `Er zit geen ${said.missing} in de AMS. Leg een rol ${said.missing} in een vrij vak.` };
   if (said.wrong) return { ok: false, error: /copies/.test(said.wrong) ? `${vast?.aantal} stuks passen niet samen op de plaat. Kies een kleiner aantal.` : "Een van je keuzes kwam niet goed in het printbestand. Er is niets klaargezet." };
   if (code !== 0) return { ok: false, error: "Het klaarzetten lukte niet." };
   if (vast && !said.checked) return { ok: false, error: "Je keuzes zijn niet te controleren in het printbestand. Print het niet." };
