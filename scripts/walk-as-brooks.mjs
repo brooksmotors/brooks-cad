@@ -210,6 +210,37 @@ session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop(
 session("donker", PRINTER.idle, MAC, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); }, true);
 
 // 4. Every button of every screen, once
+// The page only changes when Brooks presses something, and a refresh keeps the place he scrolled to (Brooks 22 Dec: "dan scroll ik naar beneden en dan zit
+// ik ineens weer in projecten en dan weer in chat"). Slow answers and many projects, as on his Mac; real wheel steps with a run-out, also past the end.
+session("scroll", PRINTER.idle, SMALL, async ({ app, w, menu, did, put }) => {
+  const chat = Array.from({ length: 40 }, (_, i) => ({ cls: i % 2 ? "ai" : "me", text: `Bericht ${i} over de spiegelvoet, lang genoeg om twee regels te vullen in de smalle kolom van het project.` }));
+  await w.evaluate(async (log) => { for (const p of (await window.cad.projects()).projects) await window.cad.saveChat(p.path, { sessionId: null, log }); await window.cad.saveChat("general", { sessionId: null, log }); }, chat);
+  const slow = (ch, ms) => app.evaluate(({ ipcMain }, [c, t]) => { const all = ipcMain._invokeHandlers, was = globalThis[`was:${c}`] ??= all.get(c); all.set(c, async (...a) => { await new Promise((r) => setTimeout(r, t)); return was(...a); }); }, [ch, ms]);
+  const at = () => w.evaluate(() => ({ view: document.body.dataset.view, title: document.getElementById("title").textContent, heads: [...document.querySelectorAll("#panel .pj-head")].map((x) => x.textContent), tiles: document.querySelectorAll("#panel .lib-grid").length, kees: !!document.querySelector(".kees")?.isConnected, top: Math.round(document.getElementById("stage").scrollTop), log: Math.round(document.getElementById("log").scrollTop) }));
+  const wheel = async (sel, dir) => { const b = await w.locator(sel).first().boundingBox(); await w.mouse.move(b.x + Math.min(b.width / 2, 200), Math.max(90, Math.min(b.y + b.height / 2, SMALL.height - 60))); for (const d of [30, 90, 160, 220, 160, 110, 70, 40, 24, 14, 8, 4, 2, 1]) for (let i = 0; i < 3; i++) { await w.mouse.wheel(0, dir * d); await w.waitForTimeout(16); } await w.waitForTimeout(250); };
+  const tile = () => w.getByRole("button", { name: "Open Spiegelvoet" }).first().click();
+  const only1 = (s, view) => s.view === view && s.heads.length === 1 && s.kees && (view === "home" || !s.tiles);
+  // a page that is still loading when he goes on may not land in the page he is on now
+  await menu("home"); await w.waitForTimeout(500); await tile(); await w.waitForTimeout(700); await menu("chat"); await w.waitForTimeout(400);
+  await slow("projects:list", 1200); await menu("home"); await w.waitForTimeout(100); await w.evaluate(() => { const b = [...document.querySelectorAll("#projects button")].find((x) => /spiegelvoet/.test(x.title)); b.click(); document.getElementById("head-open").click(); });
+  await w.waitForTimeout(2200); await did("Projecten komt niet onder het open project te staan", async () => only1(await at(), "project")); await w.screenshot({ path: path.join(OUT, "scroll-1-project.png"), fullPage: true });
+  await slow("projects:list", 0); await slow("stage:view", 900); await menu("home"); await w.waitForTimeout(2600); await tile(); await w.waitForTimeout(100); await menu("printer"); await w.waitForTimeout(2400);
+  await did("een traag project komt niet over Printer heen", async () => only1(await at(), "printer")); await slow("stage:view", 0);
+  for (const view of ["home", "project", "printer", "chat"]) {
+    if (view === "project") { await menu("home"); await w.waitForTimeout(500); await tile(); } else await menu(view);
+    await w.waitForTimeout(900); const box = view === "chat" ? "#log" : "#stage", pos = async () => { const s = await at(); return view === "chat" ? s.log : s.top; }; const was = await at();
+    if (view === "chat") await wheel(box, -1); await wheel(box, 1); await wheel(box, 1); await wheel(box, 1); const low = await at();
+    await did(`${view}: scrollen wisselt niet van scherm`, async () => low.view === was.view && low.title === was.title && low.heads.length === was.heads.length);
+    const end = await w.evaluate((b) => { const x = document.querySelector(b); return x.scrollHeight - x.clientHeight - x.scrollTop; }, box); await did(`${view}: het wiel komt tot het einde`, async () => end < 3);
+    await wheel(box, -1); await w.evaluate((b) => { const x = document.querySelector(b); x.scrollTop = Math.round((x.scrollHeight - x.clientHeight) / 2); }, box); const mid = await pos();
+    // what refreshes by itself: the printer, a new file in the project, an answer of Kees
+    put(`projecten/cad-spiegelvoet/.brooks-cad/v1/nieuw-${view}.3mf`, boxMf(9));
+    await app.evaluate(({ BrowserWindow }) => { const c = BrowserWindow.getAllWindows()[0].webContents; c.send("chat:event", { type: "text", text: "Antwoord van Kees tijdens het scrollen. ".repeat(12) }); c.send("chat:event", { type: "done", ok: true }); });
+    await w.evaluate(() => { window.dispatchEvent(new Event("cad-printer")); window.__pjPrep?.(); }); await w.waitForTimeout(1500);
+    const now = await at(), p = await pos(); await did(`${view}: verversen houdt scherm en plek vast (${mid} werd ${p})`, async () => now.view === was.view && now.title === was.title && Math.abs(p - mid) < 4);
+    await wheel(box, -1); await wheel(box, -1); const up = await at(); await did(`${view}: terug naar boven blijft op dit scherm`, async () => up.view === was.view && (view === "chat" || up.top === 0));
+  }
+});
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])
   session(`knoppen-${id}`, PRINTER.idle, MAC, async ({ w, menu, round }) => round(id, () => go(w, menu)));

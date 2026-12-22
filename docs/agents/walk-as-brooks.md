@@ -20,3 +20,12 @@ Open every picture in `work/walk/` and answer without looking at the code:
 
 ## 3. On the Mac, once per release
 Install the app, open the real door project (Deurbak) and walk from "Ophalen" to the print lying ready in Bambu Studio. Prepare only, **never press Print**. Write down every moment of doubt and fix it.
+
+## Never test in the app he is using (Brooks 22 Dec)
+A test on his Mac once clicked through the window he was working in; to him the app jumped by itself. So:
+- Test in a separate copy: own name (not "Brooks CAD.app" in /Applications), own `--user-data-dir`, own debugging port, own HOME with copied projects, window off screen. Remove the copy afterwards.
+- Never attach a script to the normal app and never leave it running with `BROOKS_CAD_NO_STUDIO=1` or a debugging port.
+- Quitting his app to install a new version needs his yes every time.
+
+## Scrolling
+`npm run walk -- scroll`: every screen to the end and back with real wheel steps, with slow answers and a refresh in between. The screen and the place may not change. A page that loads in steps checks `here()` (`pageHere()` in renderer.js) after every wait; a refresh is `show(view, { keep: true })` or the project's own `__pjPrep`.

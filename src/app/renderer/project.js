@@ -26,10 +26,11 @@ function lightbox(cwd, shots, start) {
 }
 
 async function viewProject() {
-  if (!cwd) return;
+  if (!window.cwdNow()) return;
+  const cwd = window.cwdNow(), here = pageHere(); // this page's own project: a save that ends after he went on may never land in the next one
   let proj = await window.cad.proj.rescan(cwd); // picks up files that landed in the version folder
+  let view = await window.cad.stage.view(cwd); if (!here()) return;
   window.__projFiles = proj.versions.at(-1)?.files ?? null;
-  let view = await window.cad.stage.view(cwd);
   let misfit = false; // "Nee, past niet" tapped: ask what was wrong
   let asking = false; // "Ja, past" with more files: which one has that size
   let settingsOpen = false, moreOpen = false;
@@ -41,6 +42,8 @@ async function viewProject() {
   // version label: 0.n while building, 1.0 at the first good print (same as versionLabel in stage.mjs)
   const lab = (n) => (!view.stage.released || n < view.stage.released ? `0.${n}` : `1.${n - view.stage.released}`);
   const draw = () => {
+    if (!here()) return;
+    const top = stage.scrollTop, typing = document.activeElement === input; // drawn again = the same place
     keesTo(null); // the chat leaves the panel first, or clearing the panel would throw it away
     panel.textContent = "";
     const page = el("div", "pj"); panel.append(page);
@@ -50,6 +53,7 @@ async function viewProject() {
     viewCard(stageCol);
     if (phoneOpen) phoneCard(page);
     extras(page);
+    stage.scrollTop = top; if (typing) input.focus({ preventScroll: true });
   };
   // a project that never had a version gets one the first time something needs a place to live; one at a time
   let making = null;
@@ -116,7 +120,7 @@ async function viewProject() {
         const job = prep = { cwd, kind, busy: true, result: null }; note.hidden = true; window.__pjStatus();
         try { job.result = await window.cad.prepare(job.cwd, kind); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
         job.busy = false;
-        if (job.result.kees) { prep = null; if (cwd === job.cwd) byKees(kind); }
+        if (job.result.kees) { prep = null; if (here()) byKees(kind); }
         window.__pjPrep?.();
       });
       painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || ((kind === "vast" || kind === "pas") && (!view.vast || !!view.nietKlaar)); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
@@ -362,7 +366,7 @@ async function viewProject() {
       b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
     }
     box.append(ctl, el("div", "canvas-legend", `${lab(r.version)} · ${r.file}`));
-    body.append(el("p", "hint below", `${(r.parts.length > 1 ? r.parts : [size]).map((s) => `${s.map((n) => Math.round(n * 100) / 100).join(" × ")} mm`).filter((t, i, all) => all.indexOf(t) === i).join(" en ")}${r.parts.length > 1 ? ` (${r.parts.length} onderdelen)` : ""}. Sleep om te draaien, scroll om te zoomen.`));
+    body.append(el("p", "hint below", `${(r.parts.length > 1 ? r.parts : [size]).map((s) => `${s.map((n) => Math.round(n * 100) / 100).join(" × ")} mm`).filter((t, i, all) => all.indexOf(t) === i).join(" en ")}${r.parts.length > 1 ? ` (${r.parts.length} onderdelen)` : ""}. Sleep om te draaien, knijp om te zoomen.`));
   }
 
   draw();
@@ -375,12 +379,12 @@ window.addEventListener("cad-done", async () => {
   const p = await window.cad.proj.rescan(cwd);
   const now = JSON.stringify(p.versions.at(-1)?.files ?? null);
   window.__projFiles = p.versions.at(-1)?.files ?? null;
-  if (before === now) return;
+  if (before === now || document.body.dataset.view !== "project") return;
   // a new file drops a card in the conversation; tapping it opens the preview on the right
   const names = (j) => Object.values(JSON.parse(j) ?? {}).flat();
   const old = new Set(names(before));
   for (const f of names(now).filter((x) => !old.has(x))) fileCard(f, `v${p.versions.at(-1).n} · nieuw bestand`, () => { show3d = f.endsWith(".3mf") || show3d; show("project"); });
-  show("project");
+  window.__pjPrep?.(); // the page he is on, with the new file in it, where he had scrolled to
 });
 
 // A file card in the conversation (kit list row): tap = open it in the right-hand panel.

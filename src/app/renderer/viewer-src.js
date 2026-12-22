@@ -60,6 +60,8 @@ window.brooksViewer = {
       camera.position.copy(target).addScaledVector(dir, dist); camera.lookAt(target);
     };
     const controls = new OrbitControls(camera, renderer.domElement);
+    // The wheel scrolls the page, also with the pointer on the part; a pinch (the Mac sends it as Ctrl+wheel) or the full window zooms.
+    renderer.domElement.addEventListener("wheel", (e) => { if (!e.ctrlKey && !container.classList.contains("is-big")) e.stopImmediatePropagation(); }, { capture: true });
     controls.enableDamping = true; const tgt0 = mid.clone(); frame(home, tgt0); controls.target.copy(tgt0); controls.update();
     let stopped = false;
     // The surface follows its box every frame (cheap): a ResizeObserver alone missed the jump to the full-window view on the real Mac, so the picture stayed left of centre.
