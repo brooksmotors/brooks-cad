@@ -3,8 +3,9 @@
 // Designing happens in Claude (3D Builds); this app fetches the export and prepares the print. Uses el, panel, show, cwd, input, curV, askKees, toChat from renderer.js (same page scope).
 
 let show3d = true; // false = the photos
+let seenFor = ""; // the project these choices belong to
 let filesOpen = false; // the files list shows all rows (stays open once unfolded or when a hidden row was picked)
-let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newest
+let picked3mf = null; // { n, file } of the .3mf in the preview; null = the file that is printed
 
 // Photos sent from the iPhone stay in the list until they are added to a project or the app closes.
 const phoneFotos = [];
@@ -31,6 +32,7 @@ async function viewProject() {
   let proj = await window.cad.proj.rescan(cwd); // picks up files that landed in the version folder
   let view = await window.cad.stage.view(cwd); if (!here()) return;
   window.__projFiles = proj.versions.at(-1)?.files ?? null;
+  if (seenFor !== cwd) { seenFor = cwd; picked3mf = null; filesOpen = false; show3d = true; } // another part: nothing of the last one stays
   let misfit = false; // "Nee, past niet" tapped: ask what was wrong
   let asking = false; // "Ja, past" with more files: which one has that size
   let settingsOpen = false, moreOpen = false;
@@ -89,7 +91,7 @@ async function viewProject() {
 
   // The real print is being set in a material this file never fitted in.
   const toFit = () => isReal() && !!view.vast && !view.echt.fits;
-  const pickFile = async (f) => { if (!prep?.busy) prep = null; picked3mf = { n: f.v, file: f.file }; asking = false; await saveStage({ kies: { ...f, model: view.model } }); draw(); };
+  const pickFile = async (f) => { if (!prep?.busy) prep = null; picked3mf = null; asking = false; await saveStage({ kies: { ...f, model: view.model } }); draw(); };
 
   // ---- Four steps, each says where it happens ----
   function stepsRow(host) {
@@ -144,7 +146,7 @@ async function viewProject() {
       const r = proj.designUrl ? await window.cad.design.open(cwd) : await window.cad.design.start();
       say(r.ok ? "Alles over dit onderdeel is gekopieerd. Plak het in Claude." : r.error);
     };
-    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!prep?.busy) prep = null; await reload(); draw(); };
+    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; picked3mf = null; if (!prep?.busy) prep = null; await reload(); draw(); };
     // Set it here, then one press: Bambu Studio opens with everything in place and only Print is left (Brooks 22 Dec).
     const printBox = () => {
       const echt = isReal(), b = view.bewaard;
@@ -275,14 +277,13 @@ async function viewProject() {
     const c = el("div", "page-section pj-files"); c.append(el("h2", "group-label", "Alle bestanden"));
     const g = el("div", "group"); c.append(g); host.append(c);
     const last = latestV()?.n;
-    const newest3mf = [...(proj?.versions ?? [])].reverse().find((x) => x.files.threemf.length && x.status !== "ingepakt");
     let any = false; const rows = [];
     const shots = [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt").flatMap((v) => v.files.photo.map((f) => ({ n: v.n, file: f })));
     for (const v of [...(proj?.versions ?? [])].reverse().filter((x) => x.status !== "ingepakt")) {
       for (const f of [...v.files.threemf, ...v.files.f3d, ...(v.files.drawing ?? []), ...v.files.photo]) {
         any = true;
         const mesh = f.endsWith(".3mf");
-        const seen = mesh && (picked3mf ? picked3mf.n === v.n && picked3mf.file === f : v.n === newest3mf?.n && f === newest3mf.files.threemf[0]);
+        const seen = mesh && inView()?.n === v.n && inView().file === f;
         // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
         const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success-fill)" : "var(--system-purple)", f, `${lab(v.n)}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
         if (seen) { const t = el("span", "badge badge-success", "In beeld"); row.append(t); }
@@ -313,6 +314,8 @@ async function viewProject() {
     const w = el("div", "set-body row2"); w.append(fp, phone); g.append(w);
   }
 
+  // The file in the 3D picture: the one he tapped in the list, else the one that is printed.
+  const inView = () => { const f = (isReal() ? view.echt : view.proef).pick; return picked3mf ?? (f ? { n: f.v, file: f.file } : null); };
   // Which file is printed: only a question when there is more than one.
   function fileRow(box) {
     const now = (isReal() ? view.echt : view.proef).pick, id = (f) => `${f.v}/${f.file}`;
@@ -351,7 +354,7 @@ async function viewProject() {
     window.brooksViewer?.dispose();
     const box = el("div", "viewer canvas"); body.append(box);
     const msg = el("p", "notice"); msg.hidden = true; body.append(msg);
-    const r = await window.cad.mesh.load(cwd, picked3mf ?? undefined);
+    const r = await window.cad.mesh.load(cwd, inView() ?? undefined);
     if (!r.ok) { box.remove(); msg.hidden = false; msg.textContent = r.error; return; }
     const size = window.brooksViewer.show(box, r.positions);
     // Canvas block: round glass controls in the corner (Fit, zoom in, zoom out; + and - show on hover) and a legend strip

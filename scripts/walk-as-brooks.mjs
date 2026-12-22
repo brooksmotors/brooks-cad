@@ -240,6 +240,11 @@ session("scroll", PRINTER.idle, SMALL, async ({ app, w, menu, did, put }) => {
     const now = await at(), p = await pos(); await did(`${view}: verversen houdt scherm en plek vast (${mid} werd ${p})`, async () => now.view === was.view && now.title === was.title && Math.abs(p - mid) < 4);
     await wheel(box, -1); await wheel(box, -1); const up = await at(); await did(`${view}: terug naar boven blijft op dit scherm`, async () => up.view === was.view && (view === "chat" || up.top === 0));
   }
+  // a file chosen in one project says nothing about the next one (22 Dec: the 3D picture of every other project stayed away)
+  put("projecten/cad-tweede/.brooks-cad/project.json", { name: "Tweede", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["tweede.3mf"], photo: [], drawing: [], settings: [] } }] }); put("projecten/cad-tweede/.brooks-cad/v1/tweede.3mf", boxMf(12));
+  await menu("home"); await w.waitForTimeout(600); await tile(); await w.waitForTimeout(700); await w.getByLabel("Bestand", { exact: true }).selectOption({ index: 1 });
+  const legend = () => w.evaluate(() => document.querySelector("#panel .canvas-legend")?.textContent ?? ""); await did("het gekozen bestand staat in beeld", async () => /nieuw-/.test(await legend()));
+  await menu("home"); await w.waitForTimeout(600); await w.getByRole("button", { name: /Tweede/ }).first().click(); await did("een ander project laat zijn eigen onderdeel zien", async () => /tweede\.3mf/.test(await legend()));
 });
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])
