@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld("cad", {
     pack: (p, n) => ipcRenderer.invoke("proj:pack", p, n),
     prompt: (p, n) => ipcRenderer.invoke("proj:prompt", p, n),
     rescan: (p) => ipcRenderer.invoke("proj:rescan", p),
+    sheets: (p, n, name) => ipcRenderer.invoke("proj:sheets", p, n, name),
+    printDrawing: (p, n, name, sheet) => ipcRenderer.invoke("proj:print-drawing", p, n, name, sheet),
     openDrawing: (p, n, name) => ipcRenderer.invoke("proj:open-drawing", p, n, name),
     addFile: (p, n, file) => ipcRenderer.invoke("proj:addfile", p, n, file),
     thumb: (p, n, file, size) => ipcRenderer.invoke("proj:thumb", p, n, file, size),

@@ -38,6 +38,8 @@ if [ "$1" = -c ]; then D="$3"; echo "$4" > "$D/keuzes"; N=ECHT-ASA; echo "Nozzle
 [ -e "$D/kapot" ] && exit 3
 echo x > "$D/ready/deurbak-$N.gcode.3mf"; echo '{"tijd_s": 4500, "filamenten": [{"used_g": 12.4}]}' > "$D/ready/deurbak-$N.verbruik.json"
 `); chmodSync(path.join(world, py), 0o755);
+  // a stand-in for the paper printer: the walk presses the button, no paper comes out
+  for (const [n, x] of [["lpstat", "echo 'system default destination: HP_OfficeJet'"], ["lp", `echo "$*" > "${world}/lp-args"`]]) { put(`bin/${n}`, `#!/bin/sh\n${x}\n`); chmodSync(path.join(world, "bin", n), 0o755); }
   return { world, put };
 }
 const units = [{ name: "AMS HT", slots: [{ slot: "HT-A", material: "PPS", color: "#333333", remain: 80 }] }, { name: "AMS 2 Pro", slots: [["PETG", "#f4f4f4", 60], ["ASA", "#1a1a1a", 35], [null, null, null], ["PLA", "#b3261e", 90]].map(([material, color, remain], i) => ({ slot: `A${i + 1}`, material, color, remain })) }];
@@ -86,7 +88,7 @@ const session = (...a) => { if (!only.length || only.some((o) => a[0].startsWith
 async function runSession(name, printer, size, run, dark = false) {
   const { world, put } = makeWorld();
   if (printer) put(`.config/brooks-cad/printer-last.json`, { status: printer, at: new Date().toISOString() });
-  const app = await _electron.launch({ executablePath: electron, cwd: ROOT, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", `--user-data-dir=${path.join(world, ".config/brooks-cad")}`, "src/app/main.mjs"], env: { ...process.env, HOME: world, XDG_CONFIG_HOME: path.join(world, ".config") } });
+  const app = await _electron.launch({ executablePath: electron, cwd: ROOT, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", `--user-data-dir=${path.join(world, ".config/brooks-cad")}`, "src/app/main.mjs"], env: { ...process.env, PATH: `${path.join(world, "bin")}${path.delimiter}${process.env.PATH}`, HOME: world, XDG_CONFIG_HOME: path.join(world, ".config") } });
   await app.evaluate(({ shell, ipcMain }, last) => {
     globalThis.opened = []; shell.openExternal = async (u) => { globalThis.opened.push(u); };
     globalThis.asked = [];
@@ -248,20 +250,19 @@ session("scroll", PRINTER.idle, SMALL, async ({ app, w, menu, did, put }) => {
   await menu("home"); await w.waitForTimeout(600); await w.getByRole("button", { name: /Tweede/ }).first().click(); await did("een ander project laat zijn eigen onderdeel zien", async () => /tweede\.3mf/.test(await legend()));
 });
 // The filament is not in the printer (Brooks 22 Dec: "geef het wat duidelijker aan"): said before he presses, with what to do, and it lets go once it is in.
-session("filament", PRINTER.idle, MAC, async ({ app, w, menu, put, stop, tap, did }) => {
+session("filament", PRINTER.idle, MAC, async ({ world, w, menu, put, stop, tap, did }) => {
   const ams = (list) => put("projecten/bambu-tests/ams", `APP-FILAMENT ${JSON.stringify({ in: list, los: ["TPU"] })}\n`), off = (n) => w.getByRole("button", { name: n, exact: true }).isDisabled();
   put("projecten/cad-proefstuk/.brooks-cad/project.json", { name: "Proefstuk", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["proefstuk.3mf"], photo: [], drawing: [], settings: [] } }] }); put("projecten/cad-proefstuk/.brooks-cad/v1/proefstuk.3mf", boxMf());
   ams(["ASA"]); await menu("chat"); await w.waitForTimeout(300); await menu("home"); await w.waitForTimeout(800); await w.getByRole("button", { name: /Proefstuk/ }).first().click();
   await did("zonder PLA staat de knop uit", async () => off("Eerst PLA laden")); await stop("1-geen-pla", /Doe eerst PLA in de printer/, { text: /geen PLA in de AMS[\s\S]*Leg een rol PLA in een vrij vak/ });
   await tap("Ik heb PLA geladen"); await did("nog niet geladen: dat staat er", async () => /Ik zie nog geen PLA/.test(await w.evaluate(() => document.body.innerText))); await stop("2-nog-niet", /Doe eerst PLA/);
-  await did("zonder PDF geen printknop voor de tekening", async () => !(await w.getByRole("button", { name: "Print maattekening" }).count()));
+  await did("zonder PDF geen printknop voor de tekening", async () => !(await w.getByRole("button", { name: "Print op ware grootte" }).count()));
   ams(["ASA", "PLA"]); await tap("Ik heb PLA geladen"); await did("PLA geladen: de knop gaat aan", async () => !(await off("Zet in Bambu Studio"))); await stop("3-geladen", /proefprint/);
   ams(["PLA"]); await w.waitForTimeout(200); await w.getByRole("tab", { name: "Echte print" }).click(); await w.getByLabel("Materiaal").selectOption("PETG"); await did("de echte print noemt zijn eigen materiaal", async () => off("Eerst PETG laden")); await stop("4-geen-petg", /Doe eerst PETG in de printer/, { text: /Je koos PETG/ });
   await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("5-losse-spoel", /ASA-CF08 kan nog niet/); // never through the AMS: no word about loading it there
-  // the drawing on paper (Brooks 22 Dec): a button as soon as there is a PDF, and it opens that file
-  await app.evaluate(({ shell }) => { shell.openPath = async (f) => { globalThis.opened.push(f); return ""; }; });
-  put("projecten/cad-proefstuk/.brooks-cad/v1/tekening-1op1.pdf", "%PDF-1.4"); await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Proefstuk/i }).first().click(); await w.waitForTimeout(700);
-  await tap("Print maattekening"); await did("de tekening gaat open", async () => (await app.evaluate(() => globalThis.opened)).some((f) => f.endsWith("v1/tekening-1op1.pdf"))); await stop("6-tekening", /proefprint/, { text: /Schaal: 100%[\s\S]*⌘P/ });
+  // the drawing on paper (Brooks 22 Dec): a button as soon as there is a PDF; it goes out at its real size, the sheet he chose
+  put("projecten/cad-proefstuk/.brooks-cad/v1/tekening-1op1.pdf", "%PDF-1.4 /Type /Page /Type /Page "); await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Proefstuk/i }).first().click(); await w.waitForTimeout(700);
+  await w.getByLabel("Welk blad").selectOption("Blad 2"); await tap("Print op ware grootte"); await did("de tekening gaat op 100% naar de printer", async () => /-d HP_OfficeJet -n 1 -P 2 .*print-scaling=none.*tekening-1op1\.pdf/.test(readFileSync(path.join(world, "lp-args"), "utf8"))); await stop("6-tekening", /proefprint/, { text: /Verstuurd naar HP OfficeJet/ });
 });
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])
