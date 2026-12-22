@@ -22,7 +22,8 @@ export const GUIDES = [
       { when: "laden", text: "Zit er een slang van een AMS in de {houder} ingang? Haal die er eerst uit. Met een 4-in-1 adapter hoeft dat niet.", tube: "Haal de slang van de AMS uit de {houder} ingang. Met een 4-in-1 adapter hoeft dat niet." },
       { when: "laden", text: "Hang hem op de {houder} spoelhouder achter op de printer, niet in de AMS. Die houder hoort bij de {nozzle} nozzle." },
       { when: "laden", text: "Steek de {slang} slang van die houder in de {houder} ingang. Duw het filament erin tot het stopt." },
-      { when: "laden", text: "Tik op het printerscherm bij Filaments op de losse spoel en laad hem." },
+      { when: "laden", text: "Tik op het printerscherm bij Filaments op de losse spoel, kies ASA en laad hem. ASA-CF staat daar niet in de lijst." },
+      { when: "printen", text: "Kies in Bambu Studio de losse spoel (Ext). De melding dat het filamenttype anders is klopt hier: ga door." },
       { when: "printen", text: "Maak de bouwplaat schoon en doe er lijmstift op. Dat moet bij dit materiaal." },
       { when: "printen", text: "Deur en klep dicht, en lucht de ruimte: er komt schadelijke damp vrij." },
     ],
@@ -31,7 +32,7 @@ export const GUIDES = [
       "Draag handschoenen en een bril: het filament en de randen kunnen prikken.",
       "Boven 50% vulling of 6 wanden trekt hij eerder krom.",
     ],
-    sources: [BAMBU, ...H2D, "https://us.store.bambulab.com/products/h2d (hardened steel nozzle)", "https://wiki.polymaker.com/polymaker-products/polymaker-filaments/fiberon-tm/fiberon-tm-asa-cf08"],
+    sources: [BAMBU, ...H2D, "https://forum.bambulab.com/t/unable-to-print-fiberon-pet-gf15-on-h2d/261742 (no ASA-CF on the screen; seen by Brooks on ours, 22 Dec 2026)", "https://github.com/bambulab/BambuStudio/blob/master/src/slic3r/GUI/SelectMachine.cpp (another type on the external spool: a warning, not a stop)", "https://us.store.bambulab.com/products/h2d (hardened steel nozzle)", "https://wiki.polymaker.com/polymaker-products/polymaker-filaments/fiberon-tm/fiberon-tm-asa-cf08"],
   },
   {
     key: "PPS-GF20", loose: false,
