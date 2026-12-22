@@ -25,7 +25,7 @@ import { extname } from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
-import { prepareProef } from "./proef.mjs";
+import { preparePrint } from "./prepare.mjs";
 import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -269,8 +269,10 @@ ipcMain.handle("mesh:load", async (_e, p, pick) => {
   const v = pick ? all.find((x) => x.n === pick.n && x.files.threemf.includes(pick.file)) : all[0];
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie. Exporteer er een uit Fusion." };
   try {
-    const positions = M.joinMeshes(M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, pick?.file ?? v.files.threemf[0]))));
-    return positions.length ? { ok: true, positions, version: v.n, file: pick?.file ?? v.files.threemf[0] } : { ok: false, error: "Geen onderdeel gevonden in dit .3mf." };
+    const parts = M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, pick?.file ?? v.files.threemf[0])));
+    const positions = M.joinMeshes(parts);
+    // several loose parts in one file: each its own size, or the measure would be the whole plate with the gaps in between
+    return positions.length ? { ok: true, parts: parts.map((x) => M.bounds(x.positions).size), positions, version: v.n, file: pick?.file ?? v.files.threemf[0] } : { ok: false, error: "Geen onderdeel gevonden in dit .3mf." };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
 ipcMain.handle("flow:load", (_e, p) => (inRoot(p) ? F.loadSteps(p) : []));
@@ -285,7 +287,10 @@ ipcMain.handle("stage:view", async (_e, p) => {
   const model = pr.versions.filter((x) => x.status !== "ingepakt" && x.files.threemf.length).at(-1)?.n ?? 0;
   const step = ST.currentStep({ hasDesign: !!pr.designUrl, model, stage });
   const label = ST.versionLabel(model || 1, stage.released);
-  return { stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step) };
+  const nu = ST.vast(stage.eisen), b = stage.bewaard, oud = b && ST.vast(b.eisen);
+  // the saved print only counts while its file is still there
+  const bewaard = b && oud && pr.versions.some((x) => x.n === b.v && x.status !== "ingepakt" && x.files.threemf.includes(b.file)) ? { v: b.v, line: ST.vastLine(oud), same: b.v === model && !!nu && ST.vastLine(nu) === ST.vastLine(oud) } : null;
+  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step) };
 });
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
@@ -305,16 +310,23 @@ ipcMain.handle("prompt:print", async (_e, p, mode, material, pick) => {
   if (src && (src.files.threemf.includes(m1[2]) || src.files.f3d.includes(m1[2]))) v = { n: src.n, files: { f3d: src.files.f3d.filter((f) => f === m1[2]), threemf: src.files.threemf.filter((f) => f === m1[2]), photo: [] } };
   return P.printPrompt({ eisen: ST.eisenLines(await ST.loadStage(p)), name: pr.name, project: p, version: v, mode: mode === "echt" ? "echt" : "proef", material: material ? String(material).slice(0, 40) : undefined });
 });
-// The test print without Kees: one at a time. "kees" = there is no .3mf to slice yet, so that needs him.
-/** @type {Promise<any> | null} */ let proefBusy = null;
-ipcMain.handle("print:proef", async (_e, p) => {
+// A print without Kees, one at a time: "proef" = the test print, "vast" = the real print with the settings chosen now (saved when it
+// worked), "bewaard" = that saved print again. "kees" = there is no .3mf to slice or a choice is still open, so that needs him.
+/** @type {Promise<any> | null} */ let printBusy = null;
+ipcMain.handle("print:prepare", async (_e, p, kind) => {
   if (!inRoot(p)) return { ok: false, error: "Dit project staat niet in de map projecten." };
-  if (proefBusy) return { ok: false, error: "Er wordt al een proefprint klaargezet." };
-  const { pr } = await latest(p);
-  const v = [...pr.versions].reverse().find((/** @type {any} */ x) => x.status !== "ingepakt" && x.files.threemf.length + x.files.f3d.length);
-  const file = P.printFile(p, /** @type {any} */ (v));
-  if (!file || !/\.3mf$/i.test(file)) return { ok: false, kees: true };
-  try { return await (proefBusy = prepareProef(file, homedir())); } finally { proefBusy = null; }
+  if (printBusy) return { ok: false, error: "Er wordt al een print klaargezet." };
+  const { pr } = await latest(p); const st = await ST.loadStage(p);
+  const live = pr.versions.filter((/** @type {any} */ x) => x.status !== "ingepakt");
+  const v = kind === "bewaard" ? live.find((x) => x.n === st.bewaard?.v && x.files.threemf.includes(st.bewaard.file)) : [...live].reverse().find((/** @type {any} */ x) => x.files.threemf.length + x.files.f3d.length);
+  const name = kind === "bewaard" ? st.bewaard?.file : v && P.printFile(p, /** @type {any} */ (v))?.split("/").pop();
+  const eisen = kind === "bewaard" ? st.bewaard?.eisen ?? {} : st.eisen, vast = ST.vast(eisen);
+  if (!v || !name || !/\.3mf$/i.test(name) || (kind !== "proef" && !vast)) return { ok: false, kees: true };
+  try {
+    const r = await (printBusy = preparePrint(join(p, ".brooks-cad", `v${v.n}`, name), homedir(), kind === "proef" ? undefined : vast ?? undefined));
+    if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { v: v.n, file: name, eisen } });
+    return r;
+  } finally { printBusy = null; }
 });
 ipcMain.handle("prompt:finish", async (_e, p, kind, photo, material) => {
   if (!inRoot(p)) return "";

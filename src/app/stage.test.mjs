@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clean, versionLabel, currentStep, stepTitle, eisenLines, emptyStage } from "./stage.mjs";
+import { clean, versionLabel, currentStep, stepTitle, eisenLines, emptyStage, vast, vastLine } from "./stage.mjs";
 
 test("version label: 0.n while building, 1.0 at the first good print, then 1.1", () => {
   assert.equal(versionLabel(3, null), "0.3");
@@ -31,4 +31,14 @@ test("a newer design needs its own test print again", () => {
 test("every step has words, and the chosen requirements carry the load", () => {
   for (let i = 0; i <= 4; i++) assert.ok(stepTitle(i));
   assert.deepEqual(eisenLines({ ...emptyStage(), eisen: { sterkte: "Draagt gewicht" }, kg: "2" }), ["- Sterkte: Draagt gewicht (belasting 2 kg)"]);
+});
+
+test("fixed settings only when every choice is made; the saved print keeps its own file and choices", () => {
+  const e = { materiaal: "ASA", wanden: "4", vulling: "40%", gebruik: "Buiten", kant: "Boven" };
+  assert.deepEqual(vast(e), { materiaal: "ASA", wanden: 4, vulling: 40, kant: "boven", type: "buiten" });
+  assert.equal(vastLine(/** @type {any} */ (vast(e))), "ASA, 4 wanden, 40% vulling, mooie kant boven");
+  assert.equal(vast({ ...e, wanden: "Kees kiest" }), null); assert.equal(vast({ ...e, materiaal: "Kees adviseert" }), null);
+  assert.deepEqual(clean({ bewaard: { v: 1, file: "a.3mf", eisen: e } }).bewaard, { v: 1, file: "a.3mf", eisen: e });
+  assert.equal(clean({ bewaard: { v: 1, file: "../a.3mf", eisen: e } }).bewaard, null);
+  assert.equal(clean({ bewaard: { v: 1, file: "a.3mf", eisen: { materiaal: "ASA" } } }).bewaard, null);
 });

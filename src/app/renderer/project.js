@@ -10,7 +10,7 @@ let picked3mf = null; // { n, file } of the .3mf in the preview; null = the newe
 const phoneFotos = [];
 window.addEventListener("cad-photo", (e) => { phoneFotos.push(e.detail); window.__pjPhone?.(); });
 let phoneOpen = false;
-let proef = null; // the test print that is being prepared or was just prepared: { cwd, busy, result }; it runs on when you look at another page
+let prep = null; // the print that is being prepared or was just prepared: { cwd, kind, busy, result }; it runs on when you look at another page
 
 // Look at a project's photos large; arrows or the buttons go to the next one, Esc closes.
 function lightbox(cwd, shots, start) {
@@ -32,6 +32,7 @@ async function viewProject() {
   let view = await window.cad.stage.view(cwd);
   let misfit = false; // "Nee, past niet" tapped: ask what was wrong
   let settingsOpen = false, moreOpen = false;
+  let picks = 0, saving = Promise.resolve(); // the print choices being saved
   const reload = async () => { proj = await window.cad.proj.load(cwd); view = await window.cad.stage.view(cwd); };
   const saveStage = async (patch) => { await window.cad.stage.save(cwd, { ...view.stage, ...patch }); await reload(); };
   const latestV = () => proj.versions.at(-1);
@@ -97,36 +98,41 @@ async function viewProject() {
     const say = (text) => { note.hidden = false; note.textContent = ""; note.append(el("p", "", text)); };
     const title = el("h2", "pj-head"); const text = el("p", "pj-say"); const go = el("div", "pj-go"); const also = el("div", "pj-also");
     c.append(title, text, go, note, also);
-    // a print is prepared by Kees: the button shows he is working and cannot be pressed twice
-    const printBtn = (label, mode, shown) => {
-      const b = btn(label, "btn btn-primary", async () => { const prompt = await window.cad.prompt.print(cwd, mode, chosen(), undefined); if (prompt) askKees(prompt, shown); });
-      window.__pjStatus = () => { const w = document.body.hasAttribute("data-kees-busy"); b.disabled = w; b.textContent = w ? "Kees is bezig…" : label; };
-      window.__pjStatus();
-      return b;
-    };
-    // the test print is prepared by the app itself (src/app/proef.mjs); Kees only when there is no .3mf yet or when it went wrong and Brooks asks him
-    const proefByKees = async () => { const prompt = await window.cad.prompt.print(cwd, "proef", chosen(), undefined); if (prompt) askKees(prompt, "Zet een proefprint klaar"); };
-    const proefBtn = () => {
-      const b = btn("Proefprint klaarzetten", "btn btn-primary", async () => {
-        const job = proef = { cwd, busy: true, result: null }; note.hidden = true; paint();
-        try { job.result = await window.cad.proef(job.cwd); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
-        job.busy = false; window.__pjProef?.();
-        if (job.result.kees && cwd === job.cwd) { proef = null; proefByKees(); }
+    // The app prepares the print itself (src/app/prepare.mjs): "proef", "vast" (the settings chosen now) or "bewaard" (that print again).
+    // Kees does it only when a choice is still open, when there is no .3mf yet, or when it went wrong and Brooks asks him.
+    const byKees = async (kind) => { const prompt = await window.cad.prompt.print(cwd, kind === "proef" ? "proef" : "echt", chosen(), undefined); if (prompt) askKees(prompt, kind === "proef" ? "Zet een proefprint klaar" : "Zet de echte print klaar"); };
+    const painters = [];
+    const prepBtn = (label, kind, cls = "btn btn-primary") => {
+      const b = btn(label, cls, async () => {
+        if (kind === "kees") { prep = null; byKees(kind); return; }
+        const job = prep = { cwd, kind, busy: true, result: null }; note.hidden = true; window.__pjStatus();
+        try { job.result = await window.cad.prepare(job.cwd, kind); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
+        job.busy = false;
+        if (job.result.kees) { prep = null; if (cwd === job.cwd) byKees(kind); }
+        window.__pjPrep?.();
       });
-      const paint = () => {
-        const mine = proef?.cwd === cwd, kees = document.body.hasAttribute("data-kees-busy");
-        b.disabled = !!proef?.busy || kees; b.textContent = proef?.busy ? "Bezig met klaarzetten…" : kees ? "Kees is bezig…" : "Proefprint klaarzetten";
-        const r = mine && !proef.busy ? proef.result : null; if (!r || r.kees) return;
-        say(r.ok ? `Staat klaar in Bambu Studio. ${r.slotKnown ? "Kijk het na en druk daar op Print." : "Het AMS-vak is nog onbekend: kies daar eerst het vak met PLA, dan pas Print."}` : `${r.error} Probeer het nog eens, of laat Kees kijken.`);
-        if (!r.ok) note.append(btn("Vraag Kees", "btn btn-ghost btn-sm", () => { proef = null; note.hidden = true; proefByKees(); }));
-      };
-      window.__pjStatus = window.__pjProef = paint; paint();
+      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees; b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
       return b;
     };
+    const sayPrep = () => {
+      const r = prep?.cwd === cwd && !prep.busy ? prep.result : null; if (!r) return;
+      if (!r.ok) { say(`${r.error} Probeer het nog eens, of laat Kees kijken.`); const kind = prep.kind; note.append(btn("Vraag Kees", "btn btn-ghost btn-sm", () => { prep = null; note.hidden = true; byKees(kind); })); return; }
+      const min = r.seconds ? Math.round(r.seconds / 60) : 0, time = min >= 60 ? `${Math.floor(min / 60)} u ${min % 60} min` : min ? `${min} min` : "";
+      const facts = [time && `Duurt ongeveer ${time}`, r.grams && `${Math.round(r.grams)} g filament`].filter(Boolean).join(", ");
+      say([`Staat klaar in Bambu Studio (${r.material}).`, r.dry && `Droog het filament eerst: ${r.dry}.`, r.slotKnown ? "Kijk het na en druk daar op Print." : `Het AMS-vak is nog onbekend: kies daar eerst het vak met ${r.material}, dan pas Print.`, facts && `${facts}.`].filter(Boolean).join(" "));
+    };
+    window.__pjStatus = () => painters.forEach((f) => f());
+    window.__pjPrep = async () => { if (!c.isConnected) return; await reload(); draw(); }; // a print that worked is now the saved one
     const offHint = () => (window.brooksPrinterOff?.() ? [el("p", "pj-hint", "De printer staat uit of is niet bereikbaar. Zet hem liever eerst aan: dan staat het goede AMS-vak meteen klaar.")] : []);
     const openDesign = async () => { const r = await window.cad.design.open(cwd); if (!r.ok) say(r.error); };
-    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!proef?.busy) proef = null; await reload(); draw(); };
-    window.__pjStatus = window.__pjProef = null;
+    // Pick it up again later: Claude opens at this design, and what it is and how it is printed is ready to paste.
+    const goOn = async () => {
+      const w = view.bewaard?.line ?? view.vast, notes = latestV()?.notes?.trim();
+      await navigator.clipboard.writeText([`Ik ga verder met ${proj.name}, versie ${view.label}.`, w && `Printinstelling: ${w}.`, notes && `Wat we al weten: ${notes}`, "Vraag mij eerst wat er anders moet."].filter(Boolean).join("\n"));
+      const r = proj.designUrl ? await window.cad.design.open(cwd) : await window.cad.design.start();
+      say(r.ok ? "Alles over dit onderdeel is gekopieerd. Plak het in Claude." : r.error);
+    };
+    const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!prep?.busy) prep = null; await reload(); draw(); };
     if (view.step === 0) {
       title.textContent = "Ontwerp eerst in Claude.";
       text.textContent = "Druk op de knop. Claude gaat open en je vraag staat klaar om te plakken.";
@@ -145,7 +151,7 @@ async function viewProject() {
     } else if (view.step === 2) {
       title.textContent = "Maak nu een proefprint.";
       text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(proefBtn(), el("p", "pj-hint", "Proefprint in PLA, duurt ongeveer een minuut"), ...offHint());
+      go.append(prepBtn("Proefprint klaarzetten", "proef"), el("p", "pj-hint", "Proefprint in PLA, duurt ongeveer een minuut"), ...offHint());
       also.append(el("span", "pj-ask", "Geprint? Past hij?"),
         btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
@@ -153,22 +159,28 @@ async function viewProject() {
     } else if (view.step === 3) {
       title.textContent = "Maak de echte print.";
       text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(printBtn("Echte print klaarzetten", "echt", "Zet de echte print klaar"), el("p", "pj-hint", chosen() ?? "Kees kiest het materiaal bij je eisen"), ...offHint());
+      go.append(prepBtn("Echte print klaarzetten", view.vast ? "vast" : "kees"), el("p", "pj-hint", view.vast ?? `${chosen() ?? "Kees kiest het materiaal"}. Kies hieronder wanden en vulling, dan gaat het zonder vragen.`), ...offHint());
       also.append(el("span", "pj-ask", "Goed geprint?"),
         btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: view.model }); draw(); }),
         btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; draw(); }));
     } else {
       title.textContent = "Klaar.";
       text.textContent = `Versie ${view.label} is goed geprint.`;
-      go.append(printBtn("Nog een keer printen", "echt", "Zet de print klaar"));
+      go.append(prepBtn("Opnieuw klaarzetten", view.bewaard?.v === view.model ? "bewaard" : view.vast ? "vast" : "kees"), el("p", "pj-hint", (view.bewaard?.v === view.model ? view.bewaard.line : view.vast) ?? "Kees kiest de instellingen"), ...offHint());
       also.append(btn("Toch niet klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: null }); draw(); }));
     }
+    // the print with fixed settings, one press away whenever the big button does something else
+    const line = (text, label, kind) => { const p = el("p", "pj-change", `${text} `); p.append(prepBtn(label, kind, "btn btn-ghost btn-sm")); c.append(p); };
+    const again = view.step === 4 && view.bewaard?.v === view.model; // the big button is that saved print already
+    if (view.step >= 2 && view.bewaard && !again && !(view.step === 3 && view.bewaard.same)) line(`Bewaarde print: versie ${lab(view.bewaard.v)}, ${view.bewaard.line}`, "Opnieuw klaarzetten", "bewaard");
+    if (view.step === 2 && view.vast && !view.bewaard?.same) line(`Meteen echt: ${view.vast}`, "Echte print klaarzetten", "vast");
     if (view.step >= 2) {
       const change = el("p", "pj-change", "Iets veranderen? ");
-      if (!misfit) change.append(btn("Ga naar Claude", "btn btn-ghost btn-sm", openDesign)); // the box above already goes there
+      if (!misfit) change.append(btn("Verder in Claude", "btn btn-ghost btn-sm", goOn)); // the box above already goes there
       change.append(btn("Haal nieuwe versie op", "btn btn-ghost btn-sm", pickUp));
       c.append(change);
     }
+    window.__pjStatus(); sayPrep();
   }
 
   // ---- The print did not fit: note it, take the words along to Claude ----
@@ -210,8 +222,8 @@ async function viewProject() {
   // ---- Everything you only need now and then ----
   function extras(host) {
     const fold = (label, open, set, fill) => {
-      const d = el("details", "pj-fold"); d.open = open; d.ontoggle = () => set(d.open);
-      d.append(el("summary", "", label)); const inner = el("div", "stack"); d.append(inner); fill(inner); host.append(d);
+      const d = el("details", "pj-fold"); d.open = open; const sum = el("summary", "", label); sum.onclick = () => set(!d.open); // at once: the toggle event can come after the page was drawn again
+      d.append(sum); const inner = el("div", "stack"); d.append(inner); fill(inner); host.append(d);
     };
     fold("Instellingen voor de print", settingsOpen, (o) => { settingsOpen = o; }, (inner) => eisenCard(inner));
     fold("Meer: bestanden en foto's", moreOpen || filesOpen, (o) => { moreOpen = o; }, (inner) => {
@@ -271,7 +283,10 @@ async function viewProject() {
       const sel = el("select", "pj-select"); sel.setAttribute("aria-label", e.label);
       for (const o of e.options) { const op = el("option", "", o); op.value = o; sel.append(op); }
       sel.value = view.stage.eisen[e.key] ?? e.options[0];
-      sel.onchange = async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: sel.value } }); draw(); };
+      sel.onchange = () => { // one save after the other: two quick choices may not lose each other; the page is drawn again after the last
+        const value = sel.value, mine = ++picks;
+        saving = saving.then(async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: value } }); if (mine === picks) draw(); });
+      };
       row.append(sel); c.append(row);
       if (e.key === "sterkte" && sel.value === "Draagt gewicht") {
         const kg = el("label", "pj-row"); kg.append(el("span", "", "Belasting (kg)"));
@@ -280,7 +295,7 @@ async function viewProject() {
         kg.append(f); c.append(kg);
       }
     }
-    c.append(el("p", "pj-hint", "Claude gebruikt dit bij het klaarzetten van de print."));
+    c.append(el("p", "pj-hint", view.vast ? `Vaste instelling: ${view.vast}. Na de eerste keer klaarzetten staat er een knop om hem opnieuw te printen.` : "Kies materiaal, wanden en vulling. Dan zet de app de echte print zonder vragen klaar."));
   }
 
   // ---- 3D preview of the latest .3mf ----
@@ -303,7 +318,7 @@ async function viewProject() {
       b.insertAdjacentHTML("afterbegin", window.brooksIcon(icon, { size: 18 })); b.onclick = go; ctl.append(b);
     }
     box.append(ctl, el("div", "canvas-legend", `${lab(r.version)} · ${r.file}`));
-    body.append(el("p", "hint below", `${size.map((n) => Math.round(n * 100) / 100).join(" × ")} mm. Sleep om te draaien, scroll om te zoomen.`));
+    body.append(el("p", "hint below", `${(r.parts.length > 1 ? r.parts : [size]).map((s) => `${s.map((n) => Math.round(n * 100) / 100).join(" × ")} mm`).filter((t, i, all) => all.indexOf(t) === i).join(" en ")}${r.parts.length > 1 ? ` (${r.parts.length} onderdelen)` : ""}. Sleep om te draaien, scroll om te zoomen.`));
   }
 
   draw();
