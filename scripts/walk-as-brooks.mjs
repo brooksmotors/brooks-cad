@@ -246,7 +246,7 @@ session("rol", PRINTER.off, MAC, async ({ app, w, stop, tap, did, menu }) => {
   const stock = await app.evaluate(() => process.env.BROOKS_APP_URL); await fetch(stock, { method: "POST", body: JSON.stringify({ action: "add", brand: "Polymaker", material: "ASA-CF08", colour: "Sand", weightG: 500 }) });
   await w.waitForTimeout(5200); // the app keeps one stock read for 5 s
   await menu("home"); await menu("printer"); await w.getByText("Alle spoelen (4)").waitFor({ timeout: 8000 }); await w.getByRole("button", { name: "AMS 2 Pro vak 1: spoel wijzigen" }).click(); await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption({ label: (await w.getByLabel("Spoel in AMS 2 Pro vak 1").locator("option").allTextContents()).find((x) => /ASA-CF08/.test(x)) });
-  await did("ASA-CF08 in de AMS: eerst een waarschuwing", async () => /ASA-CF08 hoort op de losse spoelhouder/.test(await w.evaluate(() => document.body.innerText)) && w.evaluate(() => { const b = [...document.querySelectorAll(".slot-menu button")].find((x) => x.textContent === "Toch in dit vak"); return b.getBoundingClientRect().bottom <= innerHeight; })); await stop("6-niet-in-ams", /staat uit/);
+  await did("ASA-CF08 in de AMS: eerst een waarschuwing", async () => /ASA-CF08 gaat rechtstreeks de printer in/.test(await w.evaluate(() => document.body.innerText)) && w.evaluate(() => { const b = [...document.querySelectorAll(".slot-menu button")].find((x) => x.textContent === "Toch in dit vak"); return b.getBoundingClientRect().bottom <= innerHeight; })); await stop("6-niet-in-ams", /staat uit/);
 });
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });
@@ -302,7 +302,7 @@ session("filament", PRINTER.idle, MAC, async ({ world, w, menu, put, stop, tap, 
   await w.getByLabel("Materiaal").selectOption("ASA-CF08"); await stop("5-losse-spoel", /ASA-CF08 kan nog niet/); // never through the AMS: no word about loading it there
   // the manual stands with the button the moment the material needs it (Brooks 22 Dec), and Bambu Studio is told: the loose spool, no AMS slot
   put("projecten/bambu-tests/materials.json", { "ASA-CF08": { filament_profile: "x" } }); await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: /Proefstuk/ }).first().click(); await w.waitForTimeout(500); await w.getByRole("tab", { name: "Echte print" }).click();
-  await stop("5b-handleiding", /proef in ASA-CF08/, { text: /Zo print je met ASA-CF08[\s\S]*AMS HT: 85 °C, 12 uur[\s\S]*bovenste spoelhouder[\s\S]*lijmstift/ });
+  await stop("5b-handleiding", /proef in ASA-CF08/, { text: /Zo print je met ASA-CF08[\s\S]*bovenste ingang[\s\S]*AMS HT: 80 °C, minstens 6 uur[\s\S]*lijmstift/ });
   await tap("Zet proef in Bambu Studio"); await did("na het klaarzetten: de losse spoel, geen AMS-vak", async () => { const t = await w.evaluate(() => document.body.innerText); return /losse spoel met ASA-CF08, dan pas Print/.test(t) && !/AMS-vak/.test(t); }); await stop("5c-klaargezet", /proef in ASA-CF08/);
   // the nozzle is read from the printer: a wrong one stops him with the reason, the right one lets go
   const nozzle = (type) => ams(["PLA"], { nozzles: [{ kant: "rechts", type, maat: 0.4 }], ams: { rechts: ["AMS 2 Pro"], links: ["AMS HT"] } });

@@ -79,7 +79,7 @@
     const choose = async (key) => {
       const sp = spools.find((x) => spoolKey(x) === key), g = sp && await window.cad.guideFor(spoolName(sp));
       msg.hidden = anyway.hidden = !g?.loose; if (!g?.loose) return apply(key);
-      msg.textContent = `${g.key} hoort op de losse spoelhouder achter op de printer, niet in de AMS.`; anyway.onclick = () => apply(key); place();
+      msg.textContent = `${g.key} gaat rechtstreeks de printer in, niet via een AMS-vak.`; anyway.onclick = () => apply(key); place();
     };
     sel.onchange = () => choose(sel.value);
     const num = el("input", "field"); num.placeholder = "Spoelnummer"; num.setAttribute("aria-label", "Spoelnummer"); num.inputMode = "text";
