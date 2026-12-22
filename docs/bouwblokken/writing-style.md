@@ -129,6 +129,9 @@ captions). The planner's caption helper learns from all our posts (`lib/ig-corpu
   Better still is a Collab post with him (the planner's Collab field): Instagram shows it to his followers too.
 - **A first line that names her and says what she is**, then the story in a few sentences (median 34 words). Instagram
   search and Google read the caption, not the hashtags.
+- **Brooks's own story voice joins it** (2026-12-22: "mijn manier van schrijven ook nog beter trainen"): a plain line, then a
+  dry twist; understatement; laugh at ourselves; one easy question is allowed (it used to be forbidden). 20 to 70 words,
+  2 to 4 hashtags, one thing per post. In `CAPTION_SYSTEM` and `captionFaults` (`lib/planner-caption-prompt.ts`).
 - Sources for the general rules: `/mnt/project-files/planner-voorstellen/research-tags.md` (Mosseri, Instagram's
   own hashtag cap, data studies).
 

@@ -27,6 +27,7 @@
   // brooksConfirm({ title, message, ok, cancel, danger }) -> Promise<boolean>: the app's alert instead of the browser's confirm().
   function confirmDialog(o) {
     return new Promise(function (resolve) {
+      var cameFrom = document.activeElement; // the cursor goes back to where it was typing
       var shade = document.createElement("div"); shade.className = "alert-shade";
       var box = document.createElement("div"); box.className = "alert"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true");
       var body = document.createElement("div"); body.className = "alert-body";
@@ -36,11 +37,12 @@
       var no = document.createElement("button"); no.type = "button"; no.textContent = o.cancel || "Annuleer";
       var yes = document.createElement("button"); yes.type = "button"; yes.textContent = o.ok || "OK"; if (o.danger) yes.className = "is-danger";
       acts.append(no, yes); box.append(body, acts); shade.append(box);
-      var done = function (v) { document.removeEventListener("keydown", key); shade.remove(); resolve(v); };
-      var key = function (e) { if (e.key === "Escape") done(false); };
+      var done = function (v) { window.removeEventListener("keydown", key, true); shade.remove(); if (cameFrom && cameFrom !== document.body && cameFrom.isConnected) cameFrom.focus({ preventScroll: true }); resolve(v); };
+      // Escape closes the question only, not the sheet under it (window + capture: before the sheet's own listener).
+      var key = function (e) { if (e.key !== "Escape") return; e.preventDefault(); e.stopPropagation(); done(false); };
       no.onclick = function () { done(false); }; yes.onclick = function () { done(true); };
-      shade.onclick = function (e) { if (e.target === shade) done(false); }; document.addEventListener("keydown", key);
-      document.body.append(shade); no.focus();
+      shade.onclick = function (e) { if (e.target === shade) done(false); }; window.addEventListener("keydown", key, true);
+      document.body.append(shade); (o.danger ? no : yes).focus(); // Return never deletes by itself
     });
   }
 

@@ -1,66 +1,11 @@
 # The 10: what "finished" means
 
-Brooks, 2026-11-20: "moet ik per se zeggen wat het eindresultaat moet zijn ... Moet ik zeggen, ik wil een pagina
-hebben die volledig af is, werkend en tot een hoge standaard. Maar wat is de hoge standaard?" And: "is dit ook in
-Apple design of is dit weer los ervan? En hoe zorgen we dat dit nagelopen wordt? En hoe gaan we dit automatisch
-verbeteren?"
+The 10 is written down once, here, so Brooks never has to describe the end result. Every visible job is checked against
+it: by a script where one can measure it, by fresh eyes where only an eye can. It holds no rules of its own: each line
+points to the file with the rule and to the check. Who decides what is in ai-rules `GLOBAL_RULES.md`: a new screen or
+other look is one picture to Brooks before building; the rest is built to a 10, merged and reported in one line.
 
-This file is the answer. Brooks never has to describe the end result: **the 10 is written down once, here**, and
-every visible job is checked against it, by a script where one can measure it and by the bots where only an eye can.
-
-**It is part of the Apple way, not next to it.** `docs/agents/apple-way.md` is the one door for every design job;
-this file is the room behind it that says when a job is finished. It holds no rules of its own: each line of the
-10 points to the file that already holds the rule and to the check that already measures it.
-
-## 1. The one question at the start
-
-At the start of every new visible job (a page, a popup, a flow, a website section) the thread asks Brooks ONE
-question, on a decision card, with a recommendation:
-
-| Choice | What he gets | When Claude recommends it |
-|---|---|---|
-| **Schets** | 2 or 3 proposals as pictures (mockups on the real page, iPhone + Mac), fast. He picks one; then it is built to a 10 | a new idea, a new page, a direction with no Apple precedent |
-| **Een 10** | built, checked and improved until every line below holds; then ONE "live?" with before/after | a change to something that exists, a fix of something he pointed at, or a sketch he already picked |
-
-No question for invisible work (bugfix, speed, tech, docs) and none when he already said which one: those go
-straight to a 10 and merge themselves on green (AGENTS.md "Who merges"). A sketch is never a list of options in
-words and never an A/B on a look (apple-way part 6, "How Brooks is asked"): it is pictures of directions, and the
-judge picks the look inside the chosen direction.
-
-The other way round too: when a thread does not know what Brooks wants (who it is for, what it must do, which
-page), it asks that one thing first, with its own guess as the recommended answer.
-
-## 1b. Every report carries an honest mark
-
-Brooks, 2026-11-20: "Het is ook heel belangrijk dat AI zelf eerlijk is over zijn resultaten ... dat hij ook zegt,
-dit is een 5. Ik kan er een 10 van maken. Maar is dit de richting die we willen?"
-
-Every result that reaches Brooks, from any thread, opens with three short things:
-
-1. **What was built**, in one line.
-2. **Its mark out of 10, honestly**: the number of lines of section 2 that hold, and the weakest bot mark. A sketch
-   is usually a 4 or 5 and says so. Never a rounded-up 10: a 10 only when every line holds.
-3. **What a 10 needs and the question**: "Ik kan er een 10 van maken: <the one or two things missing>. Is dit de
-   richting?" (or, when it is a 10: "Dit is een 10. Live?").
-
-For example: **"Gebouwd: de nieuwe autopagina. Dit is een 6: Mac en donker nog niet nagelopen, Willemijn geeft
-een 7 (foto's te klein). Ik kan er een 10 van maken. Is dit de richting?"**
-
-Short and to the point. A mark that turns out too high afterwards is a miss, written into this file like any other.
-
-**Blocks, so he sees at once what is asked** (Brooks, 2026-11-20: "maak gewoon een rood blokje links en een rood
-blokje rechts en zet de vraag letterlijk daar middenin ... Of in tussen twee groene blokken wat af is. Er mag
-eigenlijk altijd maar 1 of 2 zinnen zijn."):
-
-- What Brooks must answer or do: `🟥 <the question, 1-2 sentences> 🟥`
-- What is finished: `🟩 <what is done, with its mark, 1-2 sentences> 🟩`
-
-Nothing else around them is needed; at most one block of each colour per message, and a link or picture under it.
-For example:
-
-🟩 Gebouwd: de nieuwe autopagina. Dit is een 6: Mac nog niet nagelopen, Willemijn geeft een 7. 🟩
-
-🟥 Ik kan er een 10 van maken. Is dit de richting? 🟥
+A mark is honest: the number of lines below that hold, never rounded up. It goes in the PR, with what is still missing.
 
 ## 2. The 10
 
@@ -73,7 +18,7 @@ A visible change is a 10 when every line holds. Each line names where the rule l
 | 3 | **Apple calm**: the Apple twin is named, built from the kit only, the taste list is walked, Brooks's own UX rules hold | `apple-way.md` parts 2 and 6; `brooks-style-judge` | `style-audit.mjs`; CI `check-design-system`, `check-house-rules`, eslint `jsx-a11y`; the judge's taste list |
 | 4 | **Fast and findable** | below | `scripts/live-check/lighthouse.mjs`; Gijsbert with `seo-checklist.md` |
 | 5 | **Every bot gives a 10** | `.claude/skills/brooks-kopers/` (website), `.claude/skills/brooks-tester/` (inside the app) | the bot round, section 3 |
-| 6 | **Before/after shown**: live now vs new, iPhone + Mac, one picture labelled NU and NIEUW | `brooks-kopers/lessons.md` ("How a result goes to Brooks") | the merge question carries it (AGENTS.md: no screenshots, no merge question) |
+| 6 | **Before/after shown**: live now vs new, iPhone + Mac, one picture labelled NU and NIEUW | `brooks-kopers/lessons.md` ("How a result goes to Brooks") | the PR carries it |
 | 7 | **Self-review**: point by point against line 1 and Brooks's ask, tests and checks run, edge cases named, everything skipped listed | `working-method.md` ("Before you say klaar") | a fresh reviewer (subagent, not the author) before Brooks sees it |
 
 **Fast and findable, the numbers.** These are Google's own lines, not ours:
@@ -110,8 +55,8 @@ Every bot ends its report with `"score": <1-10>` and `"for_a_10": [what is still
 
 1. Run the bots (one Agent call per bot, as the skill says) **on the live page, right after the deploy** (Brooks
    2026-12-16: the bots browse the live site, so a PR could never earn their 10 before merge; six PRs stuck on it
-   and 146 of 386 merged with the lock red anyway). Before merge the look is guarded by the Voorcheck (a fresh
-   agent, 9/10) and the before/after Brooks approves. Under 9 after the deploy: the thread fixes forward at once in a
+   and 146 of 386 merged with the lock red anyway). Before merge the look is guarded by the fresh
+   human review (skill `mens-route`, only GROEN merges). Under 9 after the deploy: the thread fixes forward at once in a
    new PR; something broken (a page errors, `/api/health` red): a revert PR first, then the fix.
    Credits (Brooks 2026-12-16, "vraagt dit niet teveel ai credits?"): one round after the deploy, only on a visible
    change, only the bots that fit the page (the three "always" bots + the one whose page it is), on the cheapest model
@@ -146,16 +91,10 @@ A rule only in a document is a wish (`working-method.md`: hard rules are locks).
   the De 10 block (`Plaatje: <path or link>`, or `n.v.t.: <why>`). With a sketch it carries **"## Checklist plaatje"**,
   every element numbered and ticked when the build matches it, and **"## Afwijkingen van het plaatje"**: each
   difference with Brooks's yes, or "geen". An unticked element or an empty block is refused. The side-by-side picture
-  (sketch | built, iPhone + Mac) goes in the thread with the merge question (`brooks-werkwijze` habit 4). The sketch is
+  (sketch | built, iPhone + Mac) goes in the PR (`brooks-werkwijze` habit 4). The sketch is
   drawn on the real page with real data, and a fresh agent (not the builder) compares sketch and build before the
-  merge question; the PR carries its result as `Frisse controle: <n> verschillen, <what was done>` (Brooks 2026-12-03,
+  merge; the PR carries its result as `Frisse controle: <n> verschillen, <what was done>` (Brooks 2026-12-03,
   after #1318 and #1322 drifted from a sketch drawn on an empty canvas with fake data).
-- **A gate at showing, not only at the merge** (Brooks 2026-12-10: "waarom is er niet in de basis van het bouwen al een
-  poort?"). CI only sees the PR; a picture shown mid-build had no lock. The Claude Code hook `scripts/voorcheck-gate.py`
-  (in `.claude/settings.json`) refuses any thread message that attaches or links a picture, mockup, screenshot or
-  Artifact unless a fresh agent (Agent tool, not a fork, its prompt naming apple-design and brooks-style-judge) reported
-  `VOORCHECK <path> <N>/10` with N >= 9 for exactly those bytes, and the message carries
-  `Voorcheck: N/10 · frisse agent · <wat gefixt>`. Test: `scripts/voorcheck-gate.test.py` (CI).
 - The check reads what the thread wrote; it cannot see the screen. So the screenshots and bot reports behind each
   ticked line are attached in the thread, and the fresh reviewer (line 7) checks that the ticks are true.
 - After the deploy: `style-audit.mjs --changed <merge range>` on the live app, as AGENTS.md already says.
@@ -174,7 +113,8 @@ Part of the app manager's Monday round (scheduled task, Mon 08:47 Amsterdam), wh
    piece or token, so every page that uses it gets better; apple-way part 5):
    - an **invisible** fix (speed, image size, alt text, a heading, a missing label, contrast that looks the same)
      merges itself once CI is green and the bots agree;
-   - a **visible** fix waits: it collects into ONE "live?" for Brooks that week, with before/after, built to a 10;
+   - a **visible** fix to a measured fault ships after the human review (`mens-route`); another look is one picture to
+     Brooks first;
    - the **website** (Framer) is publishing: proposals with before/after, Brooks says "live".
 4. **Show it.** One line in the Monday message: how many pages are a 10 this week against last week, and the one
    piece that was closed. A week without progress is said, with the reason.
@@ -190,7 +130,7 @@ and the talk in `working-method.md`, made concrete for Brooks. Checked line by l
 | Anthropic says | Here |
 |---|---|
 | "say what 'fixed' looks like up front" (Write a specific prompt) | line 1, "Klaar betekent" |
-| "Brainstorm with Claude first" | the Schets choice |
+| "Brainstorm with Claude first" | one picture before a new screen |
 | "Give Claude something it can run that comes back pass or fail", so it closes the loop itself | `style-audit.mjs`, `lighthouse.mjs`, CI, the bots' marks |
 | review "by someone who didn't write the code ... a fresh subagent that never saw your conversation" | line 7, the fresh reviewer |
 | "Enforce the rules that can't have exceptions" (a rule in a file is not a lock) | CI `De 10` |

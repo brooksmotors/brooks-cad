@@ -9,7 +9,7 @@ and what checks it), **the six moments** (what to do when), **on purpose differe
 follow Apple, who decided, why) and **what Apple does not describe** (how a piece of our own gets the Apple touch). Part 5 is the weekly loop that
 makes it better and better, part 6 holds Brooks's own UX rules.
 
-The rules themselves are not copied here. They are in `.claude/skills/brooks-apple/SKILL.md` (Apple, in our words),
+The rules themselves are not copied here. They are in `.claude/skills/brooks-apple/hig.md` (Apple, in our words),
 `src/app/ui/README.md` (the pieces and measures) and `docs/agents/house-rules.md` (the ten house rules). Apple's own
 sentences are fetched fresh by `node scripts/apple/hig-rules.mjs` (see the end of part 1).
 
@@ -18,20 +18,20 @@ sentences are fetched fresh by `node scripts/apple/hig-rules.mjs` (see the end o
 Brooks, 2026-11-19: "Hebben we niet dubbele Apple Way dingen of style guides? Het moet gewoon een algemeen ding
 worden die we gebruiken."
 
-**This file is the one door.** Every design job, in every chat, starts here. The other files are rooms behind it:
-each holds one kind of thing, and nothing is written in two rooms. A rule found twice is a mistake: keep it in its
+**A design job starts at the brief: skill `brooks-apple`.** The other files are rooms behind it, opened when the job needs
+them: each holds one kind of thing, and nothing is written in two rooms. A rule found twice is a mistake: keep it in its
 own room and leave a pointer in the other.
 
 | Room | Holds only | Never holds |
 |---|---|---|
 | `docs/agents/apple-way.md` (this file) | how we use it all: the register, the six moments, where we differ on purpose, Brooks's UX rules, the weekly loop | sizes, colours, Apple's rules in full |
 | Emil's skills, copied as `.claude/skills/emil-*` (`emil-apple-design`, `emil-animate`, `emil-review-animations` ...) | how it should feel: motion, springs, gestures, materials, type. Never edited by hand; refreshed weekly (`emil-sync.mjs --pull`) | our choices |
-| `.claude/skills/brooks-apple/SKILL.md` | what Apple's HIG says, in our words, and every place we differ from Emil | Emil's text (it points to it) |
+| `.claude/skills/brooks-apple/` | `SKILL.md`: the design brief and every place we differ from Emil; `hig.md`: what Apple's HIG says, in our words ("skill 22" = section 22 there) | Emil's text (it points to it) |
 | `src/app/ui/README.md` | the pieces and every measure of the kit | why |
 | `docs/agents/design-system.md` | the list of shared pieces and the pitfalls of building them | measures (they are in the kit) |
 | `docs/agents/house-rules.md` | the ten house rules for how a page works | looks |
 | `.claude/skills/brooks-style-judge/SKILL.md` | the procedure of judging a screen, and the taste list | rules of its own |
-| `docs/agents/definition-of-10.md` | when a job is finished: the one question at the start (sketch or a 10), the seven lines of the 10, the bots' marks, the lock in CI, the weekly round | rules of its own (each line points back to its room) |
+| `docs/agents/definition-of-10.md` | when a job is finished: the seven lines of the 10, the bots' marks, the lock in CI, the weekly round | rules of its own (each line points back to its room) |
 
 There is no other style guide. Since 2026-12-03 (Brooks: "zijn skills gebruiken, die hij elke keer update, en daarnaast
 een eigen skill met onze eigen dingen") Emil's skills are the base and `brooks-apple` is our layer on top; the old
@@ -221,9 +221,8 @@ piece in `src/app/ui`, add a check so a page cannot write its own.
    the sketch beside the house rules and the shared pieces; every clash goes into that one choice, with advice
    ("your blue button vs one primary button: I keep blue"). After his yes the sketch is the contract
    (`definition-of-10.md` part 4, `brooks-werkwijze` habit 4).
-5. Mockup, then the style judge (`brooks-style-judge`: the script, the taste list, the bots), then Brooks, with
-   one picture. Before the first drawing, Brooks gets the one question of `definition-of-10.md` (a sketch or a 10);
-   the work is finished only when the 10 there holds, every bot's mark included.
+5. Mockup, then the style judge (`brooks-style-judge`), then one picture to Brooks through the coordinator, before building.
+   The work is finished when `definition-of-10.md` holds.
 6. **Measured again the moment it is live.** After the deploy:
    `node scripts/live-check/style-audit.mjs --changed <merge range>` (for a customer page also with `--customer`).
    It reads from git which pages the change touched, opens them on the live app with their popups and menus, and
@@ -332,19 +331,9 @@ or website instead. Show them next to our sketch (iPhone + Mac) with one line ea
 we do not. They are the "Apple twin" line of De 10 when Apple has no page of its own; for a page Apple does describe,
 the Apple page is still named first. Names and links only, no pictures stored in the repo.
 
-**Brooks can see it** (2026-12-03): every design message to him opens with the line "Ontwerpbasis: emil-apple-design +
-brooks-apple geladen · Apple-tegenhanger: ... · Voorbeelden: ..." (`brooks-apple`, section "Show Brooks it was used").
-
 **Cloud threads** (test 2026-12-03): a thread starts in the folder above the repo, so `.claude/settings.json` (hooks,
 plugins) is not read there; skills in `.claude/skills` are. Therefore Emil's skills are copies in the repo, and the
-cloud environment's setup script runs `scripts/install-user-hooks.py`, which puts the repo's hooks (guard-db and the
-design lock) in the session's own settings with absolute paths.
-
-**How the skills are made to be used** (Brooks 2026-12-03: "hoe zorgen we dat ze gebruikt gaan worden?"): three locks,
-none depends on a session remembering. `scripts/design-skill-guard.py` (hooks in `.claude/settings.json`): a prompt
-about a screen or look gets the reminder; an edit of a `src/app` tsx or css file is refused until `emil-apple-design`
-and `brooks-apple` were loaded in that session (`DESIGN_SKILL_GUARD=0` switches the lock off); CI `De 10` refuses
-"Apple-rust: n.v.t." and wants the Apple twin named.
+cloud environment's setup script runs `scripts/install-user-hooks.py`, which puts the repo's hooks (guard-db) in the session's own settings with absolute paths.
 
 ## Part 4. What Apple does not describe
 
@@ -399,8 +388,8 @@ The loop, every week:
    marked BROOKS (it touches one of our own choices) goes to Brooks with `docs/agents/emil-vs-brooks.html` updated,
    then `--update` writes the snapshot.
 6. **Score against the 10.** The same round marks the five pages furthest from a 10 and opens improvement PRs
-   for them itself (`definition-of-10.md`, section 5): invisible fixes merge on green, visible ones become one
-   "live?".
+   for them itself (`definition-of-10.md`, section 5): fixes to a measured fault merge on green (a visible one
+   after the human review); another look is one picture to Brooks first.
 7. **Show it.** Brooks gets one picture a week: the three numbers against last week, and the one piece that was
    closed. Nothing else, unless a visible change needs his yes.
 

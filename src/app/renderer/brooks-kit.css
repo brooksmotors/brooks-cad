@@ -1,5 +1,5 @@
 /* Brooks pieces, plain CSS. Made by bouwblokken/scripts/make-plain.sh from brooks-motors-app
-   packages/design-system/src (tokens.css + components.css) at app commit cd8d6f3e9b4082dd003bff746fafc1927b688c2c.
+   packages/design-system/src (tokens.css + components.css) at app commit 14252e2337450d41bbbfd155488c8aa9ccf4c134.
    Do not edit by hand: change the Brooks app, then sync. Link it BEFORE the project's own CSS.
    Classes: .btn .btn-primary|accent|ghost|danger|sm  .field  .notice[-success|-warning|-danger]
    .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active)
@@ -492,6 +492,8 @@ input[type="radio"] {
 .steps-list, .steps-line { --step-now: var(--brick); }
 .turn-hers { --step-now: var(--warning); }
 .steps-segments > li { flex: 1 1 0; min-width: 0; }
+/* With names under the bars a step is as wide as its name needs; bars alone stay equal (steps.tsx). */
+.steps-segments > li:has(.step-name) { flex: 1 1 auto; }
 .steps-segments .step-bar { position: relative; display: block; height: 6px; overflow: hidden; border-radius: 9999px; background: var(--sunken); }
 .steps-segments .is-done .step-bar { background: var(--success); }
 .steps-segments .is-now .step-bar::after { content: ""; position: absolute; inset: 0 50% 0 0; border-radius: 9999px; background: var(--step-now); }
@@ -641,7 +643,8 @@ input[type="radio"] {
    Source: globals.css .bubble / .chat-bar / .chat-bar-btn / .send-capsule / .chat-chip, chat/list-row.tsx (ChatListRow).
    Markup: <div class="bubble me|them [more] [bubble-lg]" data-way="whatsapp|mail|instagram|facebook"> (parent: flex column;
    `more` = another bubble of the same side follows, so no tail)  <form class="chat-bar"><button class="chat-bar-btn"> <textarea
-   class="chat-bar-field"> <button class="send-capsule" data-way=... [data-round]>  <button class="chat-chip" [data-quiet]>
+   class="chat-bar-field"> <button class="send-capsule" data-way=... [data-round]> (Kees answers: aria-label="Stop" with
+   <span class="send-stop"> in place of the arrow; tapped and waiting: aria-busy="true" aria-disabled="true" with <span class="progress-view">)  <button class="chat-chip" [data-quiet]>
    <a class="list-row [is-open]"><span class="row-avatar">A</span><span class="row-body"><span class="row-top"><b class="row-title">
    <span class="row-time [is-open|is-late]"> <span class="row-bottom"><span class="row-line"> <span class="row-badge [is-late]">.
    Differences from the app: no voice wave, no Kees glow, no plus menu (those stay in the app). */
@@ -675,6 +678,7 @@ input[type="radio"] {
 /* Send: a capsule that names the channel in its colour; round (data-round) with only the arrow inside the app. */
 .send-capsule { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; height: 38px; padding: 0 12px 0 14px; border: 0; border-radius: var(--radius-tile, 18px); background: var(--brick); color: #fff; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: transform 100ms ease-out, background 150ms; }
 .send-capsule[data-round] { width: 38px; padding: 0; }
+.send-stop { flex: none; width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
 .send-capsule[data-tone="guido"] { background: var(--success-fill, #1d7a35); }
 .send-capsule:active:not(:disabled) { transform: scale(0.95); }
 .send-capsule[data-way="whatsapp"] { background: #25d366; color: #06301a; }
