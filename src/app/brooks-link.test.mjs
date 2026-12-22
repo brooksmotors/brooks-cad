@@ -1,7 +1,7 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appSlot, asSpools, pair, spoolNumber, stock } from "./brooks-link.mjs";
+import { appSlot, asSpools, materialFirst, pair, spoolNumber, stock } from "./brooks-link.mjs";
 
 test("pairing: the code comes back to this Mac and becomes a key", async () => {
   let asked = "";
@@ -28,4 +28,12 @@ test("the app's spools, grams and slots in the shape of the Printer page", () =>
   assert.equal(appSlot("pro-4"), "A4");
   assert.equal(spoolNumber("spool-12"), 12);
   assert.equal(spoolNumber("FM02001"), null);
+});
+
+test("a spool's name starts with its material", () => {
+  assert.equal(materialFirst("Polymaker Fiberon ASA-CF08 Desert Sand 1.75 mm 0.5 kg"), "ASA-CF08 · Desert Sand");
+  assert.equal(materialFirst("Polymaker PolyLite ASA Black 1.75 mm 1 kg"), "ASA · Black");
+  assert.equal(materialFirst("Fiberon PPS-GF20 Grey"), "PPS-GF20 · Grey");
+  assert.equal(materialFirst("Polymaker Support for PLA/PETG"), "Polymaker Support for PLA/PETG");
+  assert.equal(materialFirst("Onbekende rol"), "Onbekende rol");
 });

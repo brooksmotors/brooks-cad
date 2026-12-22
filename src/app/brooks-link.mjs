@@ -62,9 +62,24 @@ export async function stock(key, body, o = {}) {
   } catch { return { error: "Geen verbinding met de Brooks-app." }; }
 }
 
+/**
+ * A product's name with the material first (Brooks 22 Dec: "het is ASA CF08. Dat moet gelijk duidelijk zijn"): maker,
+ * diameter and roll weight go. A name with no material we recognise stays as it is.
+ * @param {string} name
+ */
+export function materialFirst(name) {
+  const m = name.match(/\b(?:PLA|PETG|ASA|ABS|PPS|PPA|PA\d*|PC|TPU\d*A?|HIPS|PVA|PET)(?:[- ]?r?(?:CF|GF)\d*)?\+?(?![\w-])/i);
+  if (!m || /support/i.test(name)) return name; // a support roll is not the material it supports
+  const rest = name.replace(m[0], "")
+    .replace(/\b(polymaker|fiberon|panchroma|polylite|polyterra|polyflex|polymax|polysonic|esun|sienoc|bambu( lab)?)\b/gi, "")
+    .replace(/\d+(?:[.,]\d+)?\s*(?:mm|kg|g)\b/gi, "")
+    .replace(/[™®]/g, "").replace(/\s+/g, " ").replace(/^[\s·,-]+|[\s·,-]+$/g, "");
+  return rest ? `${m[0]} · ${rest}` : m[0];
+}
+
 /** The app's stock in the shape the Printer page reads: a spool per roll, grams and slot per key. @param {any} s */
 export function asSpools(s) {
-  const list = [...(s?.spools ?? [])].sort((a, b) => b.number - a.number).map((/** @type {any} */ x) => ({ sku: `spool-${x.number}`, number: x.number, name: `Nr ${x.number} · ${x.name}`, material: x.kind ?? "", color: x.color ?? undefined }));
+  const list = [...(s?.spools ?? [])].sort((a, b) => b.number - a.number).map((/** @type {any} */ x) => ({ sku: `spool-${x.number}`, number: x.number, name: `Nr ${x.number} · ${materialFirst(x.name)}`, material: x.kind ?? "", color: x.color ?? undefined }));
   const grams = Object.fromEntries((s?.spools ?? []).filter((/** @type {any} */ x) => x.grams != null).map((/** @type {any} */ x) => [`spool-${x.number}`, { grams: x.grams }]));
   const slots = Object.fromEntries((s?.spools ?? []).filter((/** @type {any} */ x) => x.slot).map((/** @type {any} */ x) => [screenSlot(x.slot), `spool-${x.number}`]));
   return { spools: list, grams, slots };
