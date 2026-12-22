@@ -4,7 +4,7 @@
 // It slices and opens in Bambu Studio. It never starts a print: Brooks presses Print.
 import { spawn } from "node:child_process";
 import { access, readFile, readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { GUIDES, guideFor, nozzleProblem } from "./load-guide.mjs";
 
 /** Runs a program without a shell. Its output may name the printer: it is only searched for the known lines below, never shown or kept. */
@@ -60,6 +60,31 @@ export const slicerKeys = (/** @type {import("./stage.mjs").Vast} */ v) => ({
   ...(v.vulling === 100 ? { sparse_infill_pattern: "zig-zag" } : {}), // solid: the slicer refuses gyroid at 100%
   ...(v.laag ? { layer_height: v.laag } : {}), ...(v.leder ? LEATHER : {}), ...(v.aantal > 1 ? { copies: v.aantal } : {}),
 });
+
+/** A file that is already sliced (Claude prepared it with everything in it): opened as it is, never sliced again. */
+export const isSliced = (/** @type {string | undefined} */ file) => /\.gcode\.3mf$/i.test(file ?? "");
+/** What a sliced file says about itself; null = it holds no print. The material is the app's own name when its maker's profile is in it.
+ * @returns {Promise<{ material: string, seconds: number | null, grams: number | null, side: "links" | "rechts" | undefined, line: string } | null>} */
+export async function slicedFacts(/** @type {string} */ file, /** @type {string} */ home) {
+  const read = async (/** @type {string} */ name) => { const r = await run("/usr/bin/unzip", ["-p", file, name], { maxMs: 30_000 }); return r.code === 0 ? r.out : ""; };
+  const info = await read("Metadata/slice_info.config"), type = info.match(/<filament [^>]*\btype="([^"]+)"/)?.[1];
+  if (!type) return null;
+  const num = (/** @type {string} */ key) => Number(info.match(new RegExp(`key="${key}" value="([\\d.]+)"`))?.[1]) || null;
+  /** @type {string[]} */ const profiles = await read("Metadata/project_settings.config").then((t) => JSON.parse(t).filament_settings_id ?? []).catch(() => []);
+  /** @type {Record<string, any>} */ const all = await readFile(join(home, "projecten", "bambu-tests", "materials.json"), "utf8").then(JSON.parse, () => ({}));
+  const material = Object.keys(all).find((k) => typeof all[k]?.filament_profile === "string" && profiles.includes(basename(all[k].filament_profile, ".json"))) ?? type;
+  const seconds = num("prediction"), grams = num("weight"), ex = info.match(/<nozzle [^>]*extruder_id="(\d)"/)?.[1], min = Math.round((seconds ?? 0) / 60);
+  const time = min >= 60 ? `${Math.floor(min / 60)} u ${min % 60} min` : min ? `${min} min` : "";
+  return { material, seconds, grams, side: ex === "1" ? "links" : ex === "2" ? "rechts" : undefined, line: [material, time, grams && `${Math.round(grams)} g`].filter(Boolean).join(", ") };
+}
+/** Opens a sliced file in Bambu Studio exactly as it is. @returns {Promise<Prepared>} */
+export async function openSliced(/** @type {string} */ file, /** @type {string} */ home) {
+  const f = await slicedFacts(file, home);
+  if (!f) return { ok: false, error: "In dit bestand zit geen kant-en-klare print." };
+  if (process.env.BROOKS_CAD_NO_STUDIO !== "1" && process.platform === "darwin" && (await run("/usr/bin/open", ["-a", "BambuStudio", file])).code !== 0)
+    return { ok: false, error: "Bambu Studio ging niet open." };
+  return { ok: true, file: basename(file), slotKnown: false, material: f.material, seconds: f.seconds, grams: f.grams, guide: guideFor(f.material, f.side), dry: null };
+}
 
 /**
  * @param {string} file the .3mf of the project version (only read)

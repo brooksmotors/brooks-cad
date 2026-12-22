@@ -6,6 +6,10 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
+/** The dark lines on the edges. Not on a leather grain: there every pit is an edge, a million of them say nothing and cost seconds. */
+const outline = (/** @type {HTMLElement} */ container, /** @type {BufferGeometry} */ geo) =>
+  new LineSegments(geo.getAttribute("position").count > 300_000 ? new BufferGeometry() : new EdgesGeometry(geo, 30), new LineBasicMaterial({ color: cssColor(container, "--ink", "black"), transparent: true, opacity: 0.35 }));
+
 let live = null; // one viewer at a time: the previous one is cleaned up
 
 function cssColor(el, name, fallback) {
@@ -28,7 +32,7 @@ window.brooksViewer = {
     geo.computeVertexNormals(); // not indexed: every triangle keeps its own flat normal
     const part = new Mesh(geo, new MeshStandardMaterial({ color: cssColor(container, "--stone", "gray"), roughness: 0.7, metalness: 0.05 }));
     scene.add(part);
-    const edges = new LineSegments(new EdgesGeometry(geo, 30), new LineBasicMaterial({ color: cssColor(container, "--ink", "black"), transparent: true, opacity: 0.35 }));
+    const edges = outline(container, geo);
     scene.add(edges);
     scene.add(new HemisphereLight("white", cssColor(container, "--stone", "gray"), 1.2));
     const sun = new DirectionalLight("white", 1.6); sun.position.set(1, -1.5, 2); scene.add(sun);
@@ -90,7 +94,7 @@ window.brooksViewer = {
     const scene = new Scene(), geo = new BufferGeometry();
     geo.setAttribute("position", new BufferAttribute(positions, 3)); geo.computeVertexNormals();
     const part = new Mesh(geo, new MeshStandardMaterial({ color: cssColor(container, "--stone", "gray"), roughness: 0.7, metalness: 0.05 }));
-    scene.add(part, new LineSegments(new EdgesGeometry(geo, 30), new LineBasicMaterial({ color: cssColor(container, "--ink", "black"), transparent: true, opacity: 0.35 })), new HemisphereLight("white", cssColor(container, "--stone", "gray"), 1.2));
+    scene.add(part, outline(container, geo), new HemisphereLight("white", cssColor(container, "--stone", "gray"), 1.2));
     const sun = new DirectionalLight("white", 1.6); sun.position.set(1, -1.5, 2); scene.add(sun);
     const box = new Box3().setFromObject(part), mid = box.getCenter(new Vector3()), sphere = box.getSize(new Vector3()).length() / 2 || 1;
     const camera = new PerspectiveCamera(35, w / h, sphere / 100, sphere * 200); camera.up.set(0, 0, 1);

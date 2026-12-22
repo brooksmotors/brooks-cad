@@ -5,7 +5,7 @@
 // Own fake world in a temp folder (never ~/projecten), no browser opens, nothing is sent to Kees, nothing is printed.
 // Usage (Linux): xvfb-run -a npm run walk     Out: work/walk/report.md + a picture per stop. Exit 1 = a stop is ROOD.
 // The human half (read every picture, the real door project on the Mac): docs/agents/walk-as-brooks.md
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, availableParallelism } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -312,6 +312,15 @@ session("filament", PRINTER.idle, MAC, async ({ world, w, menu, put, stop, tap, 
   // the drawing on paper (Brooks 22 Dec): a button as soon as there is a PDF; it goes out at its real size, the sheet he chose
   put("projecten/cad-proefstuk/.brooks-cad/v1/tekening-1op1.pdf", "%PDF-1.4 /Type /Page /Type /Page "); await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Proefstuk/i }).first().click(); await w.waitForTimeout(700);
   await w.getByLabel("Welk blad").selectOption("Blad 2"); await tap("Print op ware grootte"); await did("de tekening gaat op 100% naar de printer", async () => existsSync(path.join(world, "lp-args")) && /-d HP_OfficeJet -n 1 -P 2 .*print-scaling=none.*tekening-1op1\.pdf/.test(readFileSync(path.join(world, "lp-args"), "utf8"))); await stop("6-tekening", /proefprint/, { text: /Verstuurd naar HP OfficeJet/ });
+  // a file Claude already sliced (Brooks 22 Dec: "zodat hij naar Bamboo Studio kan met alle juiste settings"): nothing to set, it goes as it is
+  const klaar = (s, g) => boxMf(7, [["Metadata/slice_info.config", `<metadata key="prediction" value="${s}"/><metadata key="weight" value="${g}"/><filament id="1" type="ASA-CF"/><nozzle id="1" extruder_id="2"/>`], ["Metadata/project_settings.config", '{"filament_settings_id":["x"]}']]);
+  put("projecten/cad-deurleer/.brooks-cad/project.json", { name: "Deurleer", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["proef.gcode.3mf", "deuren.gcode.3mf"], photo: [], drawing: [], settings: [] } }] });
+  put("projecten/cad-deurleer/.brooks-cad/v1/proef.gcode.3mf", klaar(3014, 6.09)); put("projecten/cad-deurleer/.brooks-cad/v1/deuren.gcode.3mf", klaar(26263, 89.91));
+  await menu("home"); await w.waitForTimeout(400); await w.getByRole("button", { name: /Deurleer/ }).first().click(); await w.waitForTimeout(700);
+  await did("kant-en-klaar bestand: niets in te stellen", async () => !(await w.getByLabel("Materiaal").count()) && !(await w.getByRole("tab", { name: "Proefprint" }).count()));
+  await stop("7-kant-en-klaar", /Maak de echte print/, { text: /al helemaal ingesteld[\s\S]*ASA-CF08, 50 min, 6 g/ });
+  await w.getByRole("combobox", { name: "Bestand" }).selectOption({ label: "0.1 · deuren.gcode.3mf" }); await did("het andere bestand noemt zijn eigen tijd", async () => /7 u 18 min, 90 g/.test(await w.evaluate(() => document.body.innerText)));
+  const oud = readdirSync(path.join(world, "projecten/bambu-tests/ready")).length; await tap("Zet in Bambu Studio"); await did("het gaat ongewijzigd door, zonder opnieuw slicen", async () => /Staat klaar in Bambu Studio \(ASA-CF08\)/.test(await w.evaluate(() => document.body.innerText)) && readdirSync(path.join(world, "projecten/bambu-tests/ready")).length === oud); await stop("7b-klaargezet", /Maak de echte print/, { text: /losse spoel met ASA-CF08/ });
 });
 const project = async (w, menu) => { await menu("home"); await w.waitForTimeout(300); await w.getByRole("button", { name: "Open Spiegelvoet" }).first().click(); };
 for (const [id, go] of [["home", (w, m) => m("home")], ["project", project], ["versies", async (w, m) => { await project(w, m); await w.locator("#versies").click(); }], ["printer", (w, m) => m("printer")], ["chat", async (w, m) => { await m("chat"); await w.locator("#general").click(); }]])

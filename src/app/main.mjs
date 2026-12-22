@@ -30,7 +30,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { sendFeedback } from "./feedback.mjs";
 import { printReal, sheets } from "./paper.mjs";
-import { filamentIn, notReady, preparePrint } from "./prepare.mjs";
+import { filamentIn, isSliced, notReady, openSliced, preparePrint, slicedFacts } from "./prepare.mjs";
 import { cleanDesignUrl, findExport } from "./export-pickup.mjs";
 
 const ROOT = join(homedir(), "projecten");
@@ -313,6 +313,7 @@ ipcMain.handle("drawing:model", async (_e, p) => {
     return { ok: true, added: n, version: v.n };
   } catch (err) { return { ok: false, error: String(/** @type {Error} */ (err).message ?? err) }; }
 });
+/** @type {{ key: string, parts: ReturnType<typeof M.placed3mf> }} */ let lastMesh = { key: "", parts: [] };
 // The shape for the 3D preview: every mesh of the latest .3mf of the project (Float32Array of triangle corners).
 ipcMain.handle("mesh:load", async (_e, p, pick) => {
   if (!inRoot(p)) return { ok: false, error: "Buiten ~/projecten." };
@@ -321,7 +322,9 @@ ipcMain.handle("mesh:load", async (_e, p, pick) => {
   const v = pick ? all.find((x) => x.n === pick.n && x.files.threemf.includes(pick.file)) : all[0];
   if (!v) return { ok: false, error: "Er staat nog geen .3mf bij een versie. Exporteer er een uit Fusion." };
   try {
-    const parts = M.placed3mf(await readFile(join(p, ".brooks-cad", `v${v.n}`, pick?.file ?? v.files.threemf[0])));
+    const from = join(p, ".brooks-cad", `v${v.n}`, pick?.file ?? v.files.threemf[0]), key = `${from} ${(await stat(from)).mtimeMs}`;
+    if (lastMesh.key !== key) lastMesh = { key, parts: M.placed3mf(await readFile(from)) }; // the page is drawn again after every choice: a big file is read once
+    const parts = lastMesh.parts;
     const positions = M.joinMeshes(parts);
     // several loose parts in one file: each its own size, or the measure would be the whole plate with the gaps in between
     return positions.length ? { ok: true, parts: parts.map((x) => M.bounds(x.positions).size), positions, version: v.n, file: pick?.file ?? v.files.threemf[0] } : { ok: false, error: "Geen onderdeel gevonden in dit .3mf." };
@@ -341,9 +344,11 @@ ipcMain.handle("stage:view", async (_e, p) => {
   const label = ST.versionLabel(model || 1, stage.released);
   const nu = ST.vast(stage.eisen), b = stage.bewaard, oud = b && ST.vast(b.eisen);
   const files = ST.printFiles(pr.versions), echt = ST.fileFor(pr.versions, stage, nu?.materiaal ?? ""), proef = ST.fileFor(pr.versions, stage, "PLA");
+  // a file that is already sliced says itself what it is: nothing to set, nothing to slice again
+  const klaar = isSliced(echt.pick?.file) && echt.pick ? await slicedFacts(join(p, ".brooks-cad", `v${echt.pick.v}`, echt.pick.file), homedir()) : null;
   // the saved print only counts while its file is still there
   const bewaard = b && oud && files.some((x) => x.v === b.v && x.file === b.file) ? { v: b.v, line: ST.vastLine(oud), same: b.v === echt.pick?.v && b.file === echt.pick.file && !!nu && ST.vastLine(nu) === ST.vastLine(oud) } : null;
-  return { vast: nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step), files, echt, proef, guide: guideFor(nu?.materiaal), nietKlaar: await notReady(homedir(), nu?.materiaal) };
+  return { klaar, vast: klaar ? klaar.line : nu ? ST.vastLine(nu) : null, bewaard, stage, step, model, hasModel: model > 0, label, eisen: ST.EISEN, title: ST.stepTitle(step), files, echt, proef, guide: klaar ? guideFor(klaar.material, klaar.side) : guideFor(nu?.materiaal), nietKlaar: klaar ? null : await notReady(homedir(), nu?.materiaal) };
 });
 
 // The buttons that talk to Kees: the text is built here (tested), the page only puts it in the input.
@@ -380,9 +385,11 @@ ipcMain.handle("print:prepare", async (_e, p, kind) => {
   const saved = ST.printFiles(live).find((x) => x.v === st.bewaard?.v && x.file === st.bewaard.file);
   const pick = kind === "bewaard" ? saved : newest?.files.threemf.length ? ST.fileFor(live, st, kind === "proef" ? "PLA" : vast?.materiaal ?? "").pick : null;
   if (!pick) return { ok: false, kees: true };
+  const from = join(p, ".brooks-cad", `v${pick.v}`, pick.file);
+  if (isSliced(pick.file)) return openSliced(from, homedir());
   if (kind !== "proef" && !vast) return { ok: false, error: "Kies eerst het materiaal." };
   try {
-    const r = await (printBusy = Promise.resolve(filamentRead).then(() => preparePrint(join(p, ".brooks-cad", `v${pick.v}`, pick.file), homedir(), kind === "proef" ? undefined : vast ?? undefined)));
+    const r = await (printBusy = Promise.resolve(filamentRead).then(() => preparePrint(from, homedir(), kind === "proef" ? undefined : vast ?? undefined)));
     if (r.ok && kind === "vast") await ST.saveStage(p, { ...await ST.loadStage(p), bewaard: { ...pick, eisen } });
     return r;
   } finally { printBusy = null; }
