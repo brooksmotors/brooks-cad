@@ -35,6 +35,7 @@ def missed(f):
         g = next(n for n in z.namelist() if re.fullmatch(r"Metadata/plate_\d+\.gcode", n))
         said = dict(re.findall(r"^; (\w+) = (.*?)\s*$", z.read(g).decode(errors="ignore"), re.M))
     def same(a, b):
+        b = str(b[0]) if isinstance(b, list) else b  # a filament setting is a list
         try:
             return abs(float(a.rstrip("%")) - float(b.rstrip("%"))) < 1e-6
         except ValueError:
