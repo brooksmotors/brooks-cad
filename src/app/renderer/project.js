@@ -296,11 +296,18 @@ async function viewProject() {
     const v = [...proj.versions].reverse().find((x) => x.status !== "ingepakt" && pdfs(x).length); if (!v) return;
     const c = el("div", "pj-card"), note = el("p", "notice"); note.hidden = true; host.append(c);
     c.append(el("div", "pj-lbl", "Maattekening op papier"));
+    const say = (text) => { note.hidden = false; note.textContent = text; };
     for (const f of pdfs(v)) {
-      const b = btn(pdfs(v).length > 1 ? `Print ${f}` : "Print maattekening", "btn btn-ghost", async () => { const r = await window.cad.proj.openDrawing(cwd, v.n, f); note.hidden = false; note.textContent = r.ok ? "Hij staat open in Voorvertoning. Druk daar op ⌘P." : r.error; });
-      c.append(b);
+      if (pdfs(v).length > 1) c.append(el("p", "hint below", f));
+      const row = el("div", "row2"), sel = el("select", "pj-select"); sel.setAttribute("aria-label", "Welk blad"); sel.hidden = true;
+      const b = btn("Print op ware grootte", "btn btn-ghost", async () => {
+        b.disabled = true; const r = await window.cad.proj.printDrawing(cwd, v.n, f, Number(sel.value) || null); b.disabled = false;
+        say(r.ok ? `Verstuurd naar ${r.printer}. Meet de liniaal op het papier na: 100 mm moet 100 mm zijn.` : r.error);
+      });
+      window.cad.proj.sheets(cwd, v.n, f).then((n) => { if (!(n > 1)) return; for (let i = 0; i <= n; i++) { const o = el("option", "", i ? `Blad ${i}` : `Alle ${n} bladen`); o.value = String(i); sel.append(o); } sel.hidden = false; });
+      row.append(b, sel, btn("Bekijken", "btn btn-ghost", async () => { const r = await window.cad.proj.openDrawing(cwd, v.n, f); if (!r.ok) say(r.error); })); c.append(row);
     }
-    c.append(el("p", "hint below", `Kies bij het printen Schaal: 100%, niet passend maken. Meet daarna de liniaal op het papier na. Versie ${lab(v.n)}.`), note);
+    c.append(el("p", "hint below", `Gaat meteen naar je papierprinter: A4, 100%, enkelzijdig. Versie ${lab(v.n)}.`), note);
   }
 
   // ---- Everything you only need now and then ----
