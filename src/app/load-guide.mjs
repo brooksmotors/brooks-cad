@@ -27,8 +27,8 @@ export const GUIDES = [
       { when: "printen", text: "Wacht tot het drogen klaar is. Drogen en printen tegelijk kan niet via deze uitgang." },
       { when: "printen", text: "Maak de bouwplaat schoon en doe er lijmstift op. Dat moet bij dit materiaal." },
       { when: "printen", text: "Kijk in Bambu Studio of alles in het witte deel van de plaat ligt, zo dicht mogelijk bij het midden. Dan hoeft de kop minder ver heen en weer." }, // Brooks, 22 Dec 2026
-      { when: "printen", text: "Kies de losse spoel (Ext) van de {nozzle} nozzle. Meldt hij een ander filamenttype, ga dan door." },
-      { when: "printen", text: "Is het bestand al geslicet? Druk dan meteen op Print en niet op Slice, anders rekent hij opnieuw." },
+      { when: "printen", text: "Is Printplaat grijs? Druk dan eerst op Slice printbed. De instellingen staan al in het bestand. Kijk daarna of de tijd en het gewicht kloppen." },
+      { when: "printen", text: "Druk op Printplaat en kies de losse spoel (Ext) van de {nozzle} nozzle. Meldt hij een ander filamenttype, ga dan door." },
       { when: "printen", text: "Deur en klep dicht, en lucht de ruimte: er komt schadelijke damp vrij." },
     ],
     notes: [
