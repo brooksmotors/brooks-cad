@@ -17,6 +17,13 @@ contextBridge.exposeInMainWorld("cad", {
   spoolSet: (sp, grams, used, tag) => ipcRenderer.invoke("spool:set", sp, grams, used, tag),
   usageList: () => ipcRenderer.invoke("usage:list"),
   filament: () => ipcRenderer.invoke("filament:list"),
+  stockState: () => ipcRenderer.invoke("stock:state"),
+  stockLink: () => ipcRenderer.invoke("stock:link"),
+  roll: {
+    start: () => ipcRenderer.invoke("roll:start"),
+    stop: () => ipcRenderer.invoke("roll:stop"),
+    save: (o) => ipcRenderer.invoke("roll:save", o),
+  },
   meName: () => ipcRenderer.invoke("me:name"),
   phoneStart: () => ipcRenderer.invoke("phone:start"),
   pathOf: (file) => webUtils.getPathForFile(file),

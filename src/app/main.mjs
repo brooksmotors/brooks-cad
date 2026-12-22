@@ -1,5 +1,5 @@
 // @ts-check
-import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { app, BrowserWindow, ipcMain, nativeImage, safeStorage, shell } from "electron";
 import { fileURLToPath } from "node:url";
 import { dirname, join, basename } from "node:path";
 import { homedir, userInfo } from "node:os";
@@ -8,7 +8,10 @@ import { runTurn, askOnce } from "./agent.mjs";
 import { startPhoneServer } from "./phone.mjs";
 import { readablePhoto } from "./photo.mjs";
 import { parseStatus, STATUS_PROMPT } from "./status.mjs";
-import { parseGrams, deduct, spoolKey } from "./spools.mjs";
+import { parseGrams } from "./spools.mjs";
+import { appSlot, asSpools, pair, spoolNumber, stock } from "./brooks-link.mjs";
+import { greyOf, readBarcode } from "./barcode.mjs";
+import { kindOf, LABEL_PROMPT, parseLabel } from "./roll.mjs";
 import QRCode from "qrcode";
 import { compactLog } from "./compact.mjs";
 import { summaryPrompt, summaryLog } from "./summarize.mjs";
@@ -105,28 +108,85 @@ const saveJson = (/** @type {string} */ f, /** @type {any} */ v) => {
   return next;
 };
 ipcMain.handle("printer:last", () => loadJson("printer-last.json", null));
-ipcMain.handle("slots:get", () => loadJson("spool-slots.json", {}));
-ipcMain.handle("slots:set", (_e, slot, key) => inState(async () => {
-  const s = String(slot ?? "").slice(0, 40); if (!/^(ht|pro)-\d$/.test(s)) return null;
-  const all = await loadJson("spool-slots.json", {});
-  if (key) all[s] = String(key).slice(0, 80); else delete all[s];
-  await saveJson("spool-slots.json", all);
-  return all;
-}));
-ipcMain.handle("spool:grams", () => loadJson("spool-grams.json", {}));
+// The one filament stock is the Brooks app (Brooks 22 Dec): spools, grams and AMS slots are read and written there.
+// The key sits encrypted in the Mac's Keychain; nothing of the stock itself is kept on the Mac.
+const keyFile = () => stateFile("brooks-link.bin");
+// The walk and tests run against a stand-in app (BROOKS_APP_URL) and bring their own key.
+const linkKey = async () => { if (process.env.BROOKS_APP_URL && process.env.BROOKS_CAD_TEST_KEY) return process.env.BROOKS_CAD_TEST_KEY; try { return safeStorage.decryptString(await readFile(keyFile())); } catch { return null; } };
+/** @type {{ at: number, data: any } | null} */
+let stockRead = null;
+const readStock = async (fresh = false) => {
+  if (!fresh && stockRead && Date.now() - stockRead.at < 5000) return stockRead.data;
+  const data = await stock(await linkKey());
+  stockRead = data.error ? null : { at: Date.now(), data };
+  return data;
+};
+const writeStock = async (/** @type {object} */ body) => { const r = await stock(await linkKey(), body); stockRead = null; return r; };
+ipcMain.handle("stock:state", async () => { const s = await readStock(true); return s.error ? { ok: false, unlinked: !!s.unlinked, error: s.error } : { ok: true, products: s.products, kinds: s.kinds }; });
+ipcMain.handle("stock:link", async () => {
+  if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: "De Sleutelhanger van de Mac is niet beschikbaar." };
+  const r = await pair((url) => shell.openExternal(url));
+  if (!r.ok) return r;
+  await writeFile(keyFile(), safeStorage.encryptString(r.key));
+  stockRead = null; win?.focus();
+  return { ok: true };
+});
+ipcMain.handle("filament:list", async () => asSpools(await readStock()).spools);
+ipcMain.handle("slots:get", async () => asSpools(await readStock()).slots);
+ipcMain.handle("slots:set", async (_e, slot, key) => {
+  const at = appSlot(String(slot ?? "")); if (!at) return { error: "Dat vak bestaat niet." };
+  return writeStock({ action: "slot", slot: at, number: key ? spoolNumber(String(key)) : null });
+});
+ipcMain.handle("spool:grams", async () => asSpools(await readStock()).grams);
 ipcMain.handle("spool:set", (_e, sp, grams, used, tag) => inState(async () => {
-  const key = spoolKey(sp ?? {}); if (!key) return null;
-  const all = await loadJson("spool-grams.json", {});
-  const now = new Date().toISOString();
-  if (grams != null && grams !== "") { const g = parseGrams(grams); if (g == null) return { error: "Geef een gewicht tussen 0 en 10000 gram." }; all[key] = { grams: g, at: now }; }
-  else if (used != null && used !== "") {
-    const t = typeof tag === "string" ? tag.slice(0, 200) : "";
-    all._applied ??= {};
-    if (t && all._applied[t]) return { error: "Dit verbruik is al afgetrokken." };
-    const r = deduct(all[key], used, now); if (!r) return { error: "Eerst het begingewicht van de rol invullen, dan kun je verbruik aftrekken." }; all[key] = r; if (t) all._applied[t] = now; }
-  await saveJson("spool-grams.json", all);
-  return { all };
+  const number = spoolNumber(sp?.sku); if (number == null) return { error: "Deze spoel staat niet in de Brooks-app." };
+  const weigh = grams != null && grams !== "", n = parseGrams(weigh ? grams : used);
+  if (n == null) return { error: "Geef een gewicht tussen 0 en 10000 gram." };
+  // Which prints were already taken off is the Mac's own note (the slice files are on the Mac).
+  const applied = await loadJson("spool-applied.json", {}), t = !weigh && typeof tag === "string" ? tag.slice(0, 200) : "";
+  if (t && applied[t]) return { error: "Dit verbruik is al afgetrokken." };
+  const r = await writeStock({ action: weigh ? "weigh" : "used", number, grams: n });
+  if (r.error) return r;
+  if (t) await saveJson("spool-applied.json", { ...applied, [t]: new Date().toISOString() });
+  return { all: asSpools(await readStock(true)).grams };
 }));
+
+// "Rol toevoegen": a QR for the phone, a photo of the barcode and one of the label, then he checks and saves.
+/** @type {{ url: string | null, close: () => void } | null} */
+let rollPhone = null;
+let barcode = "";
+const stopRoll = () => { rollPhone?.close(); rollPhone = null; };
+const tell = (/** @type {any} */ ev) => win?.webContents.send("chat:event", { type: "roll", ...ev });
+async function barcodeOf(/** @type {string} */ file) {
+  let img = nativeImage.createFromPath(file);
+  if (img.isEmpty()) return "";
+  if (img.getSize().width > 2000) img = img.resize({ width: 2000 });
+  const { width, height } = img.getSize();
+  return readBarcode(greyOf(img.toBitmap(), width, height), width, height);
+}
+ipcMain.handle("roll:start", async () => {
+  stopRoll(); barcode = "";
+  const state = await readStock(true);
+  if (state.error) return { ok: false, unlinked: !!state.unlinked, error: state.error };
+  const server = await startPhoneServer(async (raw, kind) => {
+    const file = await readablePhoto(raw, photoDir());
+    if (kind === "barcode") { barcode = await barcodeOf(file); return tell({ step: "barcode" }); }
+    tell({ step: "reading" });
+    let label = parseLabel("");
+    try { label = parseLabel(process.env.BROOKS_APP_URL && process.env.BROOKS_CAD_TEST_LABEL ? process.env.BROOKS_CAD_TEST_LABEL : await askOnce(LABEL_PROMPT(file), "sonnet", 90_000)); } catch { /* the fields stay empty, he types them */ }
+    const known = (await readStock(true));
+    const match = barcode ? (known.products ?? []).find((/** @type {any} */ p) => p.barcode === barcode) : null;
+    const shot = nativeImage.createFromPath(file);
+    const photo = shot.isEmpty() ? null : shot.resize({ width: Math.min(900, shot.getSize().width) }).toDataURL();
+    tell({ step: "check", photo, label, barcode, partId: match?.id ?? "", kind: kindOf(label.material, (known.kinds ?? []).map((/** @type {any} */ k) => k.key)), products: known.products ?? [], kinds: known.kinds ?? [] });
+    stopRoll();
+  }, { roll: true });
+  rollPhone = server;
+  return { ok: true, qr: server.url ? await QRCode.toDataURL(server.url, { margin: 1, width: 260 }) : null, ...(process.env.BROOKS_APP_URL ? { url: server.url } : {}) };
+});
+ipcMain.handle("roll:stop", () => stopRoll());
+ipcMain.handle("roll:save", (_e, o) => writeStock({ ...o, action: "add" }));
+app.on("before-quit", stopRoll);
 
 // What the latest slices use (written by prepare_print.py next to the sliced file): grams per filament, as the slicer says.
 ipcMain.handle("usage:list", async () => {
@@ -169,17 +229,6 @@ ipcMain.handle("feedback:send", async (_e, { body, shot, view }) => {
 ipcMain.handle("img:ams", async () => {
   const one = async (/** @type {string} */ n) => { try { return "data:image/png;base64," + (await readFile(join(here, "renderer", "img", n))).toString("base64"); } catch { return null; } };
   return { ht: await one("ams-ht.png"), pro: await one("ams-2-pro.png") };
-});
-
-// Filament panel: the spool files next to the label generator (local, free).
-ipcMain.handle("filament:list", async () => {
-  const dir = join(ROOT, "brooks-cad", "filament-labels", "spools");
-  const out = [];
-  for (const f of await readdir(dir).catch(() => [])) {
-    if (!f.endsWith(".json")) continue;
-    try { out.push(JSON.parse(await readFile(join(dir, f), "utf8"))); } catch { /* skip a broken file */ }
-  }
-  return out;
 });
 
 // Phone photos: a small server on the home wifi, started when the Foto tab asks, shown as a QR.

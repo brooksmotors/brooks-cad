@@ -266,6 +266,7 @@ window.cad.onEvent((ev) => {
     document.getElementById("ask-yes").onclick = () => answer(true);
     document.getElementById("ask-no").onclick = () => answer(false);
   }
+  else if (ev.type === "roll") window.dispatchEvent(new CustomEvent("cad-roll", { detail: ev }));
   else if (ev.type === "photo") window.dispatchEvent(new CustomEvent("cad-photo", { detail: ev.file }));
   else if (ev.type === "error") { put("ai err", ev.message); finish(); window.dispatchEvent(new Event("cad-fail")); }
   else if (ev.type === "done") { finish(); window.dispatchEvent(new CustomEvent("cad-done", { detail: window.__lastRun })); }
@@ -313,7 +314,7 @@ async function spoolList(host, spools, onChange) {
   let grams = await window.cad.spoolGrams();
   const key = (sp) => String(sp.sku ?? sp.name ?? sp.material ?? "");
   const nameOf = (sp) => sp.name ?? sp.material ?? sp.sku ?? "spoel";
-  if (!spools.length) { host.append(el("p", "hint", "Geen spoelen gevonden in brooks-cad/filament-labels/spools.")); return; }
+  if (!spools.length) { host.append(el("p", "hint", "Nog geen spoelen met een nummer. Voeg er een toe met Rol toevoegen.")); return; }
   const g = el("div", "group"), msg = el("div", "notice"); msg.hidden = true;
   const fail = (t) => { msg.hidden = false; msg.textContent = t; };
   const saved = (r) => { if (r?.error) { fail(r.error); return false; } msg.hidden = true; grams = r.all; rows(); onChange?.(); return true; };

@@ -219,3 +219,12 @@ body[data-view="project"] .pj-act .kees { width: 100%; border: 0; padding: var(-
 .pj-light img { max-width: 80vw; max-height: 80vh; border-radius: var(--radius-card); }
 .pj-light-cap { position: absolute; bottom: var(--sp-16); left: 0; right: 0; text-align: center; color: var(--card); font-size: var(--text-sm, 0.8125rem); }
 #ask-raw { margin: var(--sp-8) 0 0; max-height: 8rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-footnote); } /* own-variant: the whole command, never cut off, for whoever wants to check it */
+
+/* "Rol toevoegen": layout glue for the sheet (label and field on one line, the QR in the middle) */
+.roll-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); min-height: var(--spacing-hit); }
+.roll-input { flex: 0 1 60%; min-width: 0; }
+.roll-row[hidden] { display: none; }
+.roll-center { align-items: center; text-align: center; }
+.roll-qr { width: 55%; aspect-ratio: 1; }
+.roll-bar { margin-bottom: var(--sp-8); }
+.roll-photo { max-width: 100%; max-height: 30vh; object-fit: contain; align-self: center; border-radius: var(--radius-card); }

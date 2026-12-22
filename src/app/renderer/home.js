@@ -73,7 +73,7 @@
     for (const sp of spools) { const o = el("option", "", spoolName(sp)); o.value = spoolKey(sp); sel.append(o); }
     sel.value = slotMap[slotId] ?? "";
     const msg = el("p", "hint", ""); msg.hidden = true;
-    const apply = async (key) => { await window.cad.slotsSet(slotId, key); closeMenu(); show(document.body.dataset.view, { keep: true }); };
+    const apply = async (key) => { const r = await window.cad.slotsSet(slotId, key); if (r?.error) { msg.hidden = false; msg.textContent = r.error; return; } closeMenu(); show(document.body.dataset.view, { keep: true }); };
     sel.onchange = () => apply(sel.value);
     const num = el("input", "field"); num.placeholder = "Spoelnummer"; num.setAttribute("aria-label", "Spoelnummer"); num.inputMode = "text";
     num.onkeydown = (e) => {
@@ -251,8 +251,10 @@
       ams.textContent = ""; ams.append(a.names, a.wrap, a.labs, el("p", "pj-hint", units.length ? `Tik op een vak om de spoel te kiezen. AMS gelezen: ${agoOf(s.unitsAt ?? last.at)}.` : "Tik op een vak om de spoel te kiezen."));
     };
     const fold = (title) => { const d = el("details", "pj-fold"); d.append(el("summary", "", title)); const b = el("div", "stack"); d.append(b); panel.append(d); return b; };
-    paintTop(); await paintAms(); if (!here()) return;
-    await spoolList(fold(`Alle spoelen (${spools.length})`), spools, paintAms); if (!here()) return;
+    paintTop(); const linked = await window.brooksRoll.bar(panel, () => show("printer", { keep: true })); if (!here()) return;
+    panel.append(ams.parentElement); // the stock row sits above the AMS
+    await paintAms(); if (!here()) return;
+    if (linked) { const box = fold(`Alle spoelen (${spools.length})`); box.parentElement.open = window.brooksRoll.added; window.brooksRoll.added = false; await spoolList(box, spools, paintAms); if (!here()) return; } // not connected: an empty list would read as an empty shelf
     if (usage.length) usageRows(fold(`Geprint? Trek het filament af van de spoel (${usage.length})`), usage, spools, () => show("printer", { keep: true }));
     const again = () => { if (!top.isConnected) { window.removeEventListener("cad-printer", again); return; } paintTop(); paintAms(); };
     window.addEventListener("cad-printer", again);

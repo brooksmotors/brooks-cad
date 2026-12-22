@@ -9,6 +9,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir, availableParallelism } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
+import http from "node:http";
 import { loadPlaywright } from "./poka-yoke-walk.mjs";
 import { boxMf } from "./walk-model.mjs";
 import { contrast } from "./contrast.mjs";
@@ -18,7 +19,7 @@ const electron = createRequire(import.meta.url)("electron");
 const { _electron } = await loadPlaywright();
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 
-// ---- the world: one part that is done, two spools; every session gets its own copy, so they run side by side
+// ---- the world: one part that is done (the two spools are in the stand-in app); every session gets its own copy, so they run side by side
 function makeWorld() {
   const world = mkdtempSync(path.join(tmpdir(), "brooks-walk-"));
   const put = (f, x) => { const p = path.join(world, f); mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, typeof x === "string" || Buffer.isBuffer(x) ? x : JSON.stringify(x)); };
@@ -28,7 +29,6 @@ function makeWorld() {
   put("projecten/cad-spiegelvoet/.brooks-cad/project.json", { name: "Spiegelvoet", versions: [{ n: 1, label: "v1", status: "concept", notes: "", feedback: "", files: { f3d: [], threemf: ["cad-spiegelvoet.3mf"], photo: [], drawing: [], settings: [] } }] });
   put("projecten/cad-spiegelvoet/.brooks-cad/stage.json", { eisen: {}, kg: "", proef: 1, released: 1 });
   put("projecten/cad-spiegelvoet/.brooks-cad/v1/cad-spiegelvoet.3mf", boxMf());
-  for (const s of [{ sku: "T-PLA", name: "Test PLA zwart", material: "PLA", color: "#1a1a1a" }, { sku: "T-ASA", name: "Test ASA rood", material: "ASA", color: "#b3261e" }]) put(`projecten/brooks-cad/filament-labels/spools/${s.sku}.json`, s);
   // a stand-in for the slicer: the app really runs it, it only writes a file
   put("projecten/bambu-tests/prepare_print.py", ""); put("projecten/bambu-tests/ready/oud.txt", "");
   const py = "projecten/brooks-cad/filament-labels/.venv/bin/python"; put(py, `#!/bin/sh
@@ -49,6 +49,24 @@ const PRINTER = {
   busy: { state: "bezig met printen", nozzle: 220, bed: 60, job: { name: "deurbak-proef", percent: 64, remaining_min: 72 }, units },
   fout: { state: "fout", nozzle: 180, bed: 50, job: { error: "Filament op in vak 2" }, units },
 };
+
+// A stand-in for the Brooks app's filament stock: the same shapes, kept in memory, one per session.
+function fakeApp() {
+  const spools = [{ number: 1, partId: "p1", name: "Test PLA zwart", kind: "pla", color: "#1a1a1a", grams: null, slot: null }, { number: 2, partId: "p2", name: "Test ASA rood", kind: "asa", color: "#b3261e", grams: null, slot: null }];
+  const stock = () => ({ spools, products: [{ id: "p1", name: "Test PLA zwart", barcode: null, unnumbered: 0 }, { id: "p2", name: "Test ASA rood", barcode: null, unnumbered: 1 }], kinds: [{ key: "pla", name: "PLA" }, { key: "asa", name: "ASA" }, { key: "pps-gf", name: "PPS-GF" }] });
+  const server = http.createServer(async (req, res) => {
+    let body = ""; for await (const c of req) body += c;
+    let out = stock();
+    if (req.method === "POST") {
+      const b = JSON.parse(body), s = spools.find((x) => x.number === b.number);
+      if (b.action === "add") { const number = spools.length + 1, name = [b.brand, b.material, b.colour].filter(Boolean).join(" "); spools.push({ number, partId: "n", name, kind: b.kind, grams: b.weightG, slot: null }); out = { number, name }; }
+      else if (b.action === "slot") { for (const x of spools) if (x.slot === b.slot) x.slot = null; if (s) s.slot = b.slot; out = { ok: true }; }
+      else { s.grams = b.action === "weigh" ? b.grams : s.grams - b.grams; out = { ok: true }; }
+    }
+    res.setHeader("content-type", "application/json"); res.end(JSON.stringify(out));
+  });
+  return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+}
 
 // ---- what a person sees at a stop
 const BAD_WORDS = /undefined|\bnull\b|\bNaN\b|\[object|ECONN|ENETUN|\/Users\/|\/tmp\/|\.json\b/;
@@ -88,7 +106,8 @@ const session = (...a) => { if (!only.length || only.some((o) => a[0].startsWith
 async function runSession(name, printer, size, run, dark = false) {
   const { world, put } = makeWorld();
   if (printer) put(`.config/brooks-cad/printer-last.json`, { status: printer, at: new Date().toISOString() });
-  const app = await _electron.launch({ executablePath: electron, cwd: ROOT, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", `--user-data-dir=${path.join(world, ".config/brooks-cad")}`, "src/app/main.mjs"], env: { ...process.env, PATH: `${path.join(world, "bin")}${path.delimiter}${process.env.PATH}`, HOME: world, XDG_CONFIG_HOME: path.join(world, ".config") } });
+  const brooks = await fakeApp();
+  const app = await _electron.launch({ executablePath: electron, cwd: ROOT, args: ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", `--user-data-dir=${path.join(world, ".config/brooks-cad")}`, "src/app/main.mjs"], env: { ...process.env, PATH: `${path.join(world, "bin")}${path.delimiter}${process.env.PATH}`, HOME: world, XDG_CONFIG_HOME: path.join(world, ".config"), BROOKS_APP_URL: brooks.url, BROOKS_CAD_TEST_KEY: "walk-key-walk-key-walk-key", BROOKS_CAD_TEST_LABEL: '{"brand":"Polymaker Fiberon","material":"PPS-GF20","colour":"Grey","weight_g":500,"nozzle":"310-350°C","bed":"80-90°C"}' } });
   await app.evaluate(({ shell, ipcMain }, last) => {
     globalThis.opened = []; shell.openExternal = async (u) => { globalThis.opened.push(u); };
     globalThis.asked = [];
@@ -145,7 +164,7 @@ async function runSession(name, printer, size, run, dark = false) {
   const tap = (n, exact = true) => w.getByRole("button", { name: n, exact }).first().click({ timeout: 5000 });
   try { await w.locator("#panel .pj-head").first().waitFor({ timeout: 15000 }); await run({ w, app, world, put, stop, tap, did, round, menu: (v) => w.locator(`.strip-row[data-view="${v}"]`).click({ timeout: 5000 }) }); }
   catch (e) { red++; rows.push(`| ${name} | vastgelopen | - | ROOD: ${e.message.replace(/\s+/g, " ").slice(0, 400)} | - |`); console.log("ROOD ", name, "vastgelopen:", e.message.slice(0, 300)); await w.screenshot({ path: path.join(OUT, `${name}-vast.png`) }).catch(() => {}); }
-  await app.close(); rmSync(world, { recursive: true, force: true });
+  await app.close(); brooks.close(); rmSync(world, { recursive: true, force: true });
 }
 const MAC = { width: 1280, height: 800 }, SMALL = { width: 800, height: 520 };
 
@@ -203,11 +222,27 @@ for (const [k, want] of [["off", /staat uit/], ["idle", /Klaar om te printen/], 
     await menu("printer"); await stop("1", want);
     if (k !== "off") return;
     await w.getByRole("button", { name: "AMS 2 Pro vak 1: spoel wijzigen" }).click(); await stop("2-vak-kiezen", want);
-    await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("T-ASA"); await stop("3-spoel-gekozen", want, { text: /Test ASA rood/ });
-    await w.getByText(/Alle spoelen/).click(); await tap("Test ASA rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Test ASA rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
+    await w.getByLabel("Spoel in AMS 2 Pro vak 1").selectOption("spool-2"); await stop("3-spoel-gekozen", want, { text: /Test ASA rood/ });
+    await w.getByText(/Alle spoelen/).click(); await tap("Nr 2 · Test ASA rood aanpassen"); await w.getByLabel(/Gewicht nu in gram, Nr 2 · Test ASA rood/).fill("750"); await w.keyboard.press("Enter"); await stop("4-gewicht", want, { text: /ca\. 750 g/ });
   });
 session("printer-timeout", { state: "error", nozzle: null, bed: null, job: { error: "Printer connection timed out. Check the printer and the local network." }, units: [] }, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /staat uit/); }); // as the Mac really answered on 22 Dec
 session("printer-stil", null, MAC, async ({ stop, menu }) => { await menu("printer"); await stop("1", /Geen antwoord/); }); // the read gives nothing at all
+// The new roll: QR, two photos from the "phone", check, save; then it stands in the list.
+session("rol", PRINTER.off, MAC, async ({ w, stop, tap, did, menu }) => {
+  await menu("printer"); await stop("1", /staat uit/, { text: /Rol toevoegen/ });
+  await w.evaluate(() => { const start = window.cad.roll.start; window.walkRoll = null; window.cad.roll.start = async () => (window.walkRoll = await start()); }).catch(() => {});
+  await tap("Rol toevoegen"); await stop("2-qr", /staat uit/, { text: /Scan met de camera/, noButton: true });
+  await tap("Sluit"); await tap("Rol toevoegen"); await w.locator(".roll-qr").waitFor();
+  const url = await w.evaluate(async () => (await window.cad.roll.start()).url);
+  const jpg = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==", "base64");
+  const base = url.replace(/\/[0-9a-f]{32}$/, ""), token = url.slice(base.length + 1);
+  for (const kind of ["barcode", "label"]) await fetch(`${base}/roll/${token}/${kind}?name=a.jpg`, { method: "POST", body: jpg });
+  await did("het controlescherm komt", async () => w.getByRole("button", { name: "Bewaar de rol" }).isVisible());
+  await stop("3-controle", /staat uit/, { text: /Kijk het na/ });
+  await tap("Bewaar de rol"); await did("de rol staat erin", async () => /Spoel 3 staat erin/.test(await w.evaluate(() => document.body.innerText)));
+  await stop("4-bewaard", /staat uit/, { text: /naar de Zebra/, noButton: true });
+  await tap("Klaar"); await did("de lijst staat open met de nieuwe rol", () => w.getByText(/Nr 3 · Polymaker/).first().isVisible()); await stop("5-in-de-lijst", /staat uit/, { text: /Nr 3 · Polymaker Fiberon PPS-GF20 Grey/ });
+});
 // 3. The smallest window and the dark look
 session("klein", PRINTER.idle, SMALL, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); });
 session("donker", PRINTER.idle, MAC, async ({ stop, menu, w }) => { await stop("1-projecten", null); await w.getByRole("button", { name: /^Open / }).first().click(); await stop("2-project", null); await menu("printer"); await stop("3-printer", null); await menu("chat"); await stop("4-chat", null, { noHead: true, noButton: true }); }, true);
