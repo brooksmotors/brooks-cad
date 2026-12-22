@@ -8,27 +8,28 @@ const META = ".brooks-cad";
 
 export const STEPS = ["Ontwerpen", "Ophalen", "Proefprint", "Echte print"];
 
-/** The rows of "Eisen en toepassing": a choice list each (a choice is Brooks' decision, not a fact). */
+/** What Brooks sets before a real print. Every row really changes the print; the first option is what you get when you choose nothing. */
 export const EISEN = [
-  { key: "gebruik", label: "Gebruik", options: ["Kees vraagt", "Binnen", "Buiten", "Binnen, warm (motorruimte)", "Buiten, zon"] },
-  { key: "materiaal", label: "Materiaal", options: ["Kees adviseert", "PLA", "PETG", "ASA", "PPS-GF20"] },
-  { key: "kleur", label: "Kleur", options: ["Zwart", "Wit", "Grijs", "Kleur van foto"] },
-  { key: "afwerking", label: "Afwerking", options: ["Glad", "Lederlook", "Afbakken in de oven", "Kees adviseert"] },
-  { key: "sterkte", label: "Sterkte", options: ["Decoratief", "Normaal", "Draagt gewicht"] },
-  { key: "wanden", label: "Wanden", options: ["Kees kiest", "2", "3", "4", "5", "6"] },
-  { key: "vulling", label: "Vulling", options: ["Kees kiest", "15%", "20%", "30%", "40%", "60%", "100%"] },
+  { key: "materiaal", label: "Materiaal", options: ["Kies", "PLA", "PETG", "ASA", "PPS-GF20"], main: true },
+  { key: "kwaliteit", label: "Kwaliteit", options: ["Normaal", "Fijn (duurt langer)", "Snel (grover)"], main: true },
+  { key: "afwerking", label: "Afwerking", options: ["Glad", "Lederlook"], main: true },
+  { key: "aantal", label: "Aantal", options: ["1", "2", "3", "4", "5", "6", "8", "10"], main: true },
+  { key: "gebruik", label: "Gebruik", options: ["Binnen", "Buiten", "Binnen, warm (motorruimte)", "Buiten, zon"] },
+  { key: "wanden", label: "Wanden", options: ["Standaard", "2", "3", "4", "5", "6"] },
+  { key: "vulling", label: "Vulling", options: ["Standaard", "15%", "20%", "30%", "40%", "60%", "100%"] },
   { key: "kant", label: "Mooie kant", options: ["Maakt niet uit", "Boven", "Onder", "Voor", "Achter"] },
-  { key: "besparen", label: "Filament besparen", options: ["Uit", "Aan"] },
 ];
+/** Layer heights of Bambu's own 0.4 presets: 0.16 Optimal and 0.24 Draft. Normal = the script's choice for the material. */
+const LAYER = /** @type {Record<string, string>} */ ({ Fijn: "0.16", Snel: "0.24" });
 
-/** The settings of a real print the app can prepare without Kees (prepare.mjs).
- * @typedef {{ materiaal: string, wanden: number, vulling: number, kant: string | null, type: "buiten" | "warm" | "functioneel" }} Vast */
+/** The settings of a real print the app prepares itself (prepare.mjs); null = the script's own choice for that material.
+ * @typedef {{ materiaal: string, wanden: number | null, vulling: number | null, laag: string | null, leder: boolean, aantal: number, kant: string | null, type: "buiten" | "warm" | "functioneel" }} Vast */
 /** The last real print that was prepared: exactly this file with exactly these choices, to do again later.
  * @typedef {{ v: number, file: string, eisen: Record<string, string> }} Bewaard */
 /** proef = the version whose test print fitted; released = the version that was printed well. */
-/** @typedef {{ eisen: Record<string, string>, kg: string, proef: number | null, released: number | null, bewaard: Bewaard | null }} Stage */
+/** @typedef {{ eisen: Record<string, string>, proef: number | null, released: number | null, bewaard: Bewaard | null }} Stage */
 
-export const emptyStage = () => /** @type {Stage} */ ({ eisen: {}, kg: "", proef: null, released: null, bewaard: null });
+export const emptyStage = () => /** @type {Stage} */ ({ eisen: {}, proef: null, released: null, bewaard: null });
 
 const cleanEisen = (/** @type {any} */ raw) => {
   /** @type {Record<string, string>} */ const out = {};
@@ -40,7 +41,6 @@ export function clean(/** @type {any} */ raw) {
   const s = emptyStage();
   if (!raw || typeof raw !== "object") return s;
   s.eisen = cleanEisen(raw.eisen);
-  s.kg = typeof raw.kg === "string" ? raw.kg.replace(/[^0-9.,]/g, "").slice(0, 6) : "";
   const version = (/** @type {any} */ v) => (Number.isInteger(v) && v > 0 ? v : null);
   s.proef = version(raw.proef);
   s.released = version(raw.released);
@@ -83,17 +83,17 @@ export const stepTitle = (/** @type {number} */ step) => ["Ontwerp in Claude", "
 
 /** The chosen requirements as lines for the print question. */
 export function eisenLines(/** @type {Stage} */ stage) {
-  return EISEN.filter((e) => stage.eisen[e.key]).map((e) => `- ${e.label}: ${stage.eisen[e.key]}${e.key === "sterkte" && stage.kg ? ` (belasting ${stage.kg} kg)` : ""}`);
+  return EISEN.filter((e) => stage.eisen[e.key]).map((e) => `- ${e.label}: ${stage.eisen[e.key]}`);
 }
 
-/** The fixed settings in these choices, or null when something is still open (then Kees chooses). @returns {Vast | null} */
+/** The settings in these choices, or null while there is no material yet. @returns {Vast | null} */
 export function vast(/** @type {Record<string, string>} */ eisen) {
-  const wanden = Number(eisen.wanden), vulling = Number(eisen.vulling?.replace("%", ""));
-  if (!eisen.materiaal || eisen.materiaal === "Kees adviseert" || !wanden || !vulling) return null;
+  if (!eisen.materiaal || eisen.materiaal === "Kies") return null;
   const kant = eisen.kant && eisen.kant !== "Maakt niet uit" ? eisen.kant.toLowerCase() : null;
   const type = /warm/i.test(eisen.gebruik ?? "") ? "warm" : /^buiten/i.test(eisen.gebruik ?? "") ? "buiten" : "functioneel";
-  return { materiaal: eisen.materiaal, wanden, vulling, kant, type };
+  return { materiaal: eisen.materiaal, wanden: Number(eisen.wanden) || null, vulling: Number(eisen.vulling?.replace("%", "")) || null, laag: LAYER[(eisen.kwaliteit ?? "").split(" ")[0]] ?? null, leder: eisen.afwerking === "Lederlook", aantal: Number(eisen.aantal) || 1, kant, type };
 }
 
 /** The same in words, as Brooks reads it. */
-export const vastLine = (/** @type {Vast} */ v) => `${v.materiaal}, ${v.wanden} wanden, ${v.vulling}% vulling${v.kant ? `, mooie kant ${v.kant}` : ""}`;
+export const vastLine = (/** @type {Vast} */ v) =>
+  [v.materiaal, v.laag && (v.laag === LAYER.Fijn ? "fijn" : "snel"), v.leder && "lederlook", v.wanden && `${v.wanden} wanden`, v.vulling && `${v.vulling}% vulling`, v.kant && `mooie kant ${v.kant}`, v.aantal > 1 && `${v.aantal} keer`].filter(Boolean).join(", ");

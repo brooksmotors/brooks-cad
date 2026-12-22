@@ -32,6 +32,7 @@ async function viewProject() {
   let view = await window.cad.stage.view(cwd);
   let misfit = false; // "Nee, past niet" tapped: ask what was wrong
   let settingsOpen = false, moreOpen = false;
+  let real = null; // true = the real print is being set, false = the test print; null = what fits the step
   let picks = 0, saving = Promise.resolve(); // the print choices being saved
   const reload = async () => { proj = await window.cad.proj.load(cwd); view = await window.cad.stage.view(cwd); };
   const saveStage = async (patch) => { await window.cad.stage.save(cwd, { ...view.stage, ...patch }); await reload(); };
@@ -57,7 +58,7 @@ async function viewProject() {
   };
   const addFiles = async (files) => { const v = await ensureVersion(); for (const x of files) proj = (await window.cad.proj.addFile(cwd, v.n, window.cad.pathOf(x))) ?? proj; await reload(); draw(); };
   const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
-  const chosen = () => { const m = view.stage.eisen.materiaal; return m && m !== "Kees adviseert" ? m : undefined; };
+  const chosen = () => { const m = view.stage.eisen.materiaal; return m && m !== "Kies" ? m : undefined; };
 
   // ---- A photo from the iPhone: scan the code, the photos land here, one tap adds them to this project ----
   function phoneCard(host) {
@@ -81,7 +82,7 @@ async function viewProject() {
   // ---- Four steps, each says where it happens ----
   function stepsRow(host) {
     const row = el("ol", "pj-steps"); host.append(row);
-    const steps = [["Ontwerpen", "in Claude"], ["Ophalen", "in deze app"], ["Proefprint", "in Bambu Studio"], ["Echte print", "in Bambu Studio"]];
+    const steps = [["Ontwerpen", "in Claude"], ["Ophalen", "in deze app"], ["Proefprint", "instellen en printen"], ["Echte print", "instellen en printen"]];
     steps.forEach(([t, where], i) => {
       const done = i < view.step; const now = i === view.step;
       const li = el("li", done ? "is-done" : now ? "is-now" : ""); if (now) li.setAttribute("aria-current", "step");
@@ -98,20 +99,19 @@ async function viewProject() {
     const say = (text) => { note.hidden = false; note.textContent = ""; note.append(el("p", "", text)); };
     const title = el("h2", "pj-head"); const text = el("p", "pj-say"); const go = el("div", "pj-go"); const also = el("div", "pj-also");
     c.append(title, text, go, note, also);
-    // The app prepares the print itself (src/app/prepare.mjs): "proef", "vast" (the settings chosen now) or "bewaard" (that print again).
-    // Kees does it only when a choice is still open, when there is no .3mf yet, or when it went wrong and Brooks asks him.
+    // The app prepares the print itself (src/app/prepare.mjs): "proef", "vast" (the settings chosen now) or "bewaard" (that print again). Bambu Studio only opens from a press on one of these buttons.
+    // Kees does it only when there is no .3mf yet, or when it went wrong and Brooks asks him.
     const byKees = async (kind) => { const prompt = await window.cad.prompt.print(cwd, kind === "proef" ? "proef" : "echt", chosen(), undefined); if (prompt) askKees(prompt, kind === "proef" ? "Zet een proefprint klaar" : "Zet de echte print klaar"); };
     const painters = [];
     const prepBtn = (label, kind, cls = "btn btn-primary") => {
       const b = btn(label, cls, async () => {
-        if (kind === "kees") { prep = null; byKees(kind); return; }
         const job = prep = { cwd, kind, busy: true, result: null }; note.hidden = true; window.__pjStatus();
         try { job.result = await window.cad.prepare(job.cwd, kind); } catch { job.result = { ok: false, error: "Het klaarzetten lukte niet." }; }
         job.busy = false;
         if (job.result.kees) { prep = null; if (cwd === job.cwd) byKees(kind); }
         window.__pjPrep?.();
       });
-      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees; b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
+      painters.push(() => { const kees = document.body.hasAttribute("data-kees-busy"); b.disabled = !!prep?.busy || kees || (kind === "vast" && !view.vast); b.textContent = prep?.busy && prep.kind === kind ? "Bezig met klaarzetten…" : kees && cls.includes("primary") ? "Kees is bezig…" : label; });
       return b;
     };
     const sayPrep = () => {
@@ -133,6 +133,19 @@ async function viewProject() {
       say(r.ok ? "Alles over dit onderdeel is gekopieerd. Plak het in Claude." : r.error);
     };
     const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!prep?.busy) prep = null; await reload(); draw(); };
+    // Set it here, then one press: Bambu Studio opens with everything in place and only Print is left (Brooks 22 Dec).
+    const printBox = () => {
+      const echt = real ?? (view.step > 2 || !!view.bewaard?.same), b = view.bewaard;
+      text.textContent = view.step === 4 ? `Versie ${view.label} is goed geprint. Nog een keer? Eén druk op de knop.` : echt ? "Stel hem in en druk op de knop. In Bambu Studio druk je alleen nog op Print." : "Eerst een proef in goedkoop PLA: past hij? In Bambu Studio druk je alleen nog op Print.";
+      const seg = el("div", "segmented"); seg.setAttribute("role", "tablist"); seg.setAttribute("aria-label", "Welke print");
+      for (const [on, label] of [[false, "Proefprint"], [true, "Echte print"]]) {
+        const t = el("button", echt === on ? "is-active" : "", label); t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", String(echt === on)); t.onclick = () => { real = on; draw(); }; seg.append(t);
+      }
+      go.append(seg); if (echt) settings(go);
+      go.append(prepBtn("Zet in Bambu Studio", echt ? "vast" : "proef"), el("p", "pj-hint", echt ? view.vast ?? "Kies eerst het materiaal." : "Proefprint in PLA, klaarzetten duurt ongeveer een minuut"), ...offHint());
+      // the last real print, when it is not the one that is set above
+      if (b && !(echt && b.same)) { const p = el("p", "pj-change", `Bewaarde print: versie ${lab(b.v)}, ${b.line} `); p.append(prepBtn("Zet opnieuw klaar", "bewaard", "btn btn-ghost btn-sm")); c.append(p); }
+    };
     if (view.step === 0) {
       title.textContent = "Ontwerp eerst in Claude.";
       text.textContent = "Druk op de knop. Claude gaat open en je vraag staat klaar om te plakken.";
@@ -150,30 +163,22 @@ async function viewProject() {
       also.append(btn("Open mijn ontwerp", "btn btn-ghost btn-sm", openDesign));
     } else if (view.step === 2) {
       title.textContent = "Maak nu een proefprint.";
-      text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(prepBtn("Proefprint klaarzetten", "proef"), el("p", "pj-hint", "Proefprint in PLA, duurt ongeveer een minuut"), ...offHint());
+      printBox();
       also.append(el("span", "pj-ask", "Geprint? Past hij?"),
-        btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; await saveStage({ proef: view.model }); draw(); }),
+        btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; real = null; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
       if (misfit) misfitBox(c);
     } else if (view.step === 3) {
       title.textContent = "Maak de echte print.";
-      text.textContent = "Druk op de knop. Bambu Studio gaat open. Daar druk je op Print.";
-      go.append(prepBtn("Echte print klaarzetten", view.vast ? "vast" : "kees"), el("p", "pj-hint", view.vast ?? `${chosen() ?? "Kees kiest het materiaal"}. Kies hieronder wanden en vulling, dan gaat het zonder vragen.`), ...offHint());
+      printBox();
       also.append(el("span", "pj-ask", "Goed geprint?"),
         btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: view.model }); draw(); }),
-        btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; draw(); }));
+        btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; real = null; draw(); }));
     } else {
       title.textContent = "Klaar.";
-      text.textContent = `Versie ${view.label} is goed geprint.`;
-      go.append(prepBtn("Opnieuw klaarzetten", view.bewaard?.v === view.model ? "bewaard" : view.vast ? "vast" : "kees"), el("p", "pj-hint", (view.bewaard?.v === view.model ? view.bewaard.line : view.vast) ?? "Kees kiest de instellingen"), ...offHint());
+      printBox();
       also.append(btn("Toch niet klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: null }); draw(); }));
     }
-    // the print with fixed settings, one press away whenever the big button does something else
-    const line = (text, label, kind) => { const p = el("p", "pj-change", `${text} `); p.append(prepBtn(label, kind, "btn btn-ghost btn-sm")); c.append(p); };
-    const again = view.step === 4 && view.bewaard?.v === view.model; // the big button is that saved print already
-    if (view.step >= 2 && view.bewaard && !again && !(view.step === 3 && view.bewaard.same)) line(`Bewaarde print: versie ${lab(view.bewaard.v)}, ${view.bewaard.line}`, "Opnieuw klaarzetten", "bewaard");
-    if (view.step === 2 && view.vast && !view.bewaard?.same) line(`Meteen echt: ${view.vast}`, "Echte print klaarzetten", "vast");
     if (view.step >= 2) {
       const change = el("p", "pj-change", "Iets veranderen? ");
       if (!misfit) change.append(btn("Verder in Claude", "btn btn-ghost btn-sm", goOn)); // the box above already goes there
@@ -225,7 +230,6 @@ async function viewProject() {
       const d = el("details", "pj-fold"); d.open = open; const sum = el("summary", "", label); sum.onclick = () => set(!d.open); // at once: the toggle event can come after the page was drawn again
       d.append(sum); const inner = el("div", "stack"); d.append(inner); fill(inner); host.append(d);
     };
-    fold("Instellingen voor de print", settingsOpen, (o) => { settingsOpen = o; }, (inner) => eisenCard(inner));
     fold("Meer: bestanden en foto's", moreOpen || filesOpen, (o) => { moreOpen = o; }, (inner) => {
       filesCard(inner);
       if (view.hasModel) inner.append(btn("Koppel aan shop-product", "btn btn-ghost btn-sm", () => window.cad.openApp()));
@@ -246,7 +250,7 @@ async function viewProject() {
         const mesh = f.endsWith(".3mf");
         const seen = mesh && (picked3mf ? picked3mf.n === v.n && picked3mf.file === f : v.n === newest3mf?.n && f === newest3mf.files.threemf[0]);
         // one action per row: a .3mf opens in the preview, every other file shows itself in Finder
-        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success)" : "var(--system-purple)", f, `${lab(v.n)}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
+        const row = setRow(mesh ? "Cube" : "File", mesh ? "var(--success-fill)" : "var(--system-purple)", f, `${lab(v.n)}${v.n === last ? " · nieuwste" : ""} · ${mesh ? "klik voor 3D" : "klik voor Finder"}`);
         if (seen) { const t = el("span", "badge badge-success", "In beeld"); row.append(t); }
         row.tabIndex = 0; row.setAttribute("role", "button");
         const photo = v.files.photo.includes(f);
@@ -275,27 +279,25 @@ async function viewProject() {
     const w = el("div", "set-body row2"); w.append(fp, phone); g.append(w);
   }
 
-  // ---- What the print must be able to do: one line each, a choice list opens on tap ----
-  function eisenCard(host) {
-    const c = el("div", "pj-card"); c.append(el("div", "pj-lbl", "Waar is het voor?")); host.append(c);
-    for (const e of view.eisen) {
-      const row = el("label", "pj-row"); row.append(el("span", "", e.label));
-      const sel = el("select", "pj-select"); sel.setAttribute("aria-label", e.label);
-      for (const o of e.options) { const op = el("option", "", o); op.value = o; sel.append(op); }
-      sel.value = view.stage.eisen[e.key] ?? e.options[0];
-      sel.onchange = () => { // one save after the other: two quick choices may not lose each other; the page is drawn again after the last
-        const value = sel.value, mine = ++picks;
-        saving = saving.then(async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: value } }); if (mine === picks) draw(); });
-      };
-      row.append(sel); c.append(row);
-      if (e.key === "sterkte" && sel.value === "Draagt gewicht") {
-        const kg = el("label", "pj-row"); kg.append(el("span", "", "Belasting (kg)"));
-        const f = el("input", "pj-select"); f.type = "text"; f.inputMode = "decimal"; f.value = view.stage.kg; f.placeholder = "bijv. 2"; f.setAttribute("aria-label", "Belasting in kg");
-        f.onchange = async () => { await saveStage({ kg: f.value }); draw(); };
-        kg.append(f); c.append(kg);
+  // ---- The settings of the real print: four that matter every time, the rest one tap away ----
+  function settings(host) {
+    const rows = (list, box) => {
+      for (const e of list) {
+        const row = el("label", "pj-row"); row.append(el("span", "", e.label));
+        const sel = el("select", "pj-select"); sel.setAttribute("aria-label", e.label);
+        for (const o of e.options) { const op = el("option", "", o); op.value = o; sel.append(op); }
+        sel.value = view.stage.eisen[e.key] ?? e.options[0];
+        sel.onchange = () => { // one save after the other: two quick choices may not lose each other; the page is drawn again after the last
+          const value = sel.value, mine = ++picks;
+          saving = saving.then(async () => { await saveStage({ eisen: { ...view.stage.eisen, [e.key]: value } }); if (mine === picks) draw(); });
+        };
+        row.append(sel); box.append(row);
       }
-    }
-    c.append(el("p", "pj-hint", view.vast ? `Vaste instelling: ${view.vast}. Na de eerste keer klaarzetten staat er een knop om hem opnieuw te printen.` : "Kies materiaal, wanden en vulling. Dan zet de app de echte print zonder vragen klaar."));
+    };
+    const c = el("div", "pj-card"); host.append(c);
+    rows(view.eisen.filter((e) => e.main), c);
+    const d = el("details", "pj-fold"); d.open = settingsOpen; const sum = el("summary", "", "Meer instellingen"); sum.onclick = () => { settingsOpen = !d.open; };
+    d.append(sum); rows(view.eisen.filter((e) => !e.main), d); c.append(d);
   }
 
   // ---- 3D preview of the latest .3mf ----

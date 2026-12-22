@@ -39,11 +39,12 @@ Honest limit (reviewer 19 Dec, 3/10 and 2/10 on "same product"): what the web ap
 
 ## PRINT APP (Brooks 21 Dec, replaces project page v2 and the Home order below where they differ)
 - Designing and changing happens in Claude (3D Builds); this app only takes the design in and gets it printed. No drawing, measures or Fusion on the project page.
-- Project page = four steps (Ontwerpen in Claude, Ophalen, Proefprint, Echte print), one sentence, ONE primary button for the step you are at (`stage.mjs` `currentStep`), the part big beside it. The rest sits in "Instellingen voor de print" and "Meer: bestanden en foto's". One page at every width, no sections.
+- Project page = four steps (Ontwerpen in Claude, Ophalen, Proefprint, Echte print), one sentence, ONE primary button for the step you are at (`stage.mjs` `currentStep`), the part big beside it. At a print step: Proefprint or Echte print, the settings right above the one button "Zet in Bambu Studio" (material, quality, finish, copies; the rest under "Meer instellingen"). Files sit in "Meer: bestanden en foto's". One page at every width, no sections.
 - Menu = three words: Projecten, Chat, Printer. Projecten = the unfinished part you worked on last, big, with "Verder"; "Nieuw project"; the other parts as tiles with four step bars. No filament here.
 - Printer = one sentence about the printer, "Lees de printer", then the AMS HT and the AMS 2 Pro side by side as on the printer (tap a slot = choose its spool). Spool numbers are folded away. A printer that is off keeps the last read spools, with their time.
 - Chat = talking only; "Naar het project" goes to the part. Versies = name, versions with a note, pack or bin.
 - Gone because double or outdated: Kees's lamp in the search field, the printer pill on the Printer page, renaming in the chat head, "Nieuwe versie" and "Kees maakt v2" (a version comes from Claude), "Nieuw project" in Chat, filament on Projecten.
+- Colours: `--edge`, `--well`, `--brick-text`, `--success-text` in style.css; a field has an outline of 3:1 and never the colour of what it stands on. The walk measures every stop in light and dark (`scripts/contrast.mjs`); before 22 Dec it only took pictures, and of the chat none in the dark.
 - Run `npm run walk` for every visible change (docs/agents/walk-as-brooks.md).
 
 ### What this app keeps from the AI rules (21 Dec; ai-rules itself is being rewritten, so this list is only for this app)
