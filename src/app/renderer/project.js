@@ -79,12 +79,15 @@ async function viewProject() {
     });
   }
 
+  // Which print is being set: his own choice, else what fits the step. The headline, the steps and the question below all follow it.
+  const isReal = () => real ?? (view.step > 2 || !!view.bewaard?.same);
+
   // ---- Four steps, each says where it happens ----
   function stepsRow(host) {
     const row = el("ol", "pj-steps"); host.append(row);
     const steps = [["Ontwerpen", "in Claude"], ["Ophalen", "in deze app"], ["Proefprint", "instellen en printen"], ["Echte print", "instellen en printen"]];
     steps.forEach(([t, where], i) => {
-      const done = i < view.step; const now = i === view.step;
+      const at = view.step === 2 || view.step === 3 ? (isReal() ? 3 : 2) : view.step; const done = i < view.step && i !== at; const now = i === at;
       const li = el("li", done ? "is-done" : now ? "is-now" : ""); if (now) li.setAttribute("aria-current", "step");
       const b = el("b", "", done ? ` ${t}` : t); if (done) b.insertAdjacentHTML("afterbegin", window.brooksIcon("Check", { size: 14 }));
       li.append(b, el("small", "", now ? `nu · ${where}` : where));
@@ -135,7 +138,7 @@ async function viewProject() {
     const pickUp = async () => { const r = await window.cad.design.pickup(cwd); if (!r.ok) { say(r.error); return; } misfit = false; if (!prep?.busy) prep = null; await reload(); draw(); };
     // Set it here, then one press: Bambu Studio opens with everything in place and only Print is left (Brooks 22 Dec).
     const printBox = () => {
-      const echt = real ?? (view.step > 2 || !!view.bewaard?.same), b = view.bewaard;
+      const echt = isReal(), b = view.bewaard;
       text.textContent = view.step === 4 ? `Versie ${view.label} is goed geprint. Nog een keer? Eén druk op de knop.` : echt ? "Stel hem in en druk op de knop. In Bambu Studio druk je alleen nog op Print." : "Eerst een proef in goedkoop PLA: past hij? In Bambu Studio druk je alleen nog op Print.";
       const seg = el("div", "segmented"); seg.setAttribute("role", "tablist"); seg.setAttribute("aria-label", "Welke print");
       for (const [on, label] of [[false, "Proefprint"], [true, "Echte print"]]) {
@@ -161,19 +164,19 @@ async function viewProject() {
       text.textContent = "Kies in Claude: Share, Export, 3MF. Druk dan op de knop.";
       go.append(btn("Haal ontwerp op", "btn btn-primary", pickUp));
       also.append(btn("Open mijn ontwerp", "btn btn-ghost btn-sm", openDesign));
-    } else if (view.step === 2) {
+    } else if (view.step < 4 && !isReal()) {
       title.textContent = "Maak nu een proefprint.";
       printBox();
       also.append(el("span", "pj-ask", "Geprint? Past hij?"),
         btn("Ja, past", "btn btn-ghost btn-sm", async () => { misfit = false; real = null; await saveStage({ proef: view.model }); draw(); }),
         btn("Nee", "btn btn-ghost btn-sm", () => { misfit = true; draw(); }));
       if (misfit) misfitBox(c);
-    } else if (view.step === 3) {
+    } else if (view.step < 4) {
       title.textContent = "Maak de echte print.";
       printBox();
       also.append(el("span", "pj-ask", "Goed geprint?"),
         btn("Ja, klaar", "btn btn-ghost btn-sm", async () => { await saveStage({ released: view.model }); draw(); }),
-        btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; real = null; draw(); }));
+        view.step === 3 && btn("Proef toch niet goed", "btn btn-ghost btn-sm", async () => { await saveStage({ proef: null }); misfit = true; real = null; draw(); }) || "");
     } else {
       title.textContent = "Klaar.";
       printBox();
