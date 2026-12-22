@@ -29,6 +29,7 @@
   "main": "src/app/main.mjs",
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.352",
+    "@zxing/library": "^0.23.0",
     "qrcode": "^1.5.4"
   },
   "build": {
