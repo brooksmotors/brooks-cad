@@ -94,6 +94,7 @@ def reslice_fixed(src, changes, nozzle, dest):
         bad.append("copies")
     if bad:
         Path(dest).unlink()  # a file that is not what was asked may never be printed
+        Path(str(dest).replace(".gcode.3mf", ".verbruik.json")).unlink(missing_ok=True)  # nor leave an older print's numbers behind
         return False, "APP-KEUZE NIET GELUKT: " + ",".join(bad)
     print("APP-KEUZES GECONTROLEERD")
     return True, ""
