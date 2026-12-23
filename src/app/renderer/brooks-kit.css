@@ -1,5 +1,5 @@
 /* Brooks pieces, plain CSS. Made by bouwblokken/scripts/make-plain.sh from brooks-motors-app
-   packages/design-system/src (tokens.css + components.css) at app commit 14252e2337450d41bbbfd155488c8aa9ccf4c134.
+   packages/design-system/src (tokens.css + components.css) at app commit ff0c3966d507f36a9bb3d31e6381ac9c590a2bbe.
    Do not edit by hand: change the Brooks app, then sync. Link it BEFORE the project's own CSS.
    Classes: .btn .btn-primary|accent|ghost|danger|sm  .field  .notice[-success|-warning|-danger]
    .badge[-success|-warning|-danger|-brick]  .panel .panel-head .panel-body  .segmented (> .is-active)
