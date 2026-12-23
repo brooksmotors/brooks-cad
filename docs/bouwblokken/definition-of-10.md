@@ -101,6 +101,9 @@ A rule only in a document is a wish (`working-method.md`: hard rules are locks).
 
 ## 5. Every week: score the live pages and improve them by itself
 
+**Paused 2026-12-22** (Brooks: more economical): the Monday round is off. The light weekly check (Mon 11:47 Amsterdam)
+reads step 1's table and reports the worst pages to the coordinator; steps 2-4 run only when asked.
+
 Part of the app manager's Monday round (scheduled task, Mon 08:47 Amsterdam), which already runs the style audit
 `--every`, `scripts/apple/score.mjs` and the customer-app sweep. The 10 adds one step to it:
 

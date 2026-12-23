@@ -1,17 +1,17 @@
 {
-  "appCommit": "14252e2337450d41bbbfd155488c8aa9ccf4c134",
-  "generatedAt": "2026-12-22T12:18:31Z",
+  "appCommit": "ff0c3966d507f36a9bb3d31e6381ac9c590a2bbe",
+  "generatedAt": "2026-12-23T04:50:23Z",
   "files": {
-    "src/app/renderer/brooks-measures.css": "2b18742a40f0d4f0889f3d8a390d78f6b22f8582aba4428ab75cd00e753fcdf2",
+    "src/app/renderer/brooks-measures.css": "c71cac9629a7069e81a6a10d422a0299ac4a329296650665411bb6b16b26ebba",
     "brooks/BRAND.md": "969f3edd7d6f10001d049fe83b00bb680c880aa7bc98d9434c9979b794cdc765",
     "brooks/brooks-wordmark.svg": "173770eb465344ca083f10020bfdecbc13090db9f7f15d6543917ad8787f28f5",
-    "src/app/renderer/brooks-kit.css": "053a91c310d7cd498be5e4d0b41cb886a39450d2fb7b315d762d7ceba08dbf9d",
-    "docs/bouwblokken/design-system.md": "5f4579d0596dbc5506bcef0e66c4ff277e547d014a58453ce1a9cf06f1346036",
+    "src/app/renderer/brooks-kit.css": "638051673711c5a17397b39041976bbae6c0c8a1d02bbb6c16fcca074e496314",
+    "docs/bouwblokken/design-system.md": "1b03fcbc2c38d789dffb5413554e2ca17c60f6562fdba92d7461ac10bf2eb4b0",
     "docs/bouwblokken/apple-way.md": "5e675381058876b79654460af9b816e839f5238a4e9406e87616d0691f159a92",
     "docs/bouwblokken/house-rules.md": "7bbb055f07f2ddca5f62057d5a2c3b754a59d7048bacdc2a9f1e74f5b45c414f",
-    "docs/bouwblokken/definition-of-10.md": "b4be37cb22a9760c0c7eea54ad301452c15c0ce537c11cfb1920cf4e67104cca",
+    "docs/bouwblokken/definition-of-10.md": "0d3feaaabf41ed652b15f3e9ec26d8731ec08d60486ab56ad4f95e0aad091b0b",
     "docs/bouwblokken/writing-style.md": "2fefa8a8bffb5385f197c3c6e2759f5046a1b7ce6e0e6a097cfb437084e634ec",
-    "docs/bouwblokken/navigation-rules.md": "9f5f4abad2ac67263062ee4598776430d2d199bd9b988efa814253acd380322a",
+    "docs/bouwblokken/navigation-rules.md": "e15c76057292340333a5639882d11d24909a222363189ed47eb885e5bcc1d3ca",
     "docs/bouwblokken/ui-kit-readme.md": "4891745bbdab4acbf708d313bd7b4f5e8be53dcf9b141c2b16d180fafa993e0d",
     ".claude/skills/brooks-apple/SKILL.md": "0d4bfb1109976559e12d8d0245e689c9ddcd86b70912f91cee08bfd02cb25abf",
     ".claude/skills/brooks-apple/hig.md": "3e8d7c5c5309f9813b840734bd0e8843b07db151dc876fbb3b4dc508ef6ad3f4",
@@ -35,7 +35,7 @@
     "scripts/check-nav.mjs": "d06c90f505a38d9cd1db426fe7d10d58d1179238be042f58e8556eb599fa1f07",
     "scripts/check-kit-use.mjs": "60f21f7e1dc8f031d6e364bc5e8f89cdf9512bce4411ee44d5d1bf548572c845",
     "scripts/check-handover.mjs": "58545cbcefbd8035577d6532fdbb7043dc35cba12f1e070086068c6ba06bc1ff",
-    "scripts/poka-yoke-walk.mjs": "979d6da540c54417c029e57662f3714f3ca44fbf37befd94e7dd3147b412629b",
+    "scripts/poka-yoke-walk.mjs": "eaddd45572df9bcbb94a53bdbf127892661510cd503c50499cd5bdc67a879c8a",
     "scripts/check-tokens.mjs": "83533d835c0dbe767f747e0c31244e96beb8c8ef1831c5d8b7ede5ddac05db98"
   }
 }

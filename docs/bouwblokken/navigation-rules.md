@@ -72,7 +72,8 @@ Hover STATES of rows and tiles (the light-up) belong to press feedback, not here
 1. Fixed 17 Dec: Back closes the popup first. Every popup of the shared shell (`sheet-shell.tsx` ShellBody) and the
    Feedback screen stands on a history entry of its own (`(app)/popup-step.ts`, `usePopupStep`): a new full-screen
    popup outside the shell uses that hook too, never its own popstate code. The Mac inspector (SideBody) has no
-   step (HIG: part of the window). `shelf-open.tsx` (address `?open=`) and `hang-panels.tsx` keep their own way.
+   step (HIG: part of the window), until something is typed in a form with a Save: then Back asks first. A form that
+   saves on blur needs nothing of its own: Back and Escape leave the field first (`leaveField`), so it saves. Two exceptions: a value the field cannot mean (a word in a price, `makesSense`), and a page whose fields someone outside sees at once, like a sent proposal: it says `useReadOutside(true)`. Inside such a page, what she only sees with the next version (the car price, the lines) carries `data-until-sent` and does save. `shelf-open.tsx` (address `?open=`) and `hang-panels.tsx` keep their own way.
 2. Fixed 17 Dec: the Mac ‹ circle. `nav-history.tsx` replacing branch now keeps the `place` floor.
 3. Fixed 17 Dec: the loading skeleton (`(app)/page-loading.tsx`) sets the round ‹ to the parent and no old title for
    a page one step in or deeper (walk `loading-back`, at most 400 ms after the address changes).
