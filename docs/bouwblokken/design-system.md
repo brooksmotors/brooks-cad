@@ -39,7 +39,7 @@ Picture: `/mnt/project-files/stijlgids/`. A new kind or size needs Brooks's yes.
 | Picked | blue: row, chip, white raised segment, photo tick, round tick in a long list, tile with a blue edge. Agreeing is green. On a path only the last pick is blue, earlier ones grey. The iPhone bar: grey pill with blue sign | `PICKED_ROW`, `PICKED_TABLE_ROW`, `CHIP` / `CHIP_ROW`, `SEGMENTED`, `TILE_TICK`, `ROW_TICK`, `CHOICE_TILE`, `AGREE_BOX`, `finderRow("path")` |
 | Switch | in a list row only | `ToggleRow`, `SWITCH` |
 | Icon | one drawn set; Kees is always his green lamp (`DrawnKees`) | `(app)/icons.tsx` |
-| Text | the seven sizes of `tokens.css`; numbers, codes and prices in Plex Mono (`font-mono`), Taurus only in the logo | `text-large-title` ... `text-caption`, `text-display` |
+| Text | the seven sizes of `tokens.css`; numbers, codes and prices in Plex Mono (`font-mono`), Taurus only in the logo | `text-large-title` ... `text-caption`, `text-display`. New look (`LOOK_NEW`, sizes of the approved picture, Brooks 2026-12-23): `text-page` (the page's name in the phone's button row), `text-name`, `text-block`, `text-lead`, `text-row`, `text-fact`, `text-minor`, only inside `.look-new` |
 | Glass | on what floats; clear glass only over a photo; a fill on the page; never glass on glass | `MATERIAL` |
 | Product photo tile | white card, or a backdrop tile in the photo's own ground (`backdropOf`); the shop's choice between the two is still Brooks's | `ui/backdrop.ts` |
 
@@ -69,7 +69,7 @@ blurs it without moving the layout. Not what a customer may see (asking price, i
 
 ### Corners (Brooks 2026-12-18): `ui/corners.ts` + `tokens.css`, no sums in a page
 
-- Concentric: outer = inner + gap (`concentric`, `outerRadius`, `innerRadius`).
+- Concentric: outer = inner + gap (`concentric`, `outerRadius`, `innerRadius`). A box between a card and its buttons: the larger of card - gap and button/2 + padding (`corner-holds`, `boxRadius`), plain round, no squircle.
 - A corner button sits on the arc's own centre: offset = radius - size / 2 (`corner-button`, `cornerOffset`). Popups have radius 26 with a 36 button in a 44 press: 8 from the edges. Never on a radius it cannot sit in.
 - Every `rounded-*` role is a squircle by itself (Chromium 139+, elsewhere plain round); a circle or pill never is, so half-the-box is `rounded-full`.
 - Safe area: `edge-top`, `edge-bottom`, `--home-bar` or `env(safe-area-inset-*)` (CI `own-edge-safe`).
@@ -110,7 +110,7 @@ Check this list before writing UI or logic. "Never" = never a copy in a page.
 - **Place signs, handwriting**: `PlaceIcon`, `ui/hand-label.tsx`, `(app)/hand-bar.tsx`. A new word in `ui/hand-words.ts` only after a blind reading test. **An app's own places**: `(app)/app-tabs.tsx`.
 - **Frame**: `FRAME` holds side margins and the room under the last row; no `pb-24`, `min-h-screen` or `100vh`. `BLEED`, `FORM_COLUMN`, `FORM_TWO_COLUMNS`, `PANE_TWO_COLUMNS`, `PAPER_AND_SIDE` + `SIDE_COLUMN`.
 - **List beside its page (Mac)**: `(app)/list-detail.tsx` `ListDetail` (pick in `?f=`), `SplitWindow` + `SplitRow` (a folder of pages, as System Settings), `finder-column.tsx`, `finder-view.tsx`.
-- **Doors**: `(app)/door-list.tsx`: `DoorList`, `DoorTiles` (the few it is opened for), `DoorGrid` (the quiet rest). An icon stands on a door, never on a field; its colour is the kind (`DoorTone`), not one per row. A large head with icon and sentence only on `/settings` itself.
+- **Doors**: `(app)/door-list.tsx`: `DoorList`, `DoorGrid` (the quiet rest). An icon stands on a door, never on a field; its colour is the kind (`DoorTone`), not one per row. A large head with icon and sentence only on `/settings` itself.
 - **Sidebar**: `(app)/sidebar-frame.tsx`. **A to Z**: `(app)/letter-index.tsx`. **Text size of a list**: `TextSizeScope`.
 - **Owner | Client**: `lib/owner-client-views.ts`; Client is her own page with `?preview=1` and `PreviewNote`.
 
@@ -120,7 +120,8 @@ Check this list before writing UI or logic. "Never" = never a copy in a page.
 - **Long list**: `lib/use-growing-list.tsx`, `.draw-when-near`; photos `loading="lazy"`. **Pick a car**: `lib/car-pick-list.ts`. **Merge duplicates**: `ui/merge-pick-list.tsx`.
 - **Type straight into a list**: an always-open empty row at the end; Enter adds and the cursor stays. Never a field behind a button.
 - **Row extras**: hairline `row-line` / `row-line-text`, `ROW_TEXT`, `ROW_COUNT`, `BADGE`, `FoldRow`, `ShowMore` (a history: `limit={4} scroll`, 10 rows at most, older ones by search; Brooks 2026-12-22), `swipe-row.tsx`, `RowMenu` (a ⋯ in a clipped list), `HoldCopy`.
-- **What waits on you**: `TodayNotices` fed by `today-notices.ts`: one card per person, the rest in "N can wait". A new wait adds `facts`, not a list.
+- **What waits on you**: `TodayNotices` fed by `today-notices.ts`: a low row per thing under its car's photo, people first, the rest in "N can wait". A new wait adds `facts` and `vehicleId`, not a list.
+- **A car as a photo**: `CarTile` in `CAR_GRID` (Home, Cars): nothing on the photo; ring, state and dots in the text; edge orange = our turn, red = advert wrong.
 
 ### Forms
 
